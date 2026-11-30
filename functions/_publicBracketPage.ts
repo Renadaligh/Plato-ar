@@ -38,7 +38,7 @@ nav a,button,.retry{border:1px solid var(--line);border-radius:10px;background:v
 button:disabled{opacity:.5;cursor:default}
 h1{font-size:clamp(22px,5vw,36px);margin:0 0 6px;overflow-wrap:anywhere}h2{font-size:18px}
 .sheet{margin-top:14px;background:transparent;border:0;border-radius:0;overflow:auto;padding:0 0 8px;direction:ltr;scrollbar-width:none;-ms-overflow-style:none;cursor:grab;overscroll-behavior-x:contain;touch-action:pan-x pan-y pinch-zoom}.sheet::-webkit-scrollbar{display:none}.sheet.is-dragging{cursor:grabbing;user-select:none}.sheet.is-dragging *{user-select:none}.sheet section{margin-block:14px}.sheet h2{direction:var(--dir,ltr)}
-.bracket-meta{direction:var(--dir,ltr);display:flex;flex-direction:column;gap:10px;margin:5px 0 18px}.bracket-meta p{margin:0;color:var(--mut)}.bracket-meta .bracket-organizer{font-size:12px}
+.bracket-meta{direction:var(--dir,ltr);display:flex;flex-direction:column;gap:10px;margin:20px 0 22px}.bracket-meta p{margin:0;color:var(--mut)}.bracket-meta .bracket-organizer{font-size:12px}
 /* Same winner card palette and vector trophy as the original dashboard. */
 .bracket-champion{display:flex;align-items:center;justify-content:center;gap:12px;padding:12px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(214,165,40,.24),rgba(214,165,40,.09));border:1px solid rgba(232,184,64,.5);color:#fff;width:min(100%,420px);margin-inline:auto;text-align:center}
 .bracket-champion-icon{width:26px;height:26px;flex:none;color:#f2c14e;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
