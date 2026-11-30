@@ -555,7 +555,8 @@ export async function publicBracketPage({ request, env, params, waitUntil }: Ctx
     };
     return `<svg aria-hidden="true" viewBox="0 0 24 24">${shapes[name]}</svg>`;
   };
-  const html = `<!doctype html><html lang="${lang}" dir="${dir}"><head><meta charset="utf-8">
+  const html = `<!doctype html><html lang="${lang}" dir="${dir}" translate="no"><head><meta charset="utf-8">
+    <meta name="google" content="notranslate">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="description" content="Plato AR | Community Tournaments">
     <link rel="icon" type="image/png" href="/brand/favicon-v2.png">

@@ -16,10 +16,10 @@ const ST_COLOR: Record<TournamentStatus, string> = { live: '#27c27a', upcoming: 
 
 const ST_BG: Record<TournamentStatus, string> = { live: '#ef4565', upcoming: '#18a77a', completed: 'var(--tc-chip)' };
 
-/** Published community brackets open the fast public SVG view; admin-created brackets keep their tournament page. */
+/** Every bracket button opens the fast public SVG view straight away (community brackets by their own id, the site's own tournaments by the tournament id: the page finds both). */
 function bracketViewHref(x: Tournament): string {
-  const id = x.community?.bracketId;
-  return id ? viewPath(id) : `/tournaments/${encodeURIComponent(x.id)}`;
+  const id = x.community?.bracketId ?? x.id;
+  return /^[0-9a-f]{8}$/i.test(id) ? viewPath(id) : `/v/${encodeURIComponent(id)}`; // an old-style id is used whole (exact match), never cut to a 6-letter alias
 }
 
 function StatusPill({ s }: { s: TournamentStatus }) {
