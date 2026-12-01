@@ -1,6 +1,6 @@
 import { validId, validIds, body, json, str, type Ctx } from '../../_lib';
 import { guard } from '../../_admin';
-import { checkAnswers, joinForm, namesMap, qaPairs, saveAnswers, withNames, type RegForm } from '../../_join';
+import { checkAnswers, joinForm, joinReason, joinRow, namesMap, qaPairs, saveAnswers, withNames, type RegForm } from '../../_join';
 import { dataId } from '../../_tid';
 
 const key = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -20,6 +20,8 @@ export const onRequestPost = async ({ request, env }: Ctx) => {
   if (tid.startsWith('u-') && Date.now() >= Date.parse(t.starts_at)) return json({ ok: false, error: 'closed' }, 409); // community tournaments close when they start
   if (t.total > 0 && t.filled >= t.total) return json({ ok: false, error: 'full' }, 409);
   const fkey = await dataId(env, tid); // the organiser's own questions (same ones as on the registration link)
+  const jr = await joinRow(env, fkey); // the registration-link settings: a manual close or a passed closing time closes the site form too
+  if (jr && joinReason(jr, 0) === 'closed') return json({ ok: false, error: 'closed' }, 409);
   const chk = checkAnswers(await joinForm(env, fkey), b.answers);
   if (!chk.ok) return json({ ok: false, error: 'required_q', q: chk.q }, 400);
   // Nobody may appear twice: not twice in this form, and not as someone already registered (as a solo player, a captain or a team member).

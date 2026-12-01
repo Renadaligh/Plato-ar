@@ -23,6 +23,8 @@ export interface Tournament {
   mode?: 'solo' | 'team';
   /** major = a flagship tournament (gets a "Major" badge). Default regular. */
   tier?: 'major' | 'regular';
+  /** Sign-ups were closed by the organiser (registration-link panel): no register button. */
+  registrationClosed?: boolean;
   /** Optional external registration link. No link → no register button. */
   registerUrl?: string;
   /** Optional text from the organiser (registration-link panel), shown on the registration card. */

@@ -74,7 +74,7 @@ export function Register({ x, s }: { x: Tournament; s: TournamentStatus }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   if ((s === 'live' || s === 'completed') && x.bracket) return <a href={bracketViewHref(x)} className="btn-primary">{t.tBracket} <ArrowIcon className="h-4 w-4 rtl:rotate-180" /></a>;
-  if (s !== 'upcoming' || (x.slots.total > 0 && x.slots.filled >= x.slots.total)) return null;
+  if (s !== 'upcoming' || x.registrationClosed || (x.slots.total > 0 && x.slots.filled >= x.slots.total)) return null;
   if (x.registerUrl) return <a href={x.registerUrl} target="_blank" rel="noopener noreferrer" className="btn-primary">{t.tRegister} <ArrowIcon className="h-4 w-4 rtl:rotate-180" /></a>;
   return (
     <>

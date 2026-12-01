@@ -63,8 +63,11 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
   try { for (const d of (await env.DB.prepare("SELECT bracket_id, description FROM bracket_join WHERE description <> ''").all<{ bracket_id: string; description: string }>()).results) desc.set(d.bracket_id, unpackDesc(d.description)); } catch { /* column not added yet */ }
   const done = new Map<string, { ar: string; en: string }>();
   try { for (const d of (await env.DB.prepare("SELECT bracket_id, done_msg FROM bracket_join WHERE done_msg <> ''").all<{ bracket_id: string; done_msg: string }>()).results) done.set(d.bracket_id, unpackDesc(d.done_msg)); } catch { /* column not added yet */ }
+  // Sign-ups closed from the registration-link panel (manual close or closing time passed) are closed on the site card too
+  const closedIds = new Set<string>();
+  try { const now = Date.now(); for (const d of (await env.DB.prepare('SELECT bracket_id, closed, closes_at FROM bracket_join WHERE closed = 1 OR closes_at > 0').all<{ bracket_id: string; closed: number; closes_at: number }>()).results) if (d.closed || (d.closes_at > 0 && now >= d.closes_at)) closedIds.add(d.bracket_id); } catch { /* table not created yet */ }
   const both = (d?: { ar: string; en: string }) => (d && (d.ar || d.en) ? { ar: d.ar || d.en, en: d.en || d.ar } : undefined);
-  const data = rows.map((r) => { const k = r.bracket_id || r.id; const d = both(desc.get(k)), m = both(done.get(k)); return { ...out(r, all, r.bracket_id ? ub.get(r.bracket_id) : undefined), ...(d ? { description: d } : {}), ...(m ? { doneMsg: m } : {}) }; });
+  const data = rows.map((r) => { const k = r.bracket_id || r.id; const d = both(desc.get(k)), m = both(done.get(k)); return { ...out(r, all, r.bracket_id ? ub.get(r.bracket_id) : undefined), ...(d ? { description: d } : {}), ...(m ? { doneMsg: m } : {}), ...(closedIds.has(k) ? { registrationClosed: true } : {}) }; });
   return all ? json(data) : jsonPublic(data);
 };
 
