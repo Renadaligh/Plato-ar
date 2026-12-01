@@ -1172,7 +1172,7 @@ function BracketAdmin({ t0, k, onClose, onAuthFail, onSaved, scope }: { t0: Adm<
                 </div>
             <div className="flex flex-wrap items-center justify-between gap-3"><b>{isLeague(br) || br.format === 'groups' ? x('اكتب النتيجة في كل مباراة والترتيب يتحدث تلقائياً') : br.format === 'ffa' ? x('اكتب الأرقام في كل جولة والترتيب يتحدث تلقائياً') : x('اضغط على اسم الفائز في كل مباراة')}</b>{champ !== null && <Badge tone="green"><TrophyIcon className="me-1 inline h-3.5 w-3.5 align-[-2px]" />{br.players[champ]}</Badge>}</div>
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <BracketActions undo={{ onUndo: doUndo, onRedo: doRedo, canUndo: hist.canUndo, canRedo: hist.canRedo }} bracket={br} title={tf.name[lang] || tf.name.ar || tf.name.en} url={siteUrl(viewPath(t0.id))} exportId={t0.id} exportTheme={document.documentElement.dataset.hero === 'day' ? 'light' : 'dark'} beforeExport={dirty ? () => save(true) : undefined} onShuffle={() => { if (hasResults(br) && !window.confirm(x('خلط الأماكن يمسح النتائج الحالية (ويمكنك التراجع). متأكد؟'))) return; upd(reshuffle(br)); }} />
+                  <BracketActions undo={{ onUndo: doUndo, onRedo: doRedo, canUndo: hist.canUndo, canRedo: hist.canRedo }} bracket={br} title={tf.name[lang] || tf.name.ar || tf.name.en} url={siteUrl(viewPath(t0.community?.bracketId ?? t0.id))} exportId={t0.community?.bracketId ?? t0.id} exportTheme={document.documentElement.dataset.hero === 'day' ? 'light' : 'dark'} beforeExport={dirty ? () => save(true) : undefined} onShuffle={() => { if (hasResults(br) && !window.confirm(x('خلط الأماكن يمسح النتائج الحالية (ويمكنك التراجع). متأكد؟'))) return; upd(reshuffle(br)); }} />
                 </div>
                 <div className="st-stage"><div className="st-brcard rounded-2xl border p-3" style={{ background: 'var(--glass)', borderColor: 'var(--glass-b)' }}><BracketView bracket={br} onApply={upd} canRename onChange={upd} onRename={(i, v) => { if (hasName(br, v, i)) { toast.err(x('هذا الاسم مستخدم عند لاعب آخر')); return; } upd(renamePlayer(br, i, v)); }} onSwap={br.format === 'single' || br.format === 'double' ? (a, b) => { const nb = swapSeats(br, a, b); if (nb) upd(nb); } : undefined} /></div></div>
               </>
@@ -1198,7 +1198,7 @@ function BracketAdmin({ t0, k, onClose, onAuthFail, onSaved, scope }: { t0: Adm<
             {sec === 'join' && canJoin && (
               <FlatFold.Provider value>
             {!tf.community && <RegDescription id={t0.id} k={k} />}
-            <JoinPanel onCover={(u, pos) => setTf((o) => ((o.image ?? '') === u ? o : { ...o, image: u, imagePos: pos ?? '' }))} id={t0.id} lang={lang === 'en' ? 'en' : 'ar'} link={siteUrl(joinPath(t0.id))} autoOn={br.auto !== false} onAuto={(on) => upd(setAuto(br, on))} admin={{ k }} readOnly={!!tf.community} title={tf.name.ar || tf.name.en} org={tf.community?.organizer ?? ''} />
+            <JoinPanel onCover={(u, pos) => setTf((o) => ((o.image ?? '') === u ? o : { ...o, image: u, imagePos: pos ?? '' }))} id={t0.id} lang={lang === 'en' ? 'en' : 'ar'} link={siteUrl(joinPath(t0.community?.bracketId ?? t0.id))} autoOn={br.auto !== false} onAuto={(on) => upd(setAuto(br, on))} admin={{ k }} readOnly={!!tf.community} title={tf.name.ar || tf.name.en} org={tf.community?.organizer ?? ''} />
               </FlatFold.Provider>
             )}
             {sec === 'regs' && canRegs && <FlatFold.Provider value>{regsBlock}</FlatFold.Provider>}
