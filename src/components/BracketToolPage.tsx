@@ -151,14 +151,15 @@ export function Editor({ id, tx, auth, readOnly, onForeign, tab: tabProp, onTab,
 
   useEffect(() => {
     if (!id) return;
-    api<{ title: string; bracket: Bracket | null; owner: string; ownerAvatar?: string; mine: boolean; isOwner?: boolean; perms?: string[]; share: boolean; site?: boolean }>(`/brackets/${id}`)
-      .then((r) => { if (!r.mine && onForeign) { onForeign(); return; } if (!r.bracket) { setState('missing'); return; } setTitle(r.title); setTitleEn(r.bracket.titleEn ?? ''); setFmt(r.bracket.format); setLo(loOf(r.bracket)); setBr(r.bracket); setOwner(r.owner); setOwnerAv(r.ownerAvatar ?? ''); setMine(r.mine && !readOnly); setIsOwner(r.isOwner !== false); setPerms(r.perms ?? ['tree', 'info']); setSite(!!r.site); setState('ok'); })
+    api<{ title: string; bracket: Bracket | null; owner: string; ownerAvatar?: string; mine: boolean; isOwner?: boolean; perms?: string[]; share: boolean; site?: boolean; updatedAt?: string }>(`/brackets/${id}`)
+      .then((r) => { savedAtRef.current = r.site ? '' : r.updatedAt ?? ''; if (!r.mine && onForeign) { onForeign(); return; } if (!r.bracket) { setState('missing'); return; } setTitle(r.title); setTitleEn(r.bracket.titleEn ?? ''); setFmt(r.bracket.format); setLo(loOf(r.bracket)); setBr(r.bracket); setOwner(r.owner); setOwnerAv(r.ownerAvatar ?? ''); setMine(r.mine && !readOnly); setIsOwner(r.isOwner !== false); setPerms(r.perms ?? ['tree', 'info']); setSite(!!r.site); setState('ok'); })
       .catch((e: Error & { detail?: string }) => setState(e.detail === 'private' ? 'private' : 'missing'));
   }, [id, auth.user?.id]);
 
   // Guests keep their work in the browser, so signing in (a page round-trip) never loses it.
   useEffect(() => { if (id) return; try { localStorage.setItem(DRAFT, JSON.stringify({ title, titleEn, names, fmt, br, org })); } catch { /* private mode */ } }, [id, title, titleEn, names, fmt, br, org]);
 
+  const savedAtRef = useRef(''); // the saved copy this page has (its time stamp): the server keeps people who registered after it
   const ver = useRef(0); // bumps on every edit, so a save that finishes late never marks newer edits as saved
   const failed = useRef(-1); // edit number whose autosave failed (no retry loop)
   const hist = useBracketHistory<Bracket>();
@@ -323,7 +324,13 @@ export function Editor({ id, tx, auth, readOnly, onForeign, tab: tabProp, onTab,
     try {
       const cw = champion(br); // the winner closes the published tournament (winner + end date are written by themselves)
       const body = JSON.stringify({ title: shownTitle, bracket: { ...br, titleEn: titleEn.trim() }, champion: cw !== null ? br.players[cw] ?? '' : '' });
-      if (id) { await api(`/brackets/${id}`, { method: 'PUT', body }); commitAutoAdds(id); if (ver.current === sent) setDirty(false); setMsg(tx.saved); }
+      if (id) {
+        const sv = await api<{ updatedAt?: string; bracket?: Bracket }>(`/brackets/${id}`, { method: 'PUT', body: JSON.stringify({ ...JSON.parse(body), ...(savedAtRef.current ? { base: savedAtRef.current } : {}) }) });
+        if (sv?.updatedAt) savedAtRef.current = sv.updatedAt;
+        commitAutoAdds(id);
+        if (sv?.bracket && ver.current === sent) { setBr(sv.bracket); window.dispatchEvent(new Event('elite-regs-refresh')); } // somebody registered while this page was open: they are in the tree
+        if (ver.current === sent) setDirty(false); setMsg(tx.saved);
+      }
       else {
         const r = await api<{ id: string }>('/brackets', { method: 'POST', body });
         const inf = br.info;
@@ -359,6 +366,24 @@ export function Editor({ id, tx, auth, readOnly, onForeign, tab: tabProp, onTab,
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, mine, dirty, busy, br, title, titleEn, auth.user]);
+  // People who register while this page is open are put in the tree by the server: pick them up (only while nothing here is unsaved, so no edit of the organiser is ever replaced)
+  const live = useRef({ dirty: false, busy: false }); live.current = { dirty, busy };
+  useEffect(() => {
+    if (!id || !mine || site) return undefined;
+    let stop = false;
+    const tick = async () => {
+      if (document.hidden || live.current.dirty || live.current.busy) return;
+      const seen = ver.current;
+      try {
+        const r = await api<{ bracket: Bracket | null; updatedAt?: string; site?: boolean }>(`/brackets/${id}`);
+        if (stop || r.site || !r.bracket || !r.updatedAt || r.updatedAt === savedAtRef.current) return;
+        if (live.current.dirty || live.current.busy || ver.current !== seen) return;
+        savedAtRef.current = r.updatedAt; setBr(r.bracket); window.dispatchEvent(new Event('elite-regs-refresh'));
+      } catch { /* offline: try again next time */ }
+    };
+    const h = window.setInterval(() => { void tick(); }, 10000);
+    return () => { stop = true; window.clearInterval(h); };
+  }, [id, mine, site]);
   async function copyLink(key: string, link: string) {
     try { await navigator.clipboard.writeText(noProto(link)); setCopied(key); window.setTimeout(() => setCopied(''), 1800); } catch { window.prompt('', noProto(link)); }
   }
@@ -451,7 +476,7 @@ export function Editor({ id, tx, auth, readOnly, onForeign, tab: tabProp, onTab,
           )}
           {editable && id && tab === 'editors' && auth.user && flat(<EditorsPanel id={id} lang={L2} userId={auth.user.id} style={card} />)}
           {editable && can('join') && id && tab === 'join' && flat(<JoinPanel id={id} lang={L2} link={`${base()}${joinPath(id)}`} autoOn={br.auto !== false} onAuto={(on) => edit(setAuto(br, on))} showCount={br.info?.showCount} onShowCount={(on) => setInfo({ showCount: on ? undefined : false })} onCover={setCover} title={title} org={org} />)}
-          {editable && can('regs') && id && tab === 'regs' && flat(<RegistrantsCard onRenamePlayer={renameByName} onReorder={br.format === 'ffa' || br.format === 'groups' ? undefined : reorderPlayers} id={id} lang={lang === 'en' ? 'en' : 'ar'} players={br?.players ?? []} onAdd={addToBracket} onUnadd={removeFromBracket} onUnaddAll={removeAllFromBracket} bench={br?.bench} autoOn={br?.auto !== false} onAuto={undefined} auto={!!br && (br.auto !== false) && !hasResults(br)} />)}
+          {editable && can('regs') && id && tab === 'regs' && flat(<RegistrantsCard started={hasResults(br)} onRenamePlayer={renameByName} onReorder={br.format === 'ffa' || br.format === 'groups' ? undefined : reorderPlayers} id={id} lang={lang === 'en' ? 'en' : 'ar'} players={br?.players ?? []} onAdd={addToBracket} onUnadd={removeFromBracket} onUnaddAll={removeAllFromBracket} bench={br?.bench} autoOn={br?.auto !== false} onAuto={undefined} auto={!!br && (br.auto !== false) && !hasResults(br)} />)}
         </div>
       )}
       {login && <LoginModal tx={tx} providers={auth.providers} r="tool" onClose={() => setLogin(false)} />}

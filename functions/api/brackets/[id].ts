@@ -1,6 +1,8 @@
 import { allows, bracketAccess, siteAccess } from '../../_access';
 import { currentUser, sameOrigin } from '../../_auth';
 import { cleanBracket } from '../../_bracket';
+import { signupKeys } from '../../_autoadd';
+import { addPlayers, hasResults, nameKey, type Bracket } from '../../../src/data/bracket';
 import { body, denied, json, safeUrl, str, type Ctx } from '../../_lib';
 
 type Row = { id: string; user_id: string; title: string; data: string; owner: string | null; ownerAvatar?: string | null; updated_at: string; share: number; live: number; stream_url: string };
@@ -64,7 +66,19 @@ export const onRequestPut = async ({ request, env, params }: Ctx) => {
     data = c;
     if (!info) title = r.title;
   }
-  await env.DB.prepare('UPDATE user_brackets SET title = ?, data = ?, updated_at = ? WHERE id = ?').bind(title, JSON.stringify(data), new Date().toISOString(), r.id).run();
+  // Someone registered (and was put in the tree by the server) after this page loaded its copy: keep that person, don't wipe them with the older copy.
+  let merged = false;
+  if (tree && typeof b.base === 'string' && b.base && b.base !== r.updated_at) {
+    try {
+      const cur = JSON.parse(r.data) as { players?: unknown };
+      const have = new Set((data as unknown as Bracket).players.map(nameKey));
+      const keys = await signupKeys(env, r.id);
+      const extra = (Array.isArray(cur.players) ? cur.players as string[] : []).filter((p) => typeof p === 'string' && !have.has(nameKey(p)) && keys.has(nameKey(p)));
+      if (extra.length && !hasResults(data as unknown as Bracket)) { const n = cleanBracket(addPlayers(data as unknown as Bracket, extra)); if (n) { data = n; merged = true; } }
+    } catch { /* keep the incoming copy as it is */ }
+  }
+  const savedAt = new Date().toISOString();
+  await env.DB.prepare('UPDATE user_brackets SET title = ?, data = ?, updated_at = ? WHERE id = ?').bind(title, JSON.stringify(data), savedAt, r.id).run();
   // The organiser's bracket has a champion → the published tournament is over: winner + end date are written by themselves. No champion (e.g. a final was undone) → it is open again.
   if (tree && typeof b.champion === 'string') {
     const w = b.champion.trim().slice(0, 80);
@@ -73,7 +87,7 @@ export const onRequestPut = async ({ request, env, params }: Ctx) => {
       if (row && (row.winner_en || '') !== w) await env.DB.prepare('UPDATE tournaments SET winner_en = ?, winner_ar = ?, winner_members = ?, ends_at = ? WHERE id = ? AND owner_id = ?').bind(w, w, '', w ? new Date().toISOString() : '', `u-${r.id}`, r.user_id).run();
     } catch { /* tournaments not published / columns missing: nothing to update */ }
   }
-  return json({ ok: true });
+  return json({ ok: true, updatedAt: savedAt, ...(merged ? { bracket: data } : {}) });
 };
 
 /** A member who was added to a site tournament works on its tree: the details of the tournament card, its name and its organiser stay as they are. */

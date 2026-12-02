@@ -69,12 +69,9 @@ export async function siteLook(env: Ctx['env'], id: string): Promise<{ image: st
   } catch { return null; }
 }
 
-/** The number of registered people the registration page shows: the people in the organiser's registrants list (sign-ups through the link + the site's own form), NOT the players in the tree. */
+/** The number of registered people the registration page shows: everybody in the organiser's registrants list: sign-ups through the link, the site's own form and the players added by hand (counted once each). */
 export async function joinShownCount(env: Ctx['env'], id: string, viaLink: number, _bracketData?: string): Promise<number> {
-  try {
-    const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM registrations WHERE tournament_id IN (?, ?)').bind(id, `u-${id}`).first<{ n: number }>())?.n ?? 0;
-    return viaLink + n;
-  } catch { return viaLink; }
+  try { const { registrantTotal } = await import('./_autoadd'); return Math.max(viaLink, await registrantTotal(env, id)); } catch { return viaLink; }
 }
 
 /** Cover picture + start date of the registration page. Separate query so the page keeps working before the two columns are added (see schema.sql). */

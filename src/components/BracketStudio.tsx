@@ -250,6 +250,9 @@ function Mine({ s, lang, theme }: { s: St; lang: 'ar' | 'en'; theme: Theme }) {
   async function del(r: Row) { if (!window.confirm(s.delAsk)) return; await api(`/brackets/${r.id}`, { method: 'DELETE' }).catch(() => undefined); load(); }
   async function copy(r: Row) { try { await navigator.clipboard.writeText(noProto(`${base()}${viewPath(r.id)}`)); say(s.copied); } catch { say(noProto(`${base()}${viewPath(r.id)}`)); } }
   const cnt = (k: string) => rows?.filter((r) => r.status === k).length ?? '–';
+  // new ones first, then the running ones, the finished at the bottom; inside each group the latest edit first
+  const rank = (r: Row) => (r.status === 'new' ? 0 : r.status === 'done' ? 2 : 1);
+  const sorted = rows ? [...rows].sort((x, y) => rank(x) - rank(y) || String(y.updatedAt).localeCompare(String(x.updatedAt))) : null;
   return (
     <>
       <div className="st-stats">
@@ -262,7 +265,7 @@ function Mine({ s, lang, theme }: { s: St; lang: 'ar' | 'en'; theme: Theme }) {
       <p role="status" className="st-flash" style={{ opacity: flash ? 1 : 0 }}>{flash || '·'}</p>
       {rows && !rows.length && <div className="st-empty"><p>{s.empty}</p><a href="/bracket/new" className="btn-primary">{s.emptyBtn}</a></div>}
       <div className="st-cards">
-        {rows?.map((r, i) => (
+        {sorted?.map((r, i) => (
           <div key={r.id} className="st-bc" style={{ '--d': `${Math.min(i, 8) * 60}ms` } as React.CSSProperties}>
             <div className="flex items-start justify-between gap-3"><a href={`/bracket/${r.id}`} className="st-bt">{lang === 'en' && r.titleEn ? r.titleEn : r.title}{r.shared && <small className="st-meta" style={{ display: 'block' }}>{lang === 'ar' ? `مشترك معك · ${r.owner || ''}` : `Shared with you · ${r.owner || ''}`}</small>}</a><span className={`st-chip ${r.status === 'live' ? 'live' : r.status === 'done' ? 'done' : ''}`}>{r.status === 'live' ? s.live : r.status === 'done' ? s.done : s.stNew}</span></div>
             <div className="st-mini"><i className="w" /><i className="w" /><i /><i /></div>
@@ -400,7 +403,7 @@ function Studio({ id, auth, s, theme, setTheme }: { id?: string; auth: ReturnTyp
   const tx = TXT[lang];
   const user = auth.user!;
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [tab, setTab] = useState<EditorTab>('tree'); // section of the open tournament (side menu on desktop, strip on phones)
+  const [tab, setTab] = useState<EditorTab>(() => { const q = new URLSearchParams(window.location.search).get('tab'); return q === 'join' || q === 'regs' || q === 'info' ? q : 'tree'; }); // section of the open tournament (side menu on desktop, strip on phones)
   const [tabs, setTabs] = useState<TabDef[]>([]);
   const sec: 'mine' | 'new' | 'account' = id === 'new' ? 'new' : id === 'account' ? 'account' : 'mine';
   const editing = !!id && !RESERVED.includes(id);

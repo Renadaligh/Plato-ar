@@ -1,5 +1,6 @@
 import { validId, validIds, body, json, str, type Ctx } from '../../_lib';
 import { guard } from '../../_admin';
+import { autoAddRegistrant, registrantTotal } from '../../_autoadd';
 import { checkAnswers, joinForm, joinReason, joinRow, namesMap, qaPairs, saveAnswers, withNames, type RegForm } from '../../_join';
 import { dataId } from '../../_tid';
 
@@ -18,7 +19,7 @@ export const onRequestPost = async ({ request, env }: Ctx) => {
   const t = await env.DB.prepare('SELECT name_en, filled, total, starts_at FROM tournaments WHERE id=? AND published=1').bind(tid).first<{ name_en: string; filled: number; total: number; starts_at: string }>();
   if (!t) return json({ ok: false, error: 'unknown' }, 404);
   if (tid.startsWith('u-') && Date.now() >= Date.parse(t.starts_at)) return json({ ok: false, error: 'closed' }, 409); // community tournaments close when they start
-  if (t.total > 0 && t.filled >= t.total) return json({ ok: false, error: 'full' }, 409);
+  if (t.total > 0 && Math.max(t.filled, await registrantTotal(env, tid.startsWith('u-') ? tid.slice(2) : tid)) >= t.total) return json({ ok: false, error: 'full' }, 409); // the whole registrants list counts, also people added by hand
   const fkey = await dataId(env, tid); // the organiser's own questions (same ones as on the registration link)
   const jr = await joinRow(env, fkey); // the registration-link settings: a manual close or a passed closing time closes the site form too
   if (jr && joinReason(jr, 0) === 'closed') return json({ ok: false, error: 'closed' }, 409);
@@ -42,6 +43,7 @@ export const onRequestPost = async ({ request, env }: Ctx) => {
       .bind(tid, t.name_en, team ? 'team' : 'solo', plato, teamName, members, b.lang === 'en' ? 'en' : 'ar').run();
     const rid = Number((ins as { meta?: { last_row_id?: number } }).meta?.last_row_id);
     if (Number.isInteger(rid) && rid > 0) await saveAnswers(env, 'r', rid, fkey, chk.answers);
+    await autoAddRegistrant(env, tid.startsWith('u-') ? tid.slice(2) : tid, team ? teamName : plato); // straight into the tree (community or site tournament)
   } catch {
     return json({ ok: false, error: 'duplicate' }, 409);
   }

@@ -9,7 +9,7 @@ import type { FormQ } from './RegForm';
  * ONE list of everybody who registered for this bracket, whichever way they came (the standalone registration link or the tournament published on the site).
  * Registrants go straight into the bracket; × deletes the registration (and takes the player out of the bracket), − only takes the player out of the bracket.
  */
-export default function RegistrantsCard({ onRenamePlayer, onReorder, id, lang, players, onAdd, onUnadd, onUnaddAll, auto, autoOn, onAuto, bench }: { /** the person was renamed in the list: the same person is renamed in the bracket */ onRenamePlayer?: (from: string, to: string) => void; onReorder?: (from: string, to: string) => void; id: string; lang: 'ar' | 'en'; players: string[]; onAdd: (names: string[]) => void; onUnadd?: (name: string, keep?: boolean) => void; onUnaddAll?: (keep: string[]) => void; auto?: boolean; autoOn?: boolean; onAuto?: (on: boolean) => void; bench?: string[] }) {
+export default function RegistrantsCard({ onRenamePlayer, onReorder, id, lang, players, onAdd, onUnadd, onUnaddAll, auto, started, autoOn, onAuto, bench }: { /** a match already has a result: nobody is added automatically any more (it would wipe the results), only by hand */ started?: boolean; /** the person was renamed in the list: the same person is renamed in the bracket */ onRenamePlayer?: (from: string, to: string) => void; onReorder?: (from: string, to: string) => void; id: string; lang: 'ar' | 'en'; players: string[]; onAdd: (names: string[]) => void; onUnadd?: (name: string, keep?: boolean) => void; onUnaddAll?: (keep: string[]) => void; auto?: boolean; autoOn?: boolean; onAuto?: (on: boolean) => void; bench?: string[] }) {
   const [join, setJoin] = useState<RegRow[]>([]);
   const [site, setSite] = useState<RegRow[]>([]);
   const [qs, setQs] = useState<FormQ[]>([]);
@@ -27,8 +27,8 @@ export default function RegistrantsCard({ onRenamePlayer, onReorder, id, lang, p
   }, [load]);
 
   // new registrants go straight into the bracket (each source keeps its own "already handled" mark)
-  useEffect(() => { if (auto) autoAddNew(id, 'join', join, players, onAdd); }, [join, auto]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (auto) autoAddNew(id, 'reg', site, players, onAdd); }, [site, auto]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (auto && !started) autoAddNew(id, 'join', join, players, onAdd); }, [join, auto, started]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (auto && !started) autoAddNew(id, 'reg', site, players, onAdd); }, [site, auto, started]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const all = [...join, ...site].sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? '')).filter((r, i, a) => a.findIndex((q) => nameKey(regName(q)) === nameKey(regName(r))) === i);
   if (all.length === 0 && players.length === 0 && !(bench?.length)) return null;

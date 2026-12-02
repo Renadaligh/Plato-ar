@@ -4,7 +4,7 @@ import { GENRE_KEYS, emptyDetails, fullDetails, genreLabel, isVideoFile, mergeGa
 import { useGames } from '../hooks/useGames';
 import type { NewsItem, NewsTag } from '../data/news';
 import { statusOf, type Tournament } from '../data/tournaments';
-import { reshuffle, canPlace, setPlace, canThird, setThird, MAX_PLAYERS, MAX_RR, isLeague, champion, setOrg, generate, addPlayers, removePlayer, setBench, setAuto, nameKey, draftBracket, hasResults, isDraft, shuffled, swapSeats, swapPlayers, renamePlayer, dupNames, hasName, resolve, type BFormat, type BMatch, type Bracket, type BInfo } from '../data/bracket';
+import { reshuffle, canPlace, setPlace, canThird, setThird, MAX_PLAYERS, MAX_RR, playersRev, isLeague, champion, setOrg, generate, addPlayers, removePlayer, setBench, setAuto, nameKey, draftBracket, hasResults, isDraft, shuffled, swapSeats, swapPlayers, renamePlayer, dupNames, hasName, resolve, type BFormat, type BMatch, type Bracket, type BInfo } from '../data/bracket';
 import BracketView from './BracketView';
 import FormatOpts, { buildBracket, fmtInit, hasOpts, loOf, toOpts } from './FormatOpts';
 import StartPicker from './StartPicker';
@@ -943,6 +943,7 @@ function BracketAdmin({ t0, k, onClose, onAuthFail, onSaved, scope }: { t0: Adm<
   const url = t0.streamUrl ?? ''; // the stream section was removed from the screen: keep whatever is already saved
   const live = !!t0.streamLive;
   const ver = useRef(0); // bumps on every edit, so a save that ends late never marks newer edits as saved
+  const seenRev = useRef(playersRev(t0.bracket)); // who was in the tree the last time this page looked at the saved copy
   const failed = useRef(-1);
   const fresh = useRef(false); // just created: saved at once, not after the usual short wait
   const typing = useRef(false); // the stream link is being typed: don't autosave half a link (use the save button)
@@ -1053,8 +1054,8 @@ function BracketAdmin({ t0, k, onClose, onAuthFail, onSaved, scope }: { t0: Adm<
   useEffect(() => { loadRegs(); const t = window.setInterval(() => { if (document.visibilityState === 'visible') loadRegs(); }, 30000); return () => window.clearInterval(t); }, [loadRegs]);
   // new registrants go straight into the bracket (same as the organiser tool)
   const autoOn = canTree && !!br && br.auto !== false && !hasResults(br);
-  useEffect(() => { if (autoOn) autoAddNew(t0.id, 'reg', regs, br?.players ?? [], addToBracket); }, [regs, autoOn]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (autoOn) autoAddNew(t0.id, 'join', jr, br?.players ?? [], addToBracket); }, [jr, autoOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (autoOn && !(br && hasResults(br))) autoAddNew(t0.id, 'reg', regs, br?.players ?? [], addToBracket); }, [regs, autoOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (autoOn && !(br && hasResults(br))) autoAddNew(t0.id, 'join', jr, br?.players ?? [], addToBracket); }, [jr, autoOn]); // eslint-disable-line react-hooks/exhaustive-deps
   const allRegs: RegRow[] = [...jr, ...regs].sort((a, b) => (a.created_at ?? '').localeCompare(b.created_at ?? '')).filter((r, i, a) => a.findIndex((q) => nameKey(regName(q)) === nameKey(regName(r))) === i); // one line per name even if he came in twice (older sign-ups)
   function addToBracket(add: string[]) {
     const have = new Set((br?.players ?? []).map((p) => p.trim().toLowerCase()));
@@ -1092,7 +1093,10 @@ function BracketAdmin({ t0, k, onClose, onAuthFail, onSaved, scope }: { t0: Adm<
     try {
       const cw = br ? champion(br) : null; // the champion becomes the tournament's winner and ends it; '' only when a champion that was saved before is now undone
       const champ = cw !== null && br ? br.players[cw] ?? '' : savedChamp.current ? '' : undefined;
-      await api(`/tournaments/${t0.id}/bracket`, { method: 'PUT', body: JSON.stringify({ bracket: br, streamUrl: url, streamLive: live, ...(champ !== undefined ? { champion: champ } : {}) }), key: k });
+      const sv = await api<{ bracket?: Bracket }>(`/tournaments/${t0.id}/bracket`, { method: 'PUT', body: JSON.stringify({ bracket: br, streamUrl: url, streamLive: live, base: seenRev.current, ...(champ !== undefined ? { champion: champ } : {}) }), key: k });
+      const kept = sv?.bracket && ver.current === sent ? sv.bracket : null; // somebody registered while this page was open: the server kept them in the tree
+      seenRev.current = playersRev(kept ?? br);
+      if (kept) setBr(kept);
       savedChamp.current = !!champ;
       commitAutoAdds(t0.id);
       if (ver.current === sent) setDirty(false);
@@ -1110,6 +1114,24 @@ function BracketAdmin({ t0, k, onClose, onAuthFail, onSaved, scope }: { t0: Adm<
     return () => window.clearTimeout(h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty, br, url, live]);
+
+  // people who register while this page is open are put in the tree by the server: pick them up (only while nothing here is unsaved)
+  const liveSt = useRef({ dirty: false }); liveSt.current = { dirty };
+  useEffect(() => {
+    if (!canTree) return undefined;
+    let stop = false;
+    const tick = async () => {
+      if (document.hidden || liveSt.current.dirty) return;
+      const seen = ver.current;
+      try {
+        const r = await api<{ bracket: Bracket | null; rev: string }>(`/tournaments/${t0.id}/bracket`, { key: k });
+        if (stop || !r.bracket || !r.rev || r.rev === seenRev.current || liveSt.current.dirty || ver.current !== seen) return;
+        seenRev.current = r.rev; setBr(r.bracket); loadRegsRef.current();
+      } catch { /* offline: try again next time */ }
+    };
+    const h = window.setInterval(() => { void tick(); }, 10000);
+    return () => { stop = true; window.clearInterval(h); };
+  }, [t0.id, canTree]); // eslint-disable-line react-hooks/exhaustive-deps
   const champ = br ? champion(br) : null;
   const regsBlock = (allRegs.length > 0 || (br?.players.length ?? 0) > 0 || (br?.bench?.length ?? 0) > 0) && (() => {
           const have = new Set(allRegs.map((r) => nameKey(regName(r))));

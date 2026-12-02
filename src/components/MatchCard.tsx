@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { hasName, renamePlayer, resolve, setScore, setWinner, type BMatch, type Bracket } from '../data/bracket';
+import { cleanPlayerName, hasName, renamePlayer, resolve, setScore, setWinner, type BMatch, type Bracket } from '../data/bracket';
 import { useI18n } from '../i18n/I18nProvider';
 import { CloseIcon } from './icons';
 
@@ -47,7 +47,7 @@ export default function MatchCard({ bracket, match, canRename, onApply, onClose 
     let next = bracket;
     if (canRename) {
       for (const [i, v, old] of [[ia, na, bracket.players[ia]], [ib, nb, bracket.players[ib]]] as [number, string, string][]) {
-        const name = v.trim().slice(0, 40);
+        const name = cleanPlayerName(v).slice(0, 40);
         if (!name || name === old) continue;
         if (hasName(next, name, i)) { setErr(t.dup); return; }
         next = renamePlayer(next, i, name);

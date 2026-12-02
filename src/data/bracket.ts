@@ -24,7 +24,9 @@ export interface BMatch {
   win?: 'a' | 'b';
 }
 /** League formats (round robin / swiss): points per result (Challonge defaults 1 / 0.5 / 0), swiss round count, round robin home-and-away. */
-export interface LeagueOpts { win: number; draw: number; loss: number; rounds?: number; double?: boolean; /** groups: group count, how many advance per group, knockout type */ groups?: number; adv?: number; koFormat?: 'single' | 'double'; /** ffa: lower total is better (e.g. time / golf) */ low?: boolean }
+export interface LeagueOpts { win: number; draw: number; loss: number; rounds?: number; double?: boolean; /** groups: group count, how many advance per group, knockout type */ groups?: number; adv?: number; koFormat?: 'single' | 'double'; /** ffa: lower total is better (e.g. time / golf) */ low?: boolean; /** tie-break after points: score difference (default), points scored, match wins, Median-Buchholz (opponents' points, highest and lowest left out), wins against the tied players */ tb?: TieBreak }
+export type TieBreak = 'diff' | 'scored' | 'wins' | 'buchholz' | 'h2h';
+export const TIE_BREAKS: TieBreak[] = ['diff', 'scored', 'wins', 'buchholz', 'h2h'];
 export const defaultOpts = (format: BFormat, n: number): LeagueOpts => ({ win: 1, draw: 0.5, loss: 0, ...(format === 'swiss' ? { rounds: Math.max(1, Math.ceil(Math.log2(Math.max(2, n)))) } : format === 'ffa' ? { rounds: 3 } : format === 'groups' ? { groups: n >= 12 ? 4 : 2, adv: 2, koFormat: 'single' as const } : {}) });
 /** Knockout stage of a groups tournament: `seed` = global player indexes in seed order; match slots index into `seed`. */
 export interface Knockout { format: 'single' | 'double'; seed: number[]; matches: BMatch[] }
@@ -56,7 +58,15 @@ export function shuffled<T>(list: T[]): T[] {
 
 /** Builds an empty bracket. Players are seeded in the given order (shuffle them first if you want a random draw). */
 /** Same name = same after trimming, collapsing spaces and ignoring case. */
+/** A name the organiser types or pastes: trimmed, and a leading @ is dropped (Plato names have none; people copy them from chats with the @). Only new input goes through this, never the names already in a bracket. */
+export const cleanPlayerName = (s: string) => s.trim().replace(/^[@＠\s]+/, '').trim();
 export const nameKey = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+/** A short fingerprint of who is in the bracket (names and order). Pages send the one they last saw, so the server can tell that someone registered in between. */
+export function playersRev(br: { players?: string[] } | null | undefined): string {
+  const list = br?.players ?? []; const t = list.map(nameKey).join('\n'); let h = 2166136261;
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0;
+  return `${list.length}:${h.toString(36)}`;
+}
 /** The names that appear more than once in a list (as typed, first spelling). */
 export function dupNames(list: string[]): string[] {
   const seen = new Set<string>(), out = new Map<string, string>();
@@ -112,7 +122,7 @@ export function hasResults(br: Bracket): boolean {
 export function addPlayers(br: Bracket, add: string[]): Bracket {
   const have = new Set(br.players.map(nameKey));
   const fresh: string[] = [];
-  for (const n of add.map((a) => a.trim()).filter(Boolean)) { const k = nameKey(n); if (!have.has(k)) { have.add(k); fresh.push(n); } }
+  for (const n of add.map(cleanPlayerName).filter(Boolean)) { const k = nameKey(n); if (!have.has(k)) { have.add(k); fresh.push(n); } }
   return redraw(br, [...br.players, ...fresh]);
 }
 
@@ -191,7 +201,7 @@ export function setPlace(br: Bracket, on: boolean, to?: number): Bracket {
 }
 
 function redraw(br: Bracket, players: string[]): Bracket {
-  const keep = br.opts ? { win: br.opts.win, draw: br.opts.draw, loss: br.opts.loss, double: br.opts.double, koFormat: br.opts.koFormat, low: br.opts.low, ...(br.format === 'ffa' ? { rounds: br.opts.rounds } : {}) } : undefined;
+  const keep = br.opts ? { win: br.opts.win, draw: br.opts.draw, loss: br.opts.loss, double: br.opts.double, koFormat: br.opts.koFormat, low: br.opts.low, ...(br.opts.tb ? { tb: br.opts.tb } : {}), ...(br.format === 'ffa' ? { rounds: br.opts.rounds } : {}) } : undefined;
   const out = players.length < 2 ? { ...draftBracket(br.format, players, keep), ...(br.gf ? { gf: br.gf } : {}) } : generate(br.format, players, keep, br.gf ?? 'one');
   const thirded = br.third && br.format === 'single' ? setThird(out, true) : out;
   const redrawn = br.place ? { ...setPlace(thirded, true, br.placeTo), place: true as const } : thirded;
@@ -308,7 +318,7 @@ export function swapPlayers(br: Bracket, i: number, j: number): Bracket {
 
 /** Rename one player (everywhere they appear). Empty names are ignored. */
 export function renamePlayer(br: Bracket, i: number, name: string): Bracket {
-  const v = name.trim().slice(0, 40);
+  const v = cleanPlayerName(name).slice(0, 40);
   if (!v || i < 0 || i >= br.players.length || br.players[i] === v || hasName(br, v, i)) return br; // a name already used by someone else is refused
   return { ...br, players: br.players.map((p, k) => (k === i ? v : p)) };
 }
@@ -415,7 +425,7 @@ function generateRR(names: string[], opts: LeagueOpts): Bracket {
 }
 
 /** Standings from the entered scores. Order: points, score difference, score for, wins. */
-export interface Standing { p: number; played: number; w: number; d: number; l: number; gf: number; ga: number; pts: number }
+export interface Standing { p: number; played: number; w: number; d: number; l: number; gf: number; ga: number; pts: number; /** swiss: rounds rested (the bye gives a win's points but is not a played match) */ byes: number; /** Median-Buchholz: the points of the opponents, highest and lowest left out */ bh: number; /** points earned against the players who have the same points */ h2h: number }
 export function outcome(br: Bracket, m: BMatch): 'a' | 'b' | 'draw' | null {
   if (!isLeague(br)) return m.win ?? null;
   if ('bye' in m.a && 'bye' in m.b) return null;
@@ -427,23 +437,46 @@ export function outcome(br: Bracket, m: BMatch): 'a' | 'b' | 'draw' | null {
 }
 export function standings(br: Bracket): Standing[] {
   const o = br.opts ?? defaultOpts(br.format, br.players.length);
-  const S: Standing[] = br.players.map((_, p) => ({ p, played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0 }));
+  const S: Standing[] = br.players.map((_, p) => ({ p, played: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, byes: 0, bh: 0, h2h: 0 }));
+  const opp: number[][] = br.players.map(() => []); // who each player has played (for Buchholz)
+  const duels: { a: number; b: number; r: 'a' | 'b' | 'draw' }[] = [];
   for (const m of br.matches) {
     const r = outcome(br, m); if (!r) continue;
     if (br.format === 'rr' && ('bye' in m.a || 'bye' in m.b)) continue; // resting in a round robin is not a win
     const a = 'p' in m.a ? S[m.a.p] : null, b = 'p' in m.b ? S[m.b.p] : null;
     const sa = Number(m.sa) || 0, sb = Number(m.sb) || 0;
     const isBye = !a || !b;
+    if (isBye) { const x = a ?? b; if (x) { x.byes++; x.pts += o.win; } continue; } // a bye is its own column: not played, not a win, but it gives a win's points
     for (const [x, side] of [[a, 'a'], [b, 'b']] as const) {
-      if (!x) continue;
       x.played++;
-      if (!isBye) { x.gf += side === 'a' ? sa : sb; x.ga += side === 'a' ? sb : sa; }
+      x.gf += side === 'a' ? sa : sb; x.ga += side === 'a' ? sb : sa;
       if (r === 'draw') { x.d++; x.pts += o.draw; } else if (r === side) { x.w++; x.pts += o.win; } else { x.l++; x.pts += o.loss; }
     }
+    if ('p' in m.a && 'p' in m.b) { opp[m.a.p].push(m.b.p); opp[m.b.p].push(m.a.p); duels.push({ a: m.a.p, b: m.b.p, r }); }
   }
-  return S.sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || y.w - x.w || x.p - y.p);
+  for (const x of S) { // Median-Buchholz: with 3 or more opponents the best and the worst are left out
+    const sc = opp[x.p].map((q) => S[q].pts).sort((u, v) => u - v);
+    x.bh = (sc.length >= 3 ? sc.slice(1, -1) : sc).reduce((u, v) => u + v, 0);
+  }
+  for (const d of duels) { // points won against players on the same total
+    if (S[d.a].pts !== S[d.b].pts) continue;
+    S[d.a].h2h += d.r === 'draw' ? o.draw : d.r === 'a' ? o.win : o.loss; S[d.b].h2h += d.r === 'draw' ? o.draw : d.r === 'b' ? o.win : o.loss;
+  }
+  const tb = o.tb ?? 'diff';
+  const chain: Record<TieBreak, (x: Standing, y: Standing) => number> = {
+    diff: () => 0, scored: (x, y) => y.gf - x.gf, wins: (x, y) => y.w - x.w, buchholz: (x, y) => y.bh - x.bh, h2h: (x, y) => y.h2h - x.h2h,
+  };
+  return S.sort((x, y) => y.pts - x.pts || chain[tb](x, y) || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || y.w - x.w || x.p - y.p);
 }
 
+/** Extra standings columns: byes (a swiss rest) and the tie-break value when it is Buchholz or head-to-head. Labels in both languages. */
+export function standExtras(br: Bracket, S: Standing[], ar: boolean): { head: string[]; cell: (s: Standing) => string[] } {
+  const byes = br.format === 'swiss' && S.some((s) => s.byes > 0), tb = br.opts?.tb === 'buchholz' || br.opts?.tb === 'h2h' ? br.opts.tb : null;
+  return {
+    head: [...(byes ? ['BYE'] : []), ...(tb === 'buchholz' ? [ar ? 'بوخهولتز' : 'Buchholz'] : tb === 'h2h' ? [ar ? 'مواجهات' : 'H2H'] : [])],
+    cell: (s) => [...(byes ? [String(s.byes)] : []), ...(tb === 'buchholz' ? [String(s.bh)] : tb === 'h2h' ? [String(s.h2h)] : [])],
+  };
+}
 export const leagueRounds = (br: Bracket) => [...new Set(br.matches.map((m) => m.round))].sort((a, b) => a - b);
 export const roundMatches = (br: Bracket, r: number) => br.matches.filter((m) => m.round === r).sort((a, b) => a.idx - b.idx);
 export const roundDone = (br: Bracket, r: number) => roundMatches(br, r).every((m) => outcome(br, m) !== null || ('bye' in m.a && 'bye' in m.b));

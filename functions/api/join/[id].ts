@@ -1,22 +1,30 @@
+import { allows, bracketAccess } from '../../_access';
+import { currentUser } from '../../_auth';
+import { autoAddRegistrant, registrantTotal } from '../../_autoadd';
 import { validId, validIds, body, json, str, type Ctx } from '../../_lib';
 import { bracketOf, checkAnswers, joinCount, joinDescPair, joinDoneMsgPair, joinForm, joinTitleEn, joinExtra, joinShownCount, siteLook, joinReason, joinRow, saveAnswers } from '../../_join';
 
 const key = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 const idsOf = (s: string) => s.split(/[\n,،;]+/).map(key).filter(Boolean);
 
+/** True only for the signed-in owner of the bracket (or a co-editor who may change the registration link): the page then shows a pencil to the editor. Any failure means false, the public page never depends on it. */
+const canEditLink = async (request: Request, env: Ctx['env'], id: string): Promise<boolean> => {
+  try { const u = await currentUser(request, env); if (!u) return false; const acc = await bracketAccess(env, id, u.id); return !!acc && !acc.site && allows(acc, 'join'); } catch { return false; }
+};
+
 /** Public registration page data: only the title, group name and how full it is. Never names, never the bracket. */
-export const onRequestGet = async ({ env, params }: Ctx) => {
+export const onRequestGet = async ({ request, env, params }: Ctx) => {
   const r = await joinRow(env, params.id);
   if (!r || !r.enabled) return json({ error: 'not_found' }, 404);
   const row = await bracketOf(env, params.id);
   if (!row) return json({ error: 'not_found' }, 404);
   let org = '', showCount = true; try { const d = JSON.parse(row.data) as { org?: unknown; info?: { showCount?: unknown } }; if (typeof d.org === 'string') org = d.org.slice(0, 60); if (d.info?.showCount === false) showCount = false; } catch { /* corrupt row */ }
-  const count = await joinCount(env, params.id);
+  const count = Math.max(await joinCount(env, params.id), await registrantTotal(env, params.id)); // the list as a whole: link + site form + added by hand
   const ex = await joinExtra(env, params.id);
   const look = await siteLook(env, params.id); // a site tournament: its picture and date come from its info card
   let startsAt = ex.startsAt;
   if (!startsAt) startsAt = (await env.DB.prepare('SELECT starts_at FROM tournaments WHERE id IN (?, ?) ORDER BY id DESC LIMIT 1').bind(`u-${params.id}`, params.id).first<{ starts_at: string }>().catch(() => null))?.starts_at ?? '';
-  return json({ form: await joinForm(env, params.id), titleEn: await joinTitleEn(env, params.id), ...(await (async () => { const d = await joinDescPair(env, params.id); return { description: d.ar, descriptionEn: d.en }; })()), ...(await (async () => { const d = await joinDoneMsgPair(env, params.id); return { doneMsg: d.ar, doneMsgEn: d.en }; })()), title: row.title, org, showCount, cover: look?.image || ex.cover, coverPos: look?.image ? look.pos : '', startsAt, mode: r.mode === 'team' ? 'team' : 'solo', count: await joinShownCount(env, params.id, count, row.data), cap: r.cap, closesAt: r.closes_at, reason: joinReason(r, count) });
+  return json({ form: await joinForm(env, params.id), titleEn: await joinTitleEn(env, params.id), ...(await (async () => { const d = await joinDescPair(env, params.id); return { description: d.ar, descriptionEn: d.en }; })()), ...(await (async () => { const d = await joinDoneMsgPair(env, params.id); return { doneMsg: d.ar, doneMsgEn: d.en }; })()), title: row.title, org, showCount, cover: look?.image || ex.cover, coverPos: look?.image ? look.pos : '', startsAt, mode: r.mode === 'team' ? 'team' : 'solo', count: await joinShownCount(env, params.id, count, row.data), cap: r.cap, closesAt: r.closes_at, reason: joinReason(r, count), ...(await canEditLink(request, env, params.id) ? { canEdit: true } : {}) });
 };
 
 export const onRequestPost = async ({ request, env, params }: Ctx) => {
@@ -31,7 +39,7 @@ export const onRequestPost = async ({ request, env, params }: Ctx) => {
   // no team name given: line the players up – captain | player | player
   if (team && !teamName) teamName = [plato, ...members.split(/[\n,]+/).map((m) => m.trim()).filter(Boolean)].join(' | ').slice(0, 80);
   if (!validId(plato) || (team && !validIds(members))) return json({ ok: false, error: 'bad_id' }, 400);
-  const why = joinReason(r, await joinCount(env, params.id));
+  const why = joinReason(r, Math.max(await joinCount(env, params.id), await registrantTotal(env, params.id))); // the seat limit counts the whole registrants list
   if (why) return json({ ok: false, error: why }, 409);
   const chk = checkAnswers(await joinForm(env, params.id), b.answers); // the organiser's own questions
   if (!chk.ok) return json({ ok: false, error: 'required_q', q: chk.q }, 400);
@@ -51,6 +59,7 @@ export const onRequestPost = async ({ request, env, params }: Ctx) => {
     .bind(params.id, team ? 'team' : 'solo', plato, team ? teamName : '', team ? members : '', new Date().toISOString()).run();
   const sid = Number((ins as { meta?: { last_row_id?: number } }).meta?.last_row_id);
   if (Number.isInteger(sid) && sid > 0) await saveAnswers(env, 'j', sid, params.id, chk.answers);
+  await autoAddRegistrant(env, params.id, team ? teamName : plato); // straight into the organiser's tree (auto-add on, no results yet)
   // a tournament run by the site admins: its "registered" counter goes up like it does for the site form (no row = nothing happens)
   await env.DB.prepare('UPDATE tournaments SET filled = filled + 1 WHERE id = ?').bind(params.id).run().catch(() => undefined);
   return json({ ok: true });

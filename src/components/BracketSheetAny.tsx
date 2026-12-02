@@ -1,5 +1,5 @@
 import { TrophyIcon } from './icons';
-import { ffaChampion, ffaRows, leagueChampion, groupLabel, groupSub, koSub, leagueRounds, outcome, roundMatches, standings, type BMatch, type Bracket } from '../data/bracket';
+import { standExtras, ffaChampion, ffaRows, leagueChampion, groupLabel, groupSub, koSub, leagueRounds, outcome, roundMatches, standings, type BMatch, type Bracket } from '../data/bracket';
 import BracketSheet from './BracketSheet';
 
 /** Public view link for EVERY format, in the same sheet style as the elimination sheet:
@@ -11,14 +11,14 @@ function Head({ title, org, ar }: { title: string; org?: string; ar?: boolean })
 }
 
 function Table({ br, adv, ar, champ }: { br: Bracket; adv?: number; ar: boolean; champ?: number | null }) {
-  const S = standings(br);
+  const S = standings(br), xt = standExtras(br, S, ar);
   return (
     <div className="bs-tw"><table className="bs-tbl">
-      <thead><tr><th>#</th><th className="l">{ar ? 'اللاعب' : 'Player'}</th><th>{ar ? 'لعب' : 'P'}</th><th>{ar ? 'فوز' : 'W'}</th><th>{ar ? 'تعادل' : 'D'}</th><th>{ar ? 'خسارة' : 'L'}</th><th>+/−</th><th>{ar ? 'نقاط' : 'Pts'}</th></tr></thead>
+      <thead><tr><th>#</th><th className="l">{ar ? 'اللاعب' : 'Player'}</th><th>{ar ? 'لعب' : 'P'}</th><th>{ar ? 'فوز' : 'W'}</th><th>{ar ? 'تعادل' : 'D'}</th><th>{ar ? 'خسارة' : 'L'}</th><th>+/−</th>{xt.head.map((h) => <th key={h}>{h}</th>)}<th>{ar ? 'نقاط' : 'Pts'}</th></tr></thead>
       <tbody>{S.map((s, i) => (
         <tr key={s.p} className={adv && i < adv ? 'adv' : ''}>
           <td>{i + 1}</td><td className="l" dir="auto">{br.players[s.p] || '—'}{champ === s.p && <TrophyIcon className="bs-cupi h-4 w-4" aria-label="winner" />}</td><td>{s.played}</td><td>{s.w}</td><td>{s.d}</td><td>{s.l}</td>
-          <td dir="ltr">{s.gf - s.ga > 0 ? '+' : ''}{s.gf - s.ga}</td><td className="pts">{s.pts}</td>
+          <td dir="ltr">{s.gf - s.ga > 0 ? '+' : ''}{s.gf - s.ga}</td>{xt.cell(s).map((c, k) => <td key={k}>{c}</td>)}<td className="pts">{s.pts}</td>
         </tr>
       ))}</tbody>
     </table></div>

@@ -1,5 +1,5 @@
 import { noProto } from '../hooks/nav';
-import { champion, ffaChampion, ffaRows, groupLabel, groupSub, hasBye, isLeague, packSlots, koSub, layout, leagueRounds, outcome, resolve, roundMatches, standings, type BMatch, type Bracket, type Who } from './bracket';
+import { standExtras, champion, ffaChampion, ffaRows, groupLabel, groupSub, hasBye, isLeague, packSlots, koSub, layout, leagueRounds, outcome, resolve, roundMatches, standings, type BMatch, type Bracket, type Who } from './bracket';
 
 /** Draws a bracket straight onto a canvas (no libraries), so "save as image" works the same everywhere. */
 const PAD = 36, HEAD = 96, FOOT = 72;
@@ -85,12 +85,15 @@ function leagueBlob(br: Bracket, { title, lang, scale = 2 }: Opts): Promise<Blob
   const rtl = lang === 'ar';
   const family = getComputedStyle(document.body).fontFamily || 'sans-serif';
   const S = standings(br), rounds = leagueRounds(br);
-  const W = 920, RHt = 36, MW = (W - PAD * 2 - 24) / 3, MH = 56, MR = MH / 2;
+  const W = 920, RHt = 36, NUMW = 26, CG = 14, SEED = 26, SCW = 36, UNIT = (W - PAD * 2 + CG) / 3, MW = UNIT - CG - NUMW, MH = 56, MR = MH / 2;
   const rowsOf = (r: number) => Math.ceil(roundMatches(br, r).length / 3);
-  const tableTop = HEAD + 6, tableH = RHt * (S.length + 1);
-  let y = tableTop + tableH + 30;
+  // like the public view: the rounds first, the standings table last
+  const no = new Map<string, number>(); [...br.matches].sort((x, z) => x.round - z.round || x.idx - z.idx).forEach((m, i) => no.set(m.id, i + 1));
+  let y = HEAD + 6;
   const secY: number[] = [];
   for (const r of rounds) { secY.push(y); y += 28 + rowsOf(r) * (MH + 12) + 10; }
+  const stY = y + 4, tableTop = stY + 28, tableH = RHt * (S.length + 1);
+  y = tableTop + tableH + 30;
   const H = y + FOOT;
   const k = fit(scale, W, H);
   const cv = document.createElement('canvas');
@@ -113,8 +116,10 @@ function leagueBlob(br: Bracket, { title, lang, scale = 2 }: Opts): Promise<Blob
   c.fillStyle = P.mut; c.font = `600 13px ${family}`;
   txt(withOrg(br, rtl, br.format === 'swiss' ? (rtl ? 'سويسري' : 'Swiss') : (rtl ? 'دوري' : 'Round robin')), rtl ? W - PAD : PAD, 80, al, W - PAD * 2);
 
-  // standings
-  const cols = [{ k: '#', w: 40 }, { k: rtl ? 'اللاعب' : 'Player', w: 0 }, { k: rtl ? 'لعب' : 'P', w: 44 }, { k: rtl ? 'فوز' : 'W', w: 44 }, { k: rtl ? 'تعادل' : 'D', w: 44 }, { k: rtl ? 'خسارة' : 'L', w: 44 }, { k: '+/−', w: 56 }, { k: rtl ? 'نقاط' : 'Pts', w: 58 }];
+  // standings (below the rounds)
+  c.fillStyle = P.fg; c.font = `800 15px ${family}`; c.textBaseline = 'middle'; txt(rtl ? 'الترتيب' : 'Standings', rtl ? W - PAD : PAD, stY + 8, al, 300);
+  const xt = standExtras(br, S, rtl);
+  const cols = [{ k: '#', w: 40 }, { k: rtl ? 'اللاعب' : 'Player', w: 0 }, { k: rtl ? 'لعب' : 'P', w: 44 }, { k: rtl ? 'فوز' : 'W', w: 44 }, { k: rtl ? 'تعادل' : 'D', w: 44 }, { k: rtl ? 'خسارة' : 'L', w: 44 }, { k: '+/−', w: 56 }, ...xt.head.map((k) => ({ k, w: 64 })), { k: rtl ? 'نقاط' : 'Pts', w: 58 }];
   const TW = W - PAD * 2; cols[1].w = TW - cols.reduce((t, q) => t + q.w, 0);
   rr(PAD, tableTop, TW, tableH, 12); c.fillStyle = P.panel; c.fill();
   c.save(); rr(PAD, tableTop, TW, tableH, 12); c.clip();
@@ -133,33 +138,38 @@ function leagueBlob(br: Bracket, { title, lang, scale = 2 }: Opts): Promise<Blob
     if (!head) { c.fillStyle = P.line; c.fillRect(PAD, ry, TW, 1); }
   };
   drawRow(cols.map((q) => q.k), tableTop, true, false);
-  S.forEach((q, i) => drawRow([String(i + 1), br.players[q.p] || '—', String(q.played), String(q.w), String(q.d), String(q.l), `${q.gf - q.ga > 0 ? '+' : ''}${q.gf - q.ga}`, String(q.pts)], tableTop + RHt * (i + 1), false, i === 0 && champ !== null));
+  S.forEach((q, i) => drawRow([String(i + 1), br.players[q.p] || '—', String(q.played), String(q.w), String(q.d), String(q.l), `${q.gf - q.ga > 0 ? '+' : ''}${q.gf - q.ga}`, ...xt.cell(q), String(q.pts)], tableTop + RHt * (i + 1), false, i === 0 && champ !== null));
   c.restore();
   c.lineWidth = 1; c.strokeStyle = P.border; rr(PAD, tableTop, TW, tableH, 12); c.stroke();
 
-  // rounds
+  // rounds (Challonge style: match number, seed box, name, score box; the winner's score box is blue)
   rounds.forEach((r, ri) => {
     const y0 = secY[ri];
-    c.fillStyle = P.mut; c.font = `700 12px ${family}`; c.textBaseline = 'middle';
-    txt(rtl ? `الجولة ${r}` : `ROUND ${r}`, rtl ? W - PAD : PAD, y0 + 8, al, 300);
+    c.fillStyle = P.fg; c.font = `800 15px ${family}`; c.textBaseline = 'middle';
+    txt(rtl ? `الجولة ${r}` : `Round ${r}`, rtl ? W - PAD : PAD, y0 + 8, al, 300);
     roundMatches(br, r).forEach((m, i) => {
-      const col = i % 3, row = Math.floor(i / 3), bx = sx(PAD + col * (MW + 12), MW), by = y0 + 28 + row * (MH + 12);
+      const col = i % 3, row = Math.floor(i / 3), ux = PAD + col * UNIT, bx = sx(ux + NUMW, MW), by = y0 + 28 + row * (MH + 12);
       const bye = 'bye' in m.a || 'bye' in m.b, o = outcome(br, m);
-      c.globalAlpha = bye ? 0.5 : 1;
-      rr(bx, by, MW, MH, 10); c.fillStyle = P.card; c.fill();
-      c.save(); rr(bx, by, MW, MH, 10); c.clip();
+      const lx = (off: number, w: number) => (rtl ? bx + MW - off - w : bx + off);
+      c.fillStyle = P.mut; c.font = `600 11px ${family}`; c.textBaseline = 'middle';
+      txt(String(no.get(m.id) ?? ''), sx(ux, NUMW) + NUMW / 2, by + MR, 'center', NUMW);
+      rr(bx, by, MW, MH, 6); c.fillStyle = P.card; c.fill();
+      c.save(); rr(bx, by, MW, MH, 6); c.clip();
       (['a', 'b'] as const).forEach((sd, i2) => {
-        const slot = m[sd], isBye = 'bye' in slot, yy = by + i2 * MR, win = (o === sd) || (bye && !isBye && br.format === 'swiss'), lose = !!o && o !== sd && o !== 'draw';
-        if (win && o !== 'draw') { c.fillStyle = P.winBg; c.fillRect(bx, yy, MW, MR); }
-        c.fillStyle = win && o !== 'draw' ? P.fg : lose || isBye ? P.lose : P.soft; c.font = `${win ? 700 : 500} 13px ${family}`; c.textBaseline = 'middle';
-        txt(isBye ? 'BYE' : br.players[(slot as { p: number }).p] || '—', rtl ? bx + MW - 10 : bx + 10, yy + MR / 2 + 1, al, MW - 52);
-        const sc = m[sd === 'a' ? 'sa' : 'sb'];
-        if (sc && !bye) { c.font = `800 14px ${family}`; c.fillStyle = P.fg; txt(sc, rtl ? bx + 10 : bx + MW - 10, yy + MR / 2 + 1, alEnd, 34); }
+        const slot = m[sd], isBye = 'bye' in slot, yy = by + i2 * MR, win = o === sd || (bye && !isBye && br.format === 'swiss'), lose = !!o && o !== sd && o !== 'draw';
+        if (win) { c.fillStyle = P.winBg; c.fillRect(bx, yy, MW, MR); }
+        c.fillStyle = P.head; c.fillRect(lx(0, SEED), yy, SEED, MR); c.fillRect(lx(MW - SCW, SCW), yy, SCW, MR);
+        if (!isBye) { c.fillStyle = P.mut; c.font = `600 11px ${family}`; c.textBaseline = 'middle'; txt(String((slot as { p: number }).p + 1), lx(0, SEED) + SEED / 2, yy + MR / 2 + 1, 'center', SEED); }
+        c.fillStyle = win ? P.fg : lose || isBye ? P.lose : P.soft; c.font = `${win ? 700 : 500} 13px ${family}`; c.textBaseline = 'middle';
+        txt(isBye ? 'BYE' : br.players[(slot as { p: number }).p] || '—', rtl ? bx + MW - SEED - 8 : bx + SEED + 8, yy + MR / 2 + 1, al, MW - SEED - SCW - 16);
+        const sc = m[sd === 'a' ? 'sa' : 'sb'], blue = win && !(bye && br.format === 'rr');
+        if (blue) { c.fillStyle = '#2f6bff'; c.fillRect(lx(MW - SCW, SCW), yy, SCW, MR); }
+        const shown = bye ? (win ? '✓' : '') : sc;
+        if (shown) { c.font = `800 14px ${family}`; c.fillStyle = blue ? '#fff' : P.fg; txt(shown, lx(MW - SCW, SCW) + SCW / 2, yy + MR / 2 + 1, 'center', SCW - 4); }
       });
       c.fillStyle = P.line2; c.fillRect(bx, by + MR, MW, 1);
       c.restore();
-      c.lineWidth = 1; c.strokeStyle = P.border; rr(bx, by, MW, MH, 10); c.stroke();
-      c.globalAlpha = 1;
+      c.lineWidth = 1; c.strokeStyle = P.border; rr(bx, by, MW, MH, 6); c.stroke();
     });
   });
 

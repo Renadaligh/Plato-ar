@@ -48,7 +48,7 @@ export default function RegFormEditor({ lang, title, org, mode, cover, onCover, 
           <button type="button" className={seg(theme === 'dark')} aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>{t.dark}</button>
           <button type="button" className={seg(theme === 'light')} aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>{t.light}</button>
         </div>
-        <button type="button" className="rf-done" disabled={busy} onClick={onClose}>{t.done}</button>
+        {!editing && <button type="button" className="rf-done" disabled={busy} onClick={onClose}>{t.done}</button>}
       </div>
       {editing && (
         <div className="rf-colour">
@@ -92,7 +92,9 @@ export default function RegFormEditor({ lang, title, org, mode, cover, onCover, 
               ? <><span className="rf-lbl">{t.qs}</span><QuestionsEditor qs={form.qs} onChange={(qs) => onForm({ ...form, qs })} lang={lang} /></>
               : <FormFields qs={form.qs} value={ans} onChange={setAns} />}
             {!editing && demo && <p role="status" className="text-[.85rem]" style={{ color: '#ffb02e' }}>{t.demo}</p>}
-            <button type="button" className="btn-primary self-start" onClick={() => setDemo(true)} style={{ cursor: editing ? 'default' : 'pointer' }}>{t.submit}</button>
+            {editing
+              ? <button type="button" className="btn-primary self-start" disabled={busy} onClick={onClose}>{t.done}</button> /* in the editor this spot holds "Done" (saves); the player sees "Register" here, and so does the preview */
+              : <button type="button" className="btn-primary self-start" onClick={() => setDemo(true)}>{t.submit}</button>}
           </div>
         </div>
       </div>

@@ -3,11 +3,12 @@ import { ChipInput } from './ChipInput';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useI18n } from '../i18n/I18nProvider';
 import LanguageSwitcher from './LanguageSwitcher';
+import { PencilIcon } from './icons';
 import { S, ThemeBtn, type Theme } from './BracketStudio';
 import { tintVars, useCoverHue } from '../data/regTheme';
 import { FormFields, missingQ, type Answers, type FormQ, type RegFormData } from './RegForm';
 
-interface Info { showCount?: boolean; titleEn?: string; description?: string; descriptionEn?: string; doneMsg?: string; doneMsgEn?: string; cover?: string; coverPos?: string; startsAt?: string; title: string; org: string; form?: RegFormData; mode: 'solo' | 'team'; count: number; cap: number; closesAt: number; reason: '' | 'closed' | 'full' }
+interface Info { canEdit?: boolean; showCount?: boolean; titleEn?: string; description?: string; descriptionEn?: string; doneMsg?: string; doneMsgEn?: string; cover?: string; coverPos?: string; startsAt?: string; title: string; org: string; form?: RegFormData; mode: 'solo' | 'team'; count: number; cap: number; closesAt: number; reason: '' | 'closed' | 'full' }
 type State = 'idle' | 'sending' | 'done' | 'error' | 'dup' | 'dupTeam' | 'dupMembers' | 'required' | 'badId' | 'closed' | 'full' | 'requiredQ';
 const okId = (s: string) => /^[A-Za-z0-9_]+$/.test(s);
 const okIds = (l: string) => l.split(/[\n,،;]+/).map((v) => v.trim()).filter(Boolean).every(okId);
@@ -80,7 +81,7 @@ export default function JoinPage({ id }: { id: string }) {
     <div className="pv-root" data-st={theme} data-jn={hue === null ? undefined : ''} style={tint}>
       <div className="pv-top" style={hue === null ? undefined : { background: 'var(--bg)' }}>
         <a href="/" className="pv-logo" aria-label="Plato AR"><img src={`${import.meta.env.BASE_URL}brand/plato-ar-white.png`} alt="" draggable={false} /></a>
-        <div className="pv-tools"><ThemeBtn theme={theme} set={setTheme} s={st} /><LanguageSwitcher /></div>
+        <div className="pv-tools">{info && info !== 'gone' && info.canEdit && <a href={`/bracket/${encodeURIComponent(id)}?tab=join`} className="st-theme" aria-label={lang === 'ar' ? 'تعديل صفحة التسجيل' : 'Edit the registration page'} title={lang === 'ar' ? 'تعديل صفحة التسجيل' : 'Edit the registration page'}><PencilIcon className="h-[16px] w-[16px]" /></a>}<ThemeBtn theme={theme} set={setTheme} s={st} /><LanguageSwitcher /></div>
       </div>
       <div className="jn-wrap">
         {info === null ? <p style={{ color: 'var(--muted)' }}>…</p> : info === 'gone' ? <p className="text-lg">{x.gone}</p> : (

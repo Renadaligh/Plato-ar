@@ -1,10 +1,10 @@
-import { draftBracket, generate, setPlace, type BFormat, type Bracket, type GrandFinal, type LeagueOpts } from '../data/bracket';
+import { draftBracket, generate, setPlace, type BFormat, type Bracket, type GrandFinal, type LeagueOpts, type TieBreak } from '../data/bracket';
 
 /** Settings shown under the format select for the non-elimination formats (shared by the dashboard and the public tool). */
-export interface FmtState { win: string; draw: string; loss: string; rounds: string; double: boolean; groups: string; adv: string; ko: 'single' | 'double'; low: boolean; gf: GrandFinal; place: boolean; placeTo: number }
-export const fmtInit = (): FmtState => ({ win: '1', draw: '0.5', loss: '0', rounds: '', double: false, groups: '', adv: '', ko: 'single', low: false, gf: 'two', place: false, placeTo: 3 });
+export interface FmtState { win: string; draw: string; loss: string; rounds: string; double: boolean; groups: string; adv: string; ko: 'single' | 'double'; low: boolean; tb: TieBreak; gf: GrandFinal; place: boolean; placeTo: number }
+export const fmtInit = (): FmtState => ({ win: '1', draw: '0.5', loss: '0', rounds: '', double: false, groups: '', adv: '', ko: 'single', low: false, tb: 'diff', gf: 'two', place: false, placeTo: 3 });
 /** The settings form filled from an existing bracket (so the info card shows what the bracket really uses). */
-export const loOf = (b: Bracket): FmtState => { const o = b.opts; const s0 = { ...fmtInit(), gf: b.gf ?? 'one', place: !!b.place, placeTo: b.place ? (b.placeTo ?? 16) : 3 }; if (!o) return s0; return { ...s0, win: String(o.win), draw: String(o.draw), loss: String(o.loss), rounds: o.rounds ? String(o.rounds) : '', double: !!o.double, groups: o.groups ? String(o.groups) : '', adv: o.adv ? String(o.adv) : '', ko: o.koFormat === 'double' ? 'double' : 'single', low: !!o.low }; };
+export const loOf = (b: Bracket): FmtState => { const o = b.opts; const s0 = { ...fmtInit(), gf: b.gf ?? 'one', place: !!b.place, placeTo: b.place ? (b.placeTo ?? 16) : 3 }; if (!o) return s0; return { ...s0, win: String(o.win), draw: String(o.draw), loss: String(o.loss), rounds: o.rounds ? String(o.rounds) : '', double: !!o.double, groups: o.groups ? String(o.groups) : '', adv: o.adv ? String(o.adv) : '', ko: o.koFormat === 'double' ? 'double' : 'single', low: !!o.low, tb: o.tb ?? 'diff' }; };
 /** Builds a bracket the way the settings say: the grand-final rule (double elimination) and the placement matches (single / double). Players < 2 gives an empty draft that remembers the choices. */
 export function buildBracket(f: BFormat, list: string[], opts: Partial<LeagueOpts> | undefined, s: FmtState): Bracket {
   const gf = f === 'double' ? s.gf : undefined;
@@ -17,8 +17,9 @@ export const hasOpts = (f: BFormat) => f !== 'single' && f !== 'double';
 const n = (v: string, d: number) => (v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
 export function toOpts(f: BFormat, s: FmtState, players: number): Partial<LeagueOpts> {
   const pts = { win: n(s.win, 1), draw: n(s.draw, 0.5), loss: n(s.loss, 0) };
-  if (f === 'swiss') return { ...pts, rounds: Math.min(12, Math.max(1, Math.round(n(s.rounds, Math.max(1, Math.ceil(Math.log2(Math.max(2, players))))))) ) };
-  if (f === 'rr') return { ...pts, ...(s.double ? { double: true } : {}) };
+  const tb = s.tb !== 'diff' ? { tb: s.tb } : {};
+  if (f === 'swiss') return { ...pts, ...tb, rounds: Math.min(12, Math.max(1, Math.round(n(s.rounds, Math.max(1, Math.ceil(Math.log2(Math.max(2, players))))))) ) };
+  if (f === 'rr') return { ...pts, ...tb, ...(s.double ? { double: true } : {}) };
   if (f === 'ffa') return { rounds: Math.min(30, Math.max(1, Math.round(n(s.rounds, 3)))), low: s.low };
   if (f === 'groups') return { ...pts, groups: Math.min(8, Math.max(2, Math.round(n(s.groups, players >= 12 ? 4 : 2)))), adv: Math.max(1, Math.round(n(s.adv, 2))), koFormat: s.ko };
   return {};
@@ -50,6 +51,17 @@ export default function FormatOpts({ fmt, value: v, onChange, lang, inpCls, styl
     <div className="grid gap-3 rounded-lg border p-3" style={border}>
       {pts}
       {fmt === 'swiss' && <F l={ar ? 'عدد الجولات (فارغ = تلقائي)' : 'Rounds (empty = auto)'}>{num('rounds', String(Math.max(1, Math.ceil(Math.log2(Math.max(2, players))))))}</F>}
+      {(fmt === 'swiss' || fmt === 'rr') && (
+        <F l={ar ? 'كسر التعادل في النقاط' : 'Tie-break (same points)'}>
+          <select className={`${inpCls} sel`} style={style} value={v.tb} onChange={(e) => set({ tb: e.target.value as TieBreak })}>
+            <option value="diff">{ar ? 'فرق النتائج (الافتراضي)' : 'Score difference (default)'}</option>
+            <option value="scored">{ar ? 'مجموع النقاط المسجّلة' : 'Points scored'}</option>
+            <option value="wins">{ar ? 'عدد الانتصارات' : 'Match wins'}</option>
+            <option value="buchholz">{ar ? 'بوخهولتز (نقاط الخصوم)' : 'Median-Buchholz (opponents’ points)'}</option>
+            <option value="h2h">{ar ? 'المواجهات بين المتعادلين' : 'Wins vs tied players'}</option>
+          </select>
+        </F>
+      )}
       {fmt === 'rr' && chk(ar ? 'دوري مزدوج (ذهاب وإياب)' : 'Double round robin (home & away)', v.double, (b) => set({ double: b }))}
       {fmt === 'ffa' && <>
         <F l={ar ? 'عدد الجولات' : 'Rounds'}>{num('rounds', '3')}</F>

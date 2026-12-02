@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormQ } from './RegForm';
 import { readNames, splitNames } from '../data/importNames';
-import { nameKey } from '../data/bracket';
+import { cleanPlayerName, nameKey } from '../data/bracket';
 import { ChipInput } from './ChipInput';
 import { PencilIcon } from './icons';
 
@@ -44,7 +44,7 @@ const btn = 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-fu
 export function AddPlayerBar({ lang, onAdd, existing = [] }: { lang: 'ar' | 'en'; onAdd: (names: string[]) => void; existing?: string[] }) {
   const t = T[lang];
   /** Drops names already in the bracket (and repeats inside the batch); returns how many were skipped. */
-  const fresh = (names: string[]) => { const have = new Set(existing.map(nameKey)); const out: string[] = []; for (const n of names) { const k = nameKey(n); if (k && !have.has(k)) { have.add(k); out.push(n); } } return { out, skipped: names.length - out.length }; };
+  const fresh = (names: string[]) => { const have = new Set(existing.map(nameKey)); const out: string[] = []; for (const raw of names) { const n = cleanPlayerName(raw); const k = nameKey(n); if (k && !have.has(k)) { have.add(k); out.push(n); } } return { out, skipped: names.length - out.length }; };
   const [mode, setMode] = useState<'' | 'one' | 'list' | 'file'>('list'); // the paste-a-list box is open from the start and stays open
   const [chips, setChips] = useState<string[]>([]);
   const [txt, setTxt] = useState('');
@@ -115,7 +115,7 @@ export function RegistrantsPanel({ onReorder, lang, regs, players, onAdd, onRefr
   const rk = (r: RegRow) => `${r.src ?? ''}-${r.id}`;
   async function saveEd(r: RegRow) {
     if (!ed) return;
-    const v = ed.v.replace(/\s+/g, ' ').trim().slice(0, 40);
+    const v = cleanPlayerName(ed.v.replace(/\s+/g, ' ')).slice(0, 40);
     const me = nameKey(regName(r));
     if (!v) { setEd({ ...ed, err: t.renEmpty }); return; }
     if (nameKey(v) === me && v === regName(r)) { setEd(null); return; }

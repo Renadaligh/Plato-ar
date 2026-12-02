@@ -1671,3 +1671,31 @@ select.dt-in.sel { padding-inline: .6rem 1.6rem; background-position: right .5re
 :is([data-st=light], :root[data-ad='light'], :root[data-hero='day']) .hc-pl.p1 { --c: #a87400; }
 :is([data-st=light], :root[data-ad='light'], :root[data-hero='day']) .hc-pl.p2 { --c: #6f7a93; }
 :is([data-st=light], :root[data-ad='light'], :root[data-hero='day']) .hc-pl.p3 { --c: #b0601a; }
+
+/* swiss / round robin: match numbers beside the cards, rounds stacked, tie-break select */
+.lg-cell{display:flex;align-items:center;gap:8px;min-width:0}
+.lg-cell .br-match{flex:1 1 auto;min-width:0}
+.lg-no{flex:none;min-width:1.4em;text-align:center;font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.lg-round + .lg-round{margin-top:18px}
+.lg-rh{margin:0 0 8px;font-size:.95rem;font-weight:800}
+.lg-table tr.is-hitrow{background:rgba(255,201,60,.18)}
+.lg-sel{padding:5px 10px;border-radius:10px;border:1px solid var(--glass-b,rgba(255,255,255,.2));background:var(--glass,rgba(255,255,255,.06));color:var(--text);font-size:.82rem}
+.lg .br-pick:not(:disabled){cursor:pointer}
+.lg .br-chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.lg-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:18px 0 14px}
+.lg-ctl:empty{display:none}
+.lg-ctl > .mt-4{margin-top:0}
+.lg-ctl > div{display:contents}
+.lg-ctl > div.mt-4,.lg-ctl > label.mt-4{margin-top:0}
+.lg-ctl .lg-btn{padding:6px 10px;font-size:.78rem;white-space:nowrap}
+.lg-ctl label{flex-wrap:nowrap;white-space:nowrap;gap:6px;font-size:.76rem}
+.lg-ctl .lg-sel{padding:4px 4px;font-size:.74rem;width:auto;max-width:30vw;min-width:0}
+@media(max-width:480px){.lg-ctl{gap:8px}}
+.lg-ctl .lg-hint{order:9;flex-basis:100%}
+.lg-table-wrap{margin-top:6px}
+@media (max-width:640px){.lg-grid{grid-template-columns:1fr}.lg-table{font-size:.8rem}.lg-table th,.lg-table td{padding-inline:6px!important}}
+/* league rounds: compact cards in several columns, like Challonge (one column on phones) */
+.lg-grid{grid-template-columns:repeat(auto-fill,minmax(15.5rem,1fr));gap:12px 20px}
+.lg-grid .br-match{border-radius:8px;box-shadow:none}
+.lg-grid .br-row{padding-block:.4rem}
+@media (max-width:640px){.lg-grid{grid-template-columns:1fr}}

@@ -1,6 +1,7 @@
 // Shared bracket validator (not a route). Keeps only the fields we know, with limits, so nothing odd can be stored.
 const MAX_PLAYERS = 4096; // safety net only: members have no practical limit
 const FORMATS = ['single', 'double', 'rr', 'swiss', 'ffa', 'groups'];
+const TB = ['diff', 'scored', 'wins', 'buchholz', 'h2h']; // tie-break choices for swiss / round robin
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(100, Math.max(-100, v)) : d);
 const txt = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : '');
 const slotOk = (s: unknown) => {
@@ -61,7 +62,7 @@ export function cleanBracket(v: unknown) {
   const players = o.players.map((p) => txt(p, 40).trim());
   if (players.length < 2) { // a draft: players are listed, nothing is drawn yet
     const x = (o.opts ?? {}) as Record<string, unknown>;
-    return { format: f, players, matches: [], ...orgOf(o), ...extraOf(o), ...(elim ? {} : { opts: { win: num(x.win, 1), draw: num(x.draw, 0.5), loss: num(x.loss, 0), ...(x.double === true ? { double: true } : {}), ...(x.low === true ? { low: true } : {}), ...(x.koFormat === 'double' ? { koFormat: 'double' } : x.koFormat === 'single' ? { koFormat: 'single' } : {}), ...(typeof x.rounds === 'number' ? { rounds: Math.min(30, Math.max(1, x.rounds | 0)) } : {}), ...(typeof x.groups === 'number' ? { groups: Math.min(8, Math.max(2, x.groups | 0)) } : {}), ...(typeof x.adv === 'number' ? { adv: Math.min(8, Math.max(1, x.adv | 0)) } : {}) } }) };
+    return { format: f, players, matches: [], ...orgOf(o), ...extraOf(o), ...(elim ? {} : { opts: { win: num(x.win, 1), draw: num(x.draw, 0.5), loss: num(x.loss, 0), ...(x.double === true ? { double: true } : {}), ...(x.low === true ? { low: true } : {}), ...(TB.includes(String(x.tb)) && x.tb !== 'diff' ? { tb: x.tb } : {}), ...(x.koFormat === 'double' ? { koFormat: 'double' } : x.koFormat === 'single' ? { koFormat: 'single' } : {}), ...(typeof x.rounds === 'number' ? { rounds: Math.min(30, Math.max(1, x.rounds | 0)) } : {}), ...(typeof x.groups === 'number' ? { groups: Math.min(8, Math.max(2, x.groups | 0)) } : {}), ...(typeof x.adv === 'number' ? { adv: Math.min(8, Math.max(1, x.adv | 0)) } : {}) } }) };
   }
   const matches = f === 'ffa' ? [] : cleanMatches(o.matches, Math.max(elim ? 80 : 300, players.length * (elim ? 2 : 40)));
   if (!matches) return null;
@@ -86,6 +87,7 @@ export function cleanBracket(v: unknown) {
     if (f === 'rr' && players.length > 16) return null;
     if (f === 'swiss') opts.rounds = Math.min(12, Math.max(1, Number(x.rounds) | 0 || 1));
     if (f === 'rr' && x.double === true) opts.double = true;
+    if ((f === 'swiss' || f === 'rr') && TB.includes(String(x.tb)) && x.tb !== 'diff') opts.tb = x.tb;
     if (f === 'ffa') { opts.rounds = Math.min(30, Math.max(1, Number(x.rounds) | 0 || 1)); if (x.low === true) opts.low = true; }
     if (f === 'groups') {
       opts.groups = Math.min(8, Math.max(2, Number(x.groups) | 0 || 2)); opts.adv = Math.min(8, Math.max(1, Number(x.adv) | 0 || 1));

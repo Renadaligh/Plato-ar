@@ -67,10 +67,10 @@ export default function BracketView(p: Props) {
   const b = p.bracket;
   const { lang } = useI18n();
   if (isDraft(b)) return <DraftBox lang={lang} players={b.players} onRemove={p.onChange ? (i) => p.onChange?.({ ...b, players: b.players.filter((_, j) => j !== i) }) : undefined} />;
-  if (isLeague(b)) return <LeagueView bracket={b} onChange={p.onChange} onRename={p.onRename} />;
-  if (b.format === 'ffa') return <FfaView bracket={b} onChange={p.onChange} onRename={p.onRename} />;
-  if (b.format === 'groups') return <GroupsView bracket={b} onChange={p.onChange} onRename={p.onRename} />;
-  return <TreeView {...p} />;
+  if (isLeague(b)) return <LeagueView bracket={b} onChange={p.onChange} />;
+  if (b.format === 'ffa') return <FfaView bracket={b} onChange={p.onChange} />;
+  if (b.format === 'groups') return <GroupsView bracket={b} onChange={p.onChange} />;
+  return <TreeView {...p} onRename={undefined} />; // names are renamed in the registrants list only (no pencil in the tree)
 }
 
 const TREE_W = 900; // px: the width a small bracket aims for on desktop
