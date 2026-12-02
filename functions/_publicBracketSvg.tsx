@@ -75,7 +75,7 @@ function League({ bracket, ar }: { bracket: Bracket; ar: boolean }) {
   const S = standings(bracket), xt = standExtras(bracket, S, ar);
   const no = new Map<string, number>(); [...bracket.matches].sort((a, b) => a.round - b.round || a.idx - b.idx).forEach((m, i) => no.set(m.id, i + 1)); // match numbers run through all rounds, like in the editor
   return <>
-    {(['d', 'm'] as const).map(v => <div key={v} className={`lgv lgv-${v}`}>{leagueRounds(bracket).map(round => <RoundSvg key={round} bracket={bracket} round={round} ar={ar} no={no} cols={v === 'd' ? 3 : 1} v={v} />)}</div>)}
+    {leagueRounds(bracket).map(round => <RoundSvg key={round} bracket={bracket} round={round} ar={ar} no={no} cols={3} v="d" />)}
     <Table title={ar ? 'الترتيب' : 'Standings'} ar={ar}
       headers={['#', ...(ar ? ['اللاعب', 'لعب', 'فوز', 'تعادل', 'خسارة', '+/−'] : ['Player', 'P', 'W', 'D', 'L', '+/−']), ...xt.head, ar ? 'نقاط' : 'Pts']}
       widths={[44, 330 - xt.head.length * 64, 64, 64, 64, 64, 64, ...xt.head.map(() => 64), 64]}

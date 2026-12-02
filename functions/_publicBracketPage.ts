@@ -5,7 +5,7 @@ import { publicBracketSvg } from './_publicBracketSvg';
 
 type Row = { id: string; title: string; data: string };
 const escape = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 
 async function snapshot(request: Request, row: Row, lang: 'ar' | 'en', bracketTitle: string, waitUntil?: Ctx['waitUntil']) {
   const revision = await sha256(JSON.stringify([row.title, row.data]));
@@ -45,7 +45,7 @@ h1{font-size:clamp(22px,5vw,36px);margin:0 0 6px;overflow-wrap:anywhere}h2{font-
 .bracket-champion-copy{display:flex;flex-direction:column;gap:3px;min-width:0}.bracket-champion-label{font-size:12px;font-weight:700;color:rgba(255,224,150,.78)}.bracket-champion-name{font-size:19px;font-weight:800;color:#ffd56a;overflow-wrap:anywhere;line-height:1.2}
 :root[data-theme=light] .bracket-champion{background:linear-gradient(135deg,#f7d064,#e3a92b);border-color:transparent;color:#2b1d00;box-shadow:0 8px 18px -12px rgba(200,140,10,.9)}
 :root[data-theme=light] .bracket-champion-icon{color:#4d3200}:root[data-theme=light] .bracket-champion-label{color:rgba(43,29,0,.72)}:root[data-theme=light] .bracket-champion-name{color:#241800}
-.lgv-m{display:none}@media(max-width:720px){.lgv-d{display:none}.lgv-m{display:block}}.sheet svg[data-width]{display:block;max-width:none;height:auto;margin:0 auto 8px;width:var(--render-width, auto)}
+.sheet svg[data-width]{display:block;max-width:none;height:auto;margin:0 auto 8px;width:var(--render-width, auto)}
 .bs-hd,.bs-seed{fill:var(--head);stroke:none}.bs-row{fill:var(--row);stroke:none}.bs-row.win{fill:var(--win);stroke:none}.bs-scbox{fill:#2f6bff;stroke:none}
 .bs-nm,.bs-ht,.bs-sc,.bs-ck{fill:var(--fg)}.bs-nm.win{font-weight:800}.bs-sn,.bs-no,.bs-nm.lose,.bs-nm.bye{fill:var(--mut)}.bs-ln{stroke:var(--line);stroke-width:1.9}.bs-cup{stroke:#dca500}[hidden]{display:none!important}
 .icon-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;min-width:38px;min-height:38px;padding:7px 10px}.icon-btn svg{width:17px;height:17px;flex:none;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}.icon-btn .icon-text{font-size:13px;font-weight:700}#copy-link{position:relative}#copy-feedback{position:absolute;top:calc(100% + 5px);left:50%;transform:translate(-50%, -3px);font-size:11px;font-weight:650;white-space:nowrap;color:var(--fg);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease}#copy-feedback[data-visible=true]{opacity:1;transform:translate(-50%, 0)}
