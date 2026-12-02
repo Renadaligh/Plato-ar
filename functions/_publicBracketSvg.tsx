@@ -9,13 +9,13 @@ import {
 type Cell = string | number;
 type Lang = 'ar' | 'en';
 
-function Table({ title, headers, rows, widths, ar, rowClass }: {
-  title: string; headers: Cell[]; rows: Cell[][]; widths: number[]; ar: boolean; /** class of every body row (the page's search finds league players through it) */ rowClass?: string;
+function Table({ title, headers, rows, widths, ar, rowClass, fit }: {
+  fit?: boolean; title: string; headers: Cell[]; rows: Cell[][]; widths: number[]; ar: boolean; /** class of every body row (the page's search finds league players through it) */ rowClass?: string;
 }) {
   const width = widths.reduce((sum, w) => sum + w, 0);
   const height = 38 + (rows.length + 1) * 30;
   const offsets = widths.map((_, i) => widths.slice(0, i).reduce((sum, w) => sum + w, 0));
-  return <svg width={width} height={height} data-width={width} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title} direction="ltr">
+  return <svg width={width} height={height} data-width={width} data-fit={fit ? '1' : undefined} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title} direction="ltr">
     <text className="bs-nm" x={width / 2} y="24" textAnchor="middle" fontWeight="700">{title}</text>
     {[headers, ...rows].map((row, i) => <g key={i} className={i && rowClass ? rowClass : undefined}>
       {row.map((value, j) => {
@@ -37,7 +37,7 @@ function RoundSvg({ bracket, round, ar, no, cols, v }: { bracket: Bracket; round
   const nc = Math.max(1, Math.min(cols, ms.length)), UNIT = NUMW + BW + CGAP, nr = Math.ceil(ms.length / nc);
   const W = nc * UNIT - CGAP + 6, H = HEAD + nr * (RH * 2 + GAP);
   const nm = (s: Bracket['matches'][number]['a']) => ('p' in s ? bracket.players[s.p] || '—' : 'BYE');
-  return <svg width={W} height={H} data-width={W} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ar ? `الجولة ${round}` : `Round ${round}`} direction="ltr">
+  return <svg width={W} height={H} data-width={W} data-fit="1" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ar ? `الجولة ${round}` : `Round ${round}`} direction="ltr">
     <text className="bs-ht" x={ar ? W : 0} y="22" textAnchor={ar ? 'end' : 'start'} fontSize="17" fontWeight="800">{ar ? `الجولة ${round}` : `Round ${round}`}</text>
     {ms.map((m, i) => {
       const y0 = HEAD + Math.floor(i / nc) * (RH * 2 + GAP);
@@ -76,7 +76,7 @@ function League({ bracket, ar }: { bracket: Bracket; ar: boolean }) {
   const no = new Map<string, number>(); [...bracket.matches].sort((a, b) => a.round - b.round || a.idx - b.idx).forEach((m, i) => no.set(m.id, i + 1)); // match numbers run through all rounds, like in the editor
   return <>
     {leagueRounds(bracket).map(round => <RoundSvg key={round} bracket={bracket} round={round} ar={ar} no={no} cols={3} v="d" />)}
-    <Table title={ar ? 'الترتيب' : 'Standings'} ar={ar}
+    <Table fit title={ar ? 'الترتيب' : 'Standings'} ar={ar}
       headers={['#', ...(ar ? ['اللاعب', 'لعب', 'فوز', 'تعادل', 'خسارة', '+/−'] : ['Player', 'P', 'W', 'D', 'L', '+/−']), ...xt.head, ar ? 'نقاط' : 'Pts']}
       widths={[44, 330 - xt.head.length * 64, 64, 64, 64, 64, 64, ...xt.head.map(() => 64), 64]}
       rows={S.map((s, i) => [i + 1, name(s.p) + (s.p === winner ? ' ★' : ''), s.played, s.w, s.d, s.l, s.gf - s.ga, ...xt.cell(s), s.pts])} />

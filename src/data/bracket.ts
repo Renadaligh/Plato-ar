@@ -59,8 +59,11 @@ export function shuffled<T>(list: T[]): T[] {
 /** Builds an empty bracket. Players are seeded in the given order (shuffle them first if you want a random draw). */
 /** Same name = same after trimming, collapsing spaces and ignoring case. */
 /** A name the organiser types or pastes: trimmed, and a leading @ is dropped (Plato names have none; people copy them from chats with the @). Only new input goes through this, never the names already in a bracket. */
-export const cleanPlayerName = (s: string) => s.trim().replace(/^[@＠\s]+/, '').trim();
-export const nameKey = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+export const cleanPlayerName = (s: string) => plainName(s);
+/** A name as shown / stored: a leading @ (people type their handle that way) is not part of it. */
+export const idOnly = (s: string) => s.replace(/[^A-Za-z0-9_]/g, '');
+export const plainName = (s: string) => { const t = s.trim(); if (/[\s|\u0600-\u06FF]/.test(t)) return t.replace(/^[@＠]+/, '').trim(); return idOnly(t) || t; }; // an ID keeps only English letters, digits and _ ; names with spaces / Arabic (team names) are left alone
+export const nameKey = (s: string) => plainName(s.normalize('NFKC')).replace(/\s+/g, ' ').toLowerCase();
 /** A short fingerprint of who is in the bracket (names and order). Pages send the one they last saw, so the server can tell that someone registered in between. */
 export function playersRev(br: { players?: string[] } | null | undefined): string {
   const list = br?.players ?? []; const t = list.map(nameKey).join('\n'); let h = 2166136261;

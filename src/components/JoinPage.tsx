@@ -113,12 +113,12 @@ export default function JoinPage({ id }: { id: string }) {
               <form onSubmit={submit} className="mt-4 flex flex-col gap-4" noValidate>
               {!team && (
                 <label className="flex flex-col gap-1.5 text-[.9rem] font-semibold">{(info.form?.idl?.trim() || t.regPlatoId)} <span style={{ color: '#ff6b7a' }}>*</span>
-                  <input dir="ltr" className={field} style={fieldStyle} value={platoId} maxLength={80} onChange={(e) => setPlatoId(e.target.value)} autoComplete="off" />
+                  <input dir="ltr" className={field} style={fieldStyle} value={platoId} maxLength={80} onChange={(e) => setPlatoId(e.target.value.replace(/[^A-Za-z0-9_]/g, ''))} autoComplete="off" />
                 </label>
               )}
               {team && (
                 <div className="flex flex-col gap-1.5 text-[.9rem] font-semibold">{(info.form?.idl?.trim() || t.regTeamIds)} <span style={{ color: '#ff6b7a' }}>*</span>
-                  <ChipInput dir="ltr" className={`${field} focus-within:border-[var(--link-on)]`} style={fieldStyle} value={ids} onChange={setIds} maxLen={40} maxChips={20} placeholder={t.regIdsPh} ariaLabel={t.regTeamIds} bad={(c) => !okId(c)} />
+                  <ChipInput idOnly dir="ltr" className={`${field} focus-within:border-[var(--link-on)]`} style={fieldStyle} value={ids} onChange={setIds} maxLen={40} maxChips={20} placeholder={t.regIdsPh} ariaLabel={t.regTeamIds} bad={(c) => !okId(c)} />
                 </div>
               )}
                 <FormFields qs={info.form?.qs ?? []} value={answers} onChange={(a) => { setAnswers(a); setBadQ(''); }} bad={badQ} />

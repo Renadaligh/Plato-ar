@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormQ } from './RegForm';
 import { readNames, splitNames } from '../data/importNames';
-import { cleanPlayerName, nameKey } from '../data/bracket';
+import { cleanPlayerName, idOnly, nameKey } from '../data/bracket';
 import { ChipInput } from './ChipInput';
 import { PencilIcon } from './icons';
 
@@ -44,7 +44,7 @@ const btn = 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-fu
 export function AddPlayerBar({ lang, onAdd, existing = [] }: { lang: 'ar' | 'en'; onAdd: (names: string[]) => void; existing?: string[] }) {
   const t = T[lang];
   /** Drops names already in the bracket (and repeats inside the batch); returns how many were skipped. */
-  const fresh = (names: string[]) => { const have = new Set(existing.map(nameKey)); const out: string[] = []; for (const raw of names) { const n = cleanPlayerName(raw); const k = nameKey(n); if (k && !have.has(k)) { have.add(k); out.push(n); } } return { out, skipped: names.length - out.length }; };
+  const fresh = (names: string[]) => { const have = new Set(existing.map(nameKey)); const out: string[] = []; for (const raw of names) { const n = idOnly(cleanPlayerName(raw)); const k = nameKey(n); if (k && !have.has(k)) { have.add(k); out.push(n); } } return { out, skipped: names.length - out.length }; };
   const [mode, setMode] = useState<'' | 'one' | 'list' | 'file'>('list'); // the paste-a-list box is open from the start and stays open
   const [chips, setChips] = useState<string[]>([]);
   const [txt, setTxt] = useState('');
@@ -64,7 +64,7 @@ export function AddPlayerBar({ lang, onAdd, existing = [] }: { lang: 'ar' | 'en'
       <div className="br-chips rect">{tab('list', t.m2)}{tab('one', t.m1)}{tab('file', t.m3)}</div>
       {mode === 'one' && (
         <div className="flex min-w-0 items-start gap-2">
-          <ChipInput className={`${line} min-w-0 flex-1 focus-within:border-[#3d7bff]`} style={bd} value={chips} onChange={setChips} placeholder={t.ph} ariaLabel={t.ph} onEnterEmpty={go} />
+          <ChipInput idOnly className={`${line} min-w-0 flex-1 focus-within:border-[#3d7bff]`} style={bd} value={chips} onChange={setChips} placeholder={t.ph} ariaLabel={t.ph} onEnterEmpty={go} />
           <button type="button" className={btn} style={{ borderColor: 'rgba(143,178,255,.55)', background: 'rgba(61,123,255,.2)', color: 'var(--text)', width: 'auto', paddingInline: 14 }} disabled={!chips.length} onClick={go}>{t.add}{chips.length ? ` (${chips.length})` : ''}</button>
         </div>
       )}

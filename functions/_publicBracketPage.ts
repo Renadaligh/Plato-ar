@@ -1,11 +1,11 @@
-import type { Bracket } from '../src/data/bracket';
+import { plainName, type Bracket } from '../src/data/bracket';
 import { sha256 } from './_auth';
 import type { Ctx } from './_lib';
 import { publicBracketSvg } from './_publicBracketSvg';
 
 type Row = { id: string; title: string; data: string };
 const escape = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
-const CACHE_VERSION = 'v8';
+const CACHE_VERSION = 'v9';
 
 async function snapshot(request: Request, row: Row, lang: 'ar' | 'en', bracketTitle: string, waitUntil?: Ctx['waitUntil']) {
   const revision = await sha256(JSON.stringify([row.title, row.data]));
@@ -16,7 +16,8 @@ async function snapshot(request: Request, row: Row, lang: 'ar' | 'en', bracketTi
     const cached = await hit.text().catch(() => '');
     if (cached) return cached;
   }
-  const svg = publicBracketSvg(JSON.parse(row.data) as Bracket, bracketTitle, lang);
+  const raw = JSON.parse(row.data) as Bracket;
+  const svg = publicBracketSvg({ ...raw, players: raw.players.map((n) => plainName(String(n ?? ''))) }, bracketTitle, lang);
   if (cache) {
     const save = cache.put(key, new Response(svg, { headers: {
       'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=86400',
@@ -422,8 +423,10 @@ if (sheet) {
     const desktopBoost = window.innerWidth >= 1180 ? 1.12 : window.innerWidth >= 860 ? 1.05 : 1;
     for (const chart of charts) {
       const width = Number(chart.dataset.width);
-      const fit = Math.max(.58, Math.min(desktopBoost, (available / width) * desktopBoost));
-      chart.style.setProperty('--render-width', (width * fit * zoom) + 'px');
+      // swiss / round robin pages: on a phone the whole sheet fits the screen width exactly (pinch to zoom in); trees keep the fixed 70% start
+      const wide = chart.dataset.fit && isPhone();
+      const fit = wide ? Math.min(1, available / width) : Math.max(.58, Math.min(desktopBoost, (available / width) * desktopBoost));
+      chart.style.setProperty('--render-width', (width * fit * (wide ? zoom / .7 : zoom)) + 'px');
     }
     // The sheet is LTR internally so its scrolling coordinates remain consistent.
     // The Arabic SVG is visually mirrored: begin at the rightmost rounds after

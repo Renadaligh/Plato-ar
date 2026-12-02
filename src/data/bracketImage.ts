@@ -1,5 +1,5 @@
 import { noProto } from '../hooks/nav';
-import { standExtras, champion, ffaChampion, ffaRows, groupLabel, groupSub, hasBye, isLeague, packSlots, koSub, layout, leagueRounds, outcome, resolve, roundMatches, standings, type BMatch, type Bracket, type Who } from './bracket';
+import { standExtras, champion, ffaChampion, ffaRows, groupLabel, groupSub, hasBye, isLeague, packSlots, koSub, layout, leagueRounds, outcome, resolve, roundMatches, standings, plainName, type BMatch, type Bracket, type Who } from './bracket';
 
 /** Draws a bracket straight onto a canvas (no libraries), so "save as image" works the same everywhere. */
 const PAD = 36, HEAD = 96, FOOT = 72;
@@ -69,7 +69,8 @@ function trophy(c: CanvasRenderingContext2D, cx: number, cy: number, size: numbe
   c.restore();
 }
 
-export async function bracketBlob(br: Bracket, o: Opts): Promise<Blob> {
+export async function bracketBlob(br0: Bracket, o: Opts): Promise<Blob> {
+  const br: Bracket = { ...br0, players: br0.players.map(plainName) }; // old names that still carry an @
   try { await document.fonts?.ready; } catch { /* fonts are optional */ }
   await preloadBrand();
   P = o.light ?? pageIsLight() ? LIGHT : DARK;
