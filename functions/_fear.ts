@@ -1,0 +1,71 @@
+// Server side of the birthday page (/fear): tables, visitor identity (no login) and the shared-screen rules. Not a route: it exports no handlers.
+import { cookie, cookies, hex, sha256 } from './_auth';
+import { BIRTHDAY, BOARD_H, BOARD_W, DEFAULT_PIXELS_PER_DAY, DISC_GRID, DRAW_PALETTE, LABEL_COLORS } from '../src/fear/config';
+import { PICTURE } from './_fearPicture';
+import type { Env } from './_lib';
+
+export const CELLS = BOARD_W * BOARD_H;
+export const DEV_COOKIE = 'fear_dev';
+const TABLES = [
+  'CREATE TABLE IF NOT EXISTS fear_discs (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL, message TEXT NOT NULL, label TEXT NOT NULL, pixels TEXT NOT NULL, cursed INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT \'pending\', device TEXT NOT NULL DEFAULT \'\', ip TEXT NOT NULL DEFAULT \'\', created_at INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS fear_memories (id TEXT PRIMARY KEY, name TEXT NOT NULL, body TEXT NOT NULL, photo TEXT NOT NULL DEFAULT \'\', status TEXT NOT NULL DEFAULT \'pending\', device TEXT NOT NULL DEFAULT \'\', ip TEXT NOT NULL DEFAULT \'\', created_at INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS fear_board (k TEXT PRIMARY KEY, done TEXT NOT NULL, locked INTEGER NOT NULL DEFAULT 0, per_day INTEGER NOT NULL DEFAULT 30)',
+  'CREATE TABLE IF NOT EXISTS fear_usage (day TEXT NOT NULL, who TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, who))',
+];
+let ready = false;
+/** Creates the tables the first time they are needed (so no manual SQL is required). */
+export async function ensure(env: Env) {
+  if (ready) return;
+  for (const q of TABLES) await env.DB.prepare(q).run();
+  await env.DB.prepare('INSERT OR IGNORE INTO fear_board (k, done, locked, per_day) VALUES (\'main\', ?, 0, ?)').bind('0'.repeat(CELLS), DEFAULT_PIXELS_PER_DAY).run();
+  ready = true;
+}
+export const closed = () => Date.now() >= BIRTHDAY.getTime();
+export const dayOf = (ms = Date.now()) => new Date(ms + 3 * 3600_000).toISOString().slice(0, 10); // Riyadh day
+export const dayStart = () => new Date(dayOf() + 'T00:00:00+03:00').getTime();
+
+/** Who is asking, without a login: a random device id kept in a cookie, plus a hash of the network address.
+ *  Both are only used to apply the limits (one disc, pixels per day); the address is never stored in clear. */
+export async function visitor(req: Request) {
+  const have = cookies(req)[DEV_COOKIE];
+  const valid = /^[0-9a-f]{32}$/.test(have ?? '');
+  const dev = valid ? have! : hex(16);
+  const ipRaw = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for') ?? '';
+  const ip = (await sha256('fear1:' + ipRaw)).slice(0, 16);
+  return { dev, ip, setCookie: valid ? '' : cookie(req, DEV_COOKIE, dev, 365 * 86400) };
+}
+
+export type BoardRow = { done: string; locked: number; per_day: number };
+export async function board(env: Env) {
+  await ensure(env);
+  return (await env.DB.prepare('SELECT done, locked, per_day FROM fear_board WHERE k = \'main\'').first<BoardRow>())!;
+}
+export const countDone = (done: string) => { let n = 0; for (let i = 0; i < done.length; i++) if (done[i] === '1') n++; return n; };
+
+/** What visitors may see: for every painted pixel its colour number, 0 for the rest (the hidden picture is never sent). `full` shows everything. */
+export function cells(done: string, full: boolean): number[] {
+  return PICTURE.map((n, i) => (full || done[i] === '1' ? n : 0));
+}
+/** The numbers to paint by (the paint page needs them; the home page never does). */
+export const numbers = () => PICTURE;
+
+export async function usedToday(env: Env, who: string) {
+  const r = await env.DB.prepare('SELECT n FROM fear_usage WHERE day = ? AND who = ?').bind(dayOf(), who).first<{ n: number }>();
+  return r?.n ?? 0;
+}
+export const bump = (env: Env, who: string) => env.DB.prepare('INSERT INTO fear_usage (day, who, n) VALUES (?,?,1) ON CONFLICT(day, who) DO UPDATE SET n = n + 1').bind(dayOf(), who).run();
+/** A device may paint `perDay` pixels a day; one network address (many phones share one) may paint six times that. */
+export const IP_FACTOR = 6;
+
+// ── input checks ─────────────────────────────────────────────
+const clean = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
+export const cleanName = (v: unknown, max: number) => clean(v, max);
+export const cleanText = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, ' ').replace(/[ \t]+/g, ' ').trim().slice(0, max) : '');
+export function cleanPixels(v: unknown): string | null {
+  if (!Array.isArray(v) || v.length !== DISC_GRID * DISC_GRID) return null;
+  let s = '', any = false;
+  for (const x of v) { const n = Number(x); if (!Number.isInteger(n) || n < 0 || n > DRAW_PALETTE.length) return null; s += n; if (n) any = true; }
+  return any ? s : null;
+}
+export const validLabel = (v: unknown): v is string => typeof v === 'string' && LABEL_COLORS.includes(v);
+export const pixelsOut = (s: string) => [...s].map(Number);

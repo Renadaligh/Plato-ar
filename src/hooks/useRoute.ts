@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { appPath, BASE, go, goSection, takeAnchor, upgradeLegacyHash } from './nav';
 
-export type Route = { page: 'home' | 'news' | 'game' | 'tournament' | 'tournaments' | 'bracket' | 'view' | 'join' | 'admin'; id?: string; key: string };
+export type Route = { page: 'home' | 'news' | 'game' | 'tournament' | 'tournaments' | 'bracket' | 'view' | 'join' | 'fear' | 'admin'; id?: string; key: string };
 
 /** Path routing: /news · /tournaments · /games/<id> · /bracket[/<id>] · /v/<id> (view) · /j/<id> (join) · /t/<id> (tournament) · /admin.
  *  Anything else (/, /#games, …) is the home page. The server answers every path with index.html. */
@@ -14,6 +14,7 @@ function parse(): Route {
   if (seg.length === 1 && /^[0-9a-f]{8}$/i.test(seg[0])) return { page: 'join', id: seg[0].toLowerCase(), key: `join:${seg[0].toLowerCase()}` }; // short registration link
   switch (seg[0]) {
     case 'admin': return { page: 'admin', key: 'admin' };
+    case 'fear': return { page: 'fear', id, key: `fear:${id ?? ''}` }; // the birthday page: /fear, /fear/burn, /fear/paint, /fear/control-room
     case 'news': return { page: 'news', key: 'news' };
     case 'games': if (id) return { page: 'game', id, key: `game:${id}` }; break;
     case 'view': case 'v': if (id) return { page: 'view', id, key: `view:${id}` }; break;
