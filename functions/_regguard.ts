@@ -41,14 +41,21 @@ export async function tooFast(env: Ctx['env'], request: Request, tid: string): P
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS reg_hits (ip TEXT NOT NULL, tid TEXT NOT NULL, ts INTEGER NOT NULL)').run();
     await env.DB.prepare('CREATE INDEX IF NOT EXISTS reg_hits_t ON reg_hits (tid, ts)').run();
     await env.DB.prepare('CREATE TABLE IF NOT EXISTS reg_pause (tid TEXT PRIMARY KEY, until INTEGER NOT NULL, why TEXT NOT NULL DEFAULT \'\')').run();
+    // Normalized to the bracket/tournament's bare id: the site form posts to /api/registrations with "u-<id>" while the
+    // registration link posts to /api/join/<id> with the bare id. Keying reg_hits on whatever the caller happened to
+    // pass let the two counters run side by side — the same flood split across both endpoints got roughly double the
+    // allowed rate before either hard cap tripped. One shared key closes that gap.
     const base = tid.replace(/^u-/, '');
     const now = Date.now();
     const p = await env.DB.prepare('SELECT until FROM reg_pause WHERE tid = ?').bind(base).first<{ until: number }>();
     if (p && p.until > now) return true; // paused: nothing gets in
-    const ip = (request.headers.get('CF-Connecting-IP') || request.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim().slice(0, 64);
-    const a = await env.DB.prepare('SELECT COUNT(*) AS n FROM reg_hits WHERE tid = ? AND ip = ? AND ts > ?').bind(tid, ip, now - 10 * MIN).first<{ n: number }>();
+    // CF-Connecting-IP is set by Cloudflare's edge itself and can't be forged by the client. x-forwarded-for is a
+    // plain header anyone can send, so it is never used here — trusting it would let one attacker spread a flood
+    // over as many "IPs" as requests, defeating PER_IP entirely.
+    const ip = (request.headers.get('CF-Connecting-IP') || 'unknown').split(',')[0].trim().slice(0, 64);
+    const a = await env.DB.prepare('SELECT COUNT(*) AS n FROM reg_hits WHERE tid = ? AND ip = ? AND ts > ?').bind(base, ip, now - 10 * MIN).first<{ n: number }>();
     if ((a?.n ?? 0) >= PER_IP) return true;
-    const b = await env.DB.prepare('SELECT COUNT(*) AS n FROM reg_hits WHERE tid = ? AND ts > ?').bind(tid, now - MIN).first<{ n: number }>();
+    const b = await env.DB.prepare('SELECT COUNT(*) AS n FROM reg_hits WHERE tid = ? AND ts > ?').bind(base, now - MIN).first<{ n: number }>();
     if ((b?.n ?? 0) >= PER_TOURNAMENT) return true;
     // does it look like a bot? (a flood, or many names with the same beginning)
     const { names, count10 } = await recentNames(env, base);
@@ -66,7 +73,7 @@ export async function tooFast(env: Ctx['env'], request: Request, tid: string): P
       await logAdmin(env, 'system', 'regs.autopause', base, `Registration paused for ${PAUSE_MIN} minutes: ${why}`);
       return true;
     }
-    await env.DB.prepare('INSERT INTO reg_hits (ip, tid, ts) VALUES (?, ?, ?)').bind(ip, tid, now).run();
+    await env.DB.prepare('INSERT INTO reg_hits (ip, tid, ts) VALUES (?, ?, ?)').bind(ip, base, now).run();
     if (Math.random() < 0.05) await env.DB.prepare('DELETE FROM reg_hits WHERE ts < ?').bind(now - 60 * MIN).run();
   } catch { /* never block a registration because of the brake itself */ }
   return false;
