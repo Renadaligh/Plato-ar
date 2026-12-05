@@ -7,7 +7,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { CloseIcon } from './icons';
 import { FormFields, NO_FORM, missingQ, type Answers, type RegFormData } from './RegForm';
 
-type State = 'idle' | 'sending' | 'done' | 'error' | 'dup' | 'dupTeam' | 'dupMembers' | 'required' | 'badId' | 'requiredQ' | 'closed';
+type State = 'idle' | 'sending' | 'done' | 'error' | 'dup' | 'dupTeam' | 'dupMembers' | 'required' | 'badId' | 'requiredQ' | 'closed' | 'slow';
 const key = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 const okId = (s: string) => /^[A-Za-z0-9_]+$/.test(s);
 const okIds = (l: string) => l.split(/[\n,،;]+/).map((v) => v.trim()).filter(Boolean).every(okId);
@@ -61,13 +61,13 @@ export default function RegisterDialog({ x, onClose }: { x: Tournament; onClose:
         body: JSON.stringify({ tournamentId: x.id, tournamentName: x.name.en, mode: team ? 'team' : 'solo', platoId: id, teamName: '', members: members.trim(), lang, hp, answers }),
       });
       const data = (await res.json()) as { ok?: boolean; error?: string };
-      setState(data.ok ? 'done' : data.error === 'duplicate' ? 'dup' : data.error === 'duplicate_team' ? 'dupTeam' : data.error === 'duplicate_members' ? 'dupMembers' : data.error === 'bad_id' ? 'badId' : data.error === 'required_q' ? 'requiredQ' : data.error === 'closed' ? 'closed' : 'error');
+      setState(data.ok ? 'done' : data.error === 'duplicate' ? 'dup' : data.error === 'duplicate_team' ? 'dupTeam' : data.error === 'duplicate_members' ? 'dupMembers' : data.error === 'bad_id' ? 'badId' : data.error === 'required_q' ? 'requiredQ' : data.error === 'closed' ? 'closed' : data.error === 'slow' ? 'slow' : 'error');
     } catch {
       setState('error');
     }
   }
 
-  const msg = state === 'closed' ? (lang === 'ar' ? 'التسجيل مغلق لهذه البطولة.' : 'Registration is closed for this tournament.') : state === 'requiredQ' ? (lang === 'ar' ? 'عبّئ الأسئلة المطلوبة.' : 'Fill in the required questions.') : state === 'required' ? t.regRequired : state === 'badId' ? t.regBadId : state === 'dup' ? t.regDup : state === 'dupTeam' ? t.regDupTeam : state === 'dupMembers' ? t.regDupMembers : state === 'error' ? t.regErr : '';
+  const msg = state === 'slow' ? (lang === 'ar' ? 'محاولات كثيرة بسرعة، انتظر دقائق وحاول مرة ثانية.' : 'Too many attempts too fast. Wait a few minutes and try again.') : state === 'closed' ? (lang === 'ar' ? 'التسجيل مغلق لهذه البطولة.' : 'Registration is closed for this tournament.') : state === 'requiredQ' ? (lang === 'ar' ? 'عبّئ الأسئلة المطلوبة.' : 'Fill in the required questions.') : state === 'required' ? t.regRequired : state === 'badId' ? t.regBadId : state === 'dup' ? t.regDup : state === 'dupTeam' ? t.regDupTeam : state === 'dupMembers' ? t.regDupMembers : state === 'error' ? t.regErr : '';
 
   return createPortal(
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4 sm:p-6" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>

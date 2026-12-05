@@ -11,6 +11,7 @@ import BracketHeadCard, { PodiumRow } from './BracketHeadCard';
 import PublishToggle from './PublishToggle';
 import InfoFields, { defaultStart } from './InfoFields';
 import RegistrantsCard from './RegistrantsCard';
+import RegCleanup from './RegCleanup';
 import JoinPanel from './JoinPanel';
 import NewRegOpts, { regInit, defaultClose, type RegOpts } from './NewRegOpts';
 import RegFormEditor from './RegFormEditor';
@@ -477,6 +478,7 @@ export function Editor({ id, tx, auth, readOnly, onForeign, tab: tabProp, onTab,
           {editable && id && tab === 'editors' && auth.user && flat(<EditorsPanel id={id} lang={L2} userId={auth.user.id} style={card} />)}
           {editable && can('join') && id && tab === 'join' && flat(<JoinPanel id={id} lang={L2} link={`${base()}${joinPath(id)}`} autoOn={br.auto !== false} onAuto={(on) => edit(setAuto(br, on))} showCount={br.info?.showCount} onShowCount={(on) => setInfo({ showCount: on ? undefined : false })} onCover={setCover} title={title} org={org} />)}
           {editable && can('regs') && id && tab === 'regs' && flat(<RegistrantsCard started={hasResults(br)} onRenamePlayer={renameByName} onReorder={br.format === 'ffa' || br.format === 'groups' ? undefined : reorderPlayers} id={id} lang={lang === 'en' ? 'en' : 'ar'} players={br?.players ?? []} onAdd={addToBracket} onUnadd={removeFromBracket} onUnaddAll={removeAllFromBracket} bench={br?.bench} autoOn={br?.auto !== false} onAuto={undefined} auto={!!br && (br.auto !== false) && !hasResults(br)} />)}
+          {editable && can('regs') && id && tab === 'regs' && flat(<RegCleanup id={id} lang={lang === 'en' ? 'en' : 'ar'} />)}
         </div>
       )}
       {login && <LoginModal tx={tx} providers={auth.providers} r="tool" onClose={() => setLogin(false)} />}

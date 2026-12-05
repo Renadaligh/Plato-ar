@@ -19,6 +19,7 @@ import { AddPlayerBar, RegistrantsPanel, autoAddNew, commitAutoAdds, regName, ty
 import JoinPanel from './JoinPanel';
 import { siteUrl, noProto } from '../hooks/nav';
 import Fold, { FlatFold } from './Fold';
+import RegCleanup from './RegCleanup';
 import WinnerCard from './WinnerCard';
 import { useBracketHistory } from '../hooks/useBracketHistory';
 import { useI18n } from '../i18n/I18nProvider';
@@ -1137,9 +1138,11 @@ function BracketAdmin({ t0, k, onClose, onAuthFail, onSaved, scope }: { t0: Adm<
           const have = new Set(allRegs.map((r) => nameKey(regName(r))));
           const count = allRegs.length + (br?.players ?? []).filter((p) => !have.has(nameKey(p))).length + (br?.bench ?? []).filter((p) => !have.has(nameKey(p))).length;
           return (
-            <Fold title={`${x('إدارة المسجلين')} · ${count}`}>
+            <><Fold title={`${x('إدارة المسجلين')} · ${count}`}>
               <RegistrantsPanel onReorder={br && br.format !== 'ffa' && br.format !== 'groups' ? reorderPlayers : undefined} lang={lang === 'en' ? 'en' : 'ar'} regs={allRegs} players={br?.players ?? []} onAdd={addToBracket} onUnadd={br ? removeFromBracket : undefined} onUnaddAll={br ? removeAllFromBracket : undefined} bench={br?.bench} autoOn={br ? br.auto !== false : true} onAuto={br ? (on) => upd(setAuto(br, on)) : undefined} onRefresh={loadRegs} onRename={t0.community ? undefined : renameReg} onReplace={t0.community ? undefined : replaceReg} onDelete={(r) => { void api(r.src === 'join' ? `/tournaments/${t0.id}/join?rid=${r.id}` : `/registrations/${r.id}`, { method: 'DELETE', key: k }).then(loadRegs).catch(() => undefined); }} />
             </Fold>
+            {!scope && <RegCleanup id={t0.id.replace(/^u-/, '')} lang={lang === 'en' ? 'en' : 'ar'} admin={{ key: k, tid: t0.id }} />}
+          </>
           );
         })();
   useEffect(() => { window.scrollTo(0, 0); }, []);

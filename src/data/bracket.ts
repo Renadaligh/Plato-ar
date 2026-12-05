@@ -136,6 +136,13 @@ export function removePlayer(br: Bracket, name: string): Bracket {
   return players.length === br.players.length ? br : redraw(br, players);
 }
 
+/** Takes many players out at once and redraws ONCE (results are cleared, like removePlayer). */
+export function removePlayers(br: Bracket, names: string[]): Bracket {
+  const gone = new Set(names.map(nameKey));
+  const players = br.players.filter((p) => !gone.has(nameKey(p)));
+  return players.length === br.players.length ? br : redraw(br, players);
+}
+
 /** Single elimination: adds (or removes) the third-place match, played by the two semifinal losers. Needs at least 4 players. Nothing else in the bracket changes. */
 export function canThird(br: Bracket): boolean { return br.format === 'single' && br.players.length >= 4 && br.matches.some((m) => m.br === 'W' && m.round >= 2); }
 export function setThird(br: Bracket, on: boolean): Bracket {

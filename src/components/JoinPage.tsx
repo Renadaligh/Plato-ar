@@ -9,15 +9,15 @@ import { tintVars, useCoverHue } from '../data/regTheme';
 import { FormFields, missingQ, type Answers, type FormQ, type RegFormData } from './RegForm';
 
 interface Info { canEdit?: boolean; showCount?: boolean; titleEn?: string; description?: string; descriptionEn?: string; doneMsg?: string; doneMsgEn?: string; cover?: string; coverPos?: string; startsAt?: string; title: string; org: string; form?: RegFormData; mode: 'solo' | 'team'; count: number; cap: number; closesAt: number; reason: '' | 'closed' | 'full' }
-type State = 'idle' | 'sending' | 'done' | 'error' | 'dup' | 'dupTeam' | 'dupMembers' | 'required' | 'badId' | 'closed' | 'full' | 'requiredQ';
+type State = 'idle' | 'sending' | 'done' | 'error' | 'dup' | 'dupTeam' | 'dupMembers' | 'required' | 'badId' | 'closed' | 'full' | 'requiredQ' | 'slow';
 const okId = (s: string) => /^[A-Za-z0-9_]+$/.test(s);
 const okIds = (l: string) => l.split(/[\n,،;]+/).map((v) => v.trim()).filter(Boolean).every(okId);
 const key = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 const field = 'w-full rounded-xl border bg-transparent px-4 py-3 text-[.95rem] outline-none transition-colors focus:border-[var(--link-on)]';
 const fieldStyle = { borderColor: 'var(--glass-b)', color: 'var(--text)' };
 const X = {
-  ar: { closed: 'التسجيل مغلق.', full: 'اكتمل العدد، التسجيل مغلق.', gone: 'رابط التسجيل غير متاح.', by: 'تنظيم', starts: 'تاريخ بداية البطولة', another: 'تسجيل لاعب آخر', anotherTeam: 'تسجيل فريق آخر', count: 'المسجّلون', closes: 'يُغلق التسجيل', open: 'التسجيل مفتوح', reqQ: 'عبّئ الأسئلة المطلوبة.' },
-  en: { closed: 'Registration is closed.', full: 'It is full, registration is closed.', gone: 'This registration link is not available.', by: 'By', starts: 'Tournament start date', another: 'Register another user', anotherTeam: 'Register another team', count: 'Registered', closes: 'Registration closes', open: 'Registration is open', reqQ: 'Fill in the required questions.' },
+  ar: { slow: 'محاولات كثيرة بسرعة، انتظر دقائق وحاول مرة ثانية.', closed: 'التسجيل مغلق.', full: 'اكتمل العدد، التسجيل مغلق.', gone: 'رابط التسجيل غير متاح.', by: 'تنظيم', starts: 'تاريخ بداية البطولة', another: 'تسجيل لاعب آخر', anotherTeam: 'تسجيل فريق آخر', count: 'المسجّلون', closes: 'يُغلق التسجيل', open: 'التسجيل مفتوح', reqQ: 'عبّئ الأسئلة المطلوبة.' },
+  en: { slow: 'Too many attempts too fast. Wait a few minutes and try again.', closed: 'Registration is closed.', full: 'It is full, registration is closed.', gone: 'This registration link is not available.', by: 'By', starts: 'Tournament start date', another: 'Register another user', anotherTeam: 'Register another team', count: 'Registered', closes: 'Registration closes', open: 'Registration is open', reqQ: 'Fill in the required questions.' },
 };
 
 /** Standalone registration page of a bracket (#/join/<id>): same form as the site's, shows only the count and the status. */
@@ -70,10 +70,10 @@ export default function JoinPage({ id }: { id: string }) {
       const res = await fetch(`/api/join/${encodeURIComponent(id)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ platoId: pid, teamName: '', members: members.trim(), hp, answers }) });
       const d = (await res.json()) as { ok?: boolean; error?: string };
       if (d.ok || d.error === 'full' || d.error === 'closed') fetch(`/api/join/${encodeURIComponent(id)}`).then(async (r) => { if (r.ok) setInfo((await r.json()) as Info); }).catch(() => undefined); // count / state right after sending
-      setState(d.ok ? 'done' : d.error === 'duplicate' ? 'dup' : d.error === 'duplicate_team' ? 'dupTeam' : d.error === 'duplicate_members' ? 'dupMembers' : d.error === 'closed' ? 'closed' : d.error === 'full' ? 'full' : d.error === 'bad_id' ? 'badId' : d.error === 'required' ? 'required' : d.error === 'required_q' ? 'requiredQ' : 'error');
+      setState(d.ok ? 'done' : d.error === 'duplicate' ? 'dup' : d.error === 'duplicate_team' ? 'dupTeam' : d.error === 'duplicate_members' ? 'dupMembers' : d.error === 'closed' ? 'closed' : d.error === 'full' ? 'full' : d.error === 'bad_id' ? 'badId' : d.error === 'required' ? 'required' : d.error === 'required_q' ? 'requiredQ' : d.error === 'slow' ? 'slow' : 'error');
     } catch { setState('error'); }
   }
-  const msg = state === 'requiredQ' ? x.reqQ : state === 'required' ? (team ? t.regRequiredTeam : t.regRequired) : state === 'badId' ? t.regBadId : state === 'dup' ? t.regDup : state === 'dupTeam' ? t.regDupTeam : state === 'dupMembers' ? t.regDupMembers : state === 'closed' ? x.closed : state === 'full' ? x.full : state === 'error' ? t.regErr : '';
+  const msg = state === 'requiredQ' ? x.reqQ : state === 'required' ? (team ? t.regRequiredTeam : t.regRequired) : state === 'badId' ? t.regBadId : state === 'dup' ? t.regDup : state === 'dupTeam' ? t.regDupTeam : state === 'dupMembers' ? t.regDupMembers : state === 'closed' ? x.closed : state === 'full' ? x.full : state === 'slow' ? x.slow : state === 'error' ? t.regErr : '';
   const closedNow = info && info !== 'gone' ? (info.reason || (state === 'closed' ? 'closed' : state === 'full' ? 'full' : '')) : '';
   const when = info && info !== 'gone' && info.closesAt > Date.now() ? new Date(info.closesAt).toLocaleString(lang === 'ar' ? 'ar-SA-u-ca-gregory' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '';
 

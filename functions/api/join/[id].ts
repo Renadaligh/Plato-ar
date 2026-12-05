@@ -2,6 +2,7 @@ import { allows, bracketAccess } from '../../_access';
 import { currentUser } from '../../_auth';
 import { autoAddRegistrant, registrantTotal } from '../../_autoadd';
 import { validId, validIds, body, json, str, type Ctx } from '../../_lib';
+import { tooFast } from '../../_regguard';
 import { bracketOf, checkAnswers, joinCount, joinDescPair, joinDoneMsgPair, joinForm, joinTitleEn, joinExtra, joinShownCount, siteLook, joinReason, joinRow, saveAnswers } from '../../_join';
 
 const key = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -39,6 +40,7 @@ export const onRequestPost = async ({ request, env, params }: Ctx) => {
   // no team name given: line the players up – captain | player | player
   if (team && !teamName) teamName = [plato, ...members.split(/[\n,]+/).map((m) => m.trim()).filter(Boolean)].join(' | ').slice(0, 80);
   if (!validId(plato) || (team && !validIds(members))) return json({ ok: false, error: 'bad_id' }, 400);
+  if (await tooFast(env, request, params.id)) return json({ ok: false, error: 'slow' }, 429); // too many sign-ups too fast
   const why = joinReason(r, Math.max(await joinCount(env, params.id), await registrantTotal(env, params.id))); // the seat limit counts the whole registrants list
   if (why) return json({ ok: false, error: why }, 409);
   const chk = checkAnswers(await joinForm(env, params.id), b.answers); // the organiser's own questions
