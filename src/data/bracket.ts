@@ -546,8 +546,22 @@ export function nextSwissRound(br: Bracket): Bracket | null {
 }
 
 /** Enters a league score. */
+/** A score is a whole number, negative allowed (a "-" right before the digits, like Challonge accepts), or
+ *  nothing at all — anything else (a trailing "-", a second "-", a letter) is dropped rather than saved, so
+ *  a bad value never sits in the data looking saved while standings silently skip the match as if it hadn't
+ *  been played. Safe to call again on an already-clean value (idempotent), and safe on a value still being
+ *  typed (e.g. a lone "-" before its digits) — it only ever strips, never rejects outright. */
+export function cleanScoreInput(raw: string): string {
+  const neg = raw.trimStart().startsWith('-');
+  const digits = raw.replace(/[^0-9]/g, '').slice(0, 4);
+  return neg ? '-' + digits : digits;
+}
+// a lone "-" (negative sign typed, digits not yet) is kept as-is rather than collapsed to undefined: it
+// isn't a valid score yet (outcome() won't count it either way), but erasing it the instant it's typed
+// would make a negative score impossible to type into a controlled input at all.
+const cleanScore = (s: string) => { const c = cleanScoreInput(s); return c === '' ? undefined : c; };
 export function setLeagueScore(br: Bracket, id: string, sa: string, sb: string): Bracket {
-  const next = { ...br, matches: br.matches.map((m) => (m.id === id ? { ...m, sa: sa || undefined, sb: sb || undefined } : m)) };
+  const next = { ...br, matches: br.matches.map((m) => (m.id === id ? { ...m, sa: cleanScore(sa), sb: cleanScore(sb) } : m)) };
   return next;
 }
 /** Swiss: drops the last round (to redo a pairing). */

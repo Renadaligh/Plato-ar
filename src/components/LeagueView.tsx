@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { PencilIcon, TrophyIcon } from './icons';
-import { defaultOpts, dropLastRound, leagueChampion, leagueRounds, nameKey, nextSwissRound, outcome, roundDone, roundMatches, setLeagueScore, standExtras, standings, type BMatch, type Bracket, type TieBreak } from '../data/bracket';
+import { cleanScoreInput, defaultOpts, dropLastRound, leagueChampion, leagueRounds, nameKey, nextSwissRound, outcome, roundDone, roundMatches, setLeagueScore, standExtras, standings, type BMatch, type Bracket, type TieBreak } from '../data/bracket';
 import { useI18n } from '../i18n/I18nProvider';
 
 /** Round robin / swiss: standings table + one round at a time. With `onChange` (dashboard / tool) scores are typed straight into the cards. */
@@ -58,8 +58,16 @@ export default function LeagueView({ bracket: br, onChange, advance }: Props) {
             <span className="br-name">{isBye ? 'BYE' : name(pi)}</span>
           </button>
           {bye ? (isBye || br.format === 'rr' ? null : <span className="br-score br-check">✓</span>) : onChange ? (
-            <input dir="ltr" inputMode="decimal" maxLength={4} className="lg-in" value={v} aria-label={isBye ? 'bye' : name(pi)}
-              onChange={(e) => onChange(setLeagueScore(br, m.id, s === 'a' ? e.target.value : m.sa ?? '', s === 'b' ? e.target.value : m.sb ?? ''))} />
+            <input dir="ltr" inputMode="decimal" maxLength={5} className="lg-in" value={v} aria-label={isBye ? 'bye' : name(pi)}
+              onChange={(e) => {
+                // a score is a whole number, negative allowed (Challonge accepts e.g. "-3") — but only as a
+                // leading "-" immediately before the digits. Anything else (a trailing "-", a stray letter,
+                // a second "-") is stripped before it's ever stored: a value that can't parse as a clean
+                // number used to look saved (the box showed exactly what was typed) while silently never
+                // counting in the standings, with no error shown anywhere.
+                const clean = cleanScoreInput(e.target.value);
+                onChange(setLeagueScore(br, m.id, s === 'a' ? clean : m.sa ?? '', s === 'b' ? clean : m.sb ?? ''));
+              }} />
           ) : v ? <span className="br-score">{v}</span> : null}
         </div>
       );
