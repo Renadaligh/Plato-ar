@@ -1,3 +1,4 @@
+import Captcha from './Captcha';
 import { linkify } from './linkify';
 import { ChipInput } from './ChipInput';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -7,7 +8,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { CloseIcon } from './icons';
 import { FormFields, NO_FORM, missingQ, type Answers, type RegFormData } from './RegForm';
 
-type State = 'idle' | 'sending' | 'done' | 'error' | 'dup' | 'dupTeam' | 'dupMembers' | 'required' | 'badId' | 'requiredQ' | 'closed' | 'slow';
+type State = 'idle' | 'sending' | 'done' | 'error' | 'dup' | 'dupTeam' | 'dupMembers' | 'required' | 'badId' | 'requiredQ' | 'closed' | 'slow' | 'captcha';
 const key = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 const okId = (s: string) => /^[A-Za-z0-9_]+$/.test(s);
 const okIds = (l: string) => l.split(/[\n,،;]+/).map((v) => v.trim()).filter(Boolean).every(okId);
@@ -23,6 +24,7 @@ export default function RegisterDialog({ x, onClose }: { x: Tournament; onClose:
   const [state, setState] = useState<State>('idle');
   const [platoId, setPlatoId] = useState('');
   const [ids, setIds] = useState<string[]>([]);
+  const [cf, setCf] = useState(''); const [cfNeed, setCfNeed] = useState(false); const [cfN, setCfN] = useState(0); // captcha token, whether it is on, reset counter
   const [hp, setHp] = useState(''); // honeypot: real users never fill it
   const [form, setForm] = useState<RegFormData>(NO_FORM); // the organiser's own questions, when there are any
   const [answers, setAnswers] = useState<Answers>({});
@@ -54,20 +56,22 @@ export default function RegisterDialog({ x, onClose }: { x: Tournament; onClose:
     setBadQ('');
     if (!okId(id) || (team && !okIds(members))) { setState('badId'); return; }
     if (team) { const all = [id, ...members.split(/[\n,،;]+/)].map(key).filter(Boolean); if (new Set(all).size !== all.length) { setState('dupMembers'); return; } }
+    if (cfNeed && !cf) { setState('captcha'); return; }
     setState('sending');
     try {
       const res = await fetch('/api/registrations', {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ tournamentId: x.id, tournamentName: x.name.en, mode: team ? 'team' : 'solo', platoId: id, teamName: '', members: members.trim(), lang, hp, answers }),
+        body: JSON.stringify({ tournamentId: x.id, tournamentName: x.name.en, mode: team ? 'team' : 'solo', platoId: id, teamName: '', members: members.trim(), lang, hp, cf, answers }),
       });
       const data = (await res.json()) as { ok?: boolean; error?: string };
-      setState(data.ok ? 'done' : data.error === 'duplicate' ? 'dup' : data.error === 'duplicate_team' ? 'dupTeam' : data.error === 'duplicate_members' ? 'dupMembers' : data.error === 'bad_id' ? 'badId' : data.error === 'required_q' ? 'requiredQ' : data.error === 'closed' ? 'closed' : data.error === 'slow' ? 'slow' : 'error');
+      setCfN((n) => n + 1); // a captcha token works once
+      setState(data.ok ? 'done' : data.error === 'duplicate' ? 'dup' : data.error === 'duplicate_team' ? 'dupTeam' : data.error === 'duplicate_members' ? 'dupMembers' : data.error === 'bad_id' ? 'badId' : data.error === 'required_q' ? 'requiredQ' : data.error === 'closed' ? 'closed' : data.error === 'slow' ? 'slow' : data.error === 'captcha' ? 'captcha' : 'error');
     } catch {
       setState('error');
     }
   }
 
-  const msg = state === 'slow' ? (lang === 'ar' ? 'محاولات كثيرة بسرعة، انتظر دقائق وحاول مرة ثانية.' : 'Too many attempts too fast. Wait a few minutes and try again.') : state === 'closed' ? (lang === 'ar' ? 'التسجيل مغلق لهذه البطولة.' : 'Registration is closed for this tournament.') : state === 'requiredQ' ? (lang === 'ar' ? 'عبّئ الأسئلة المطلوبة.' : 'Fill in the required questions.') : state === 'required' ? t.regRequired : state === 'badId' ? t.regBadId : state === 'dup' ? t.regDup : state === 'dupTeam' ? t.regDupTeam : state === 'dupMembers' ? t.regDupMembers : state === 'error' ? t.regErr : '';
+  const msg = state === 'captcha' ? (lang === 'ar' ? 'أكمل التحقق (أنا لست روبوت) ثم أرسل.' : 'Please complete the check (I am not a robot) and send again.') : state === 'slow' ? (lang === 'ar' ? 'محاولات كثيرة بسرعة، انتظر دقائق وحاول مرة ثانية.' : 'Too many attempts too fast. Wait a few minutes and try again.') : state === 'closed' ? (lang === 'ar' ? 'التسجيل مغلق لهذه البطولة.' : 'Registration is closed for this tournament.') : state === 'requiredQ' ? (lang === 'ar' ? 'عبّئ الأسئلة المطلوبة.' : 'Fill in the required questions.') : state === 'required' ? t.regRequired : state === 'badId' ? t.regBadId : state === 'dup' ? t.regDup : state === 'dupTeam' ? t.regDupTeam : state === 'dupMembers' ? t.regDupMembers : state === 'error' ? t.regErr : '';
 
   return createPortal(
     <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 p-4 sm:p-6" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -108,6 +112,7 @@ export default function RegisterDialog({ x, onClose }: { x: Tournament; onClose:
             )}
             <FormFields qs={form.qs} value={answers} onChange={(a) => { setAnswers(a); setBadQ(''); }} bad={badQ} />
             <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={hp} onChange={(e) => setHp(e.target.value)} style={{ position: 'absolute', insetInlineStart: '-9999px', width: 1, height: 1, opacity: 0 }} />
+            <Captcha onToken={setCf} onNeed={setCfNeed} nonce={cfN} lang={lang === 'ar' ? 'ar' : 'en'} />
             {msg && <p role="alert" className="text-[.9rem]" style={{ color: '#ff6b7a' }}>{msg}</p>}
             <button type="submit" className="btn-primary self-start" style={form.hue === null ? undefined : { background: 'var(--jn-ac)', boxShadow: '0 10px 28px color-mix(in srgb, var(--jn-ac) 50%, transparent)' }} disabled={state === 'sending'}>{state === 'sending' ? t.regSending : t.regSubmit}</button>
           </form>

@@ -7,6 +7,7 @@ export interface Env {
   ADMIN_PASSWORD?: string;
   DISCORD_CLIENT_ID?: string; DISCORD_CLIENT_SECRET?: string; GOOGLE_CLIENT_ID?: string; GOOGLE_CLIENT_SECRET?: string;
   TWITCH_CLIENT_ID?: string; TWITCH_CLIENT_SECRET?: string; STEAM_API_KEY?: string; RESEND_API_KEY?: string; MAIL_FROM?: string; DISCORD_WEBHOOK_URL?: string; OWNER_USERNAME?: string;
+  TURNSTILE_SECRET?: string; TURNSTILE_SITEKEY?: string;
 }
 export type Ctx = { request: Request; env: Env; params: Record<string, string>; waitUntil?: (p: Promise<unknown>) => void };
 

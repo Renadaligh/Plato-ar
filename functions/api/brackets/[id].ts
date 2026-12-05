@@ -136,6 +136,21 @@ export const onRequestDelete = async ({ request, env, params }: Ctx) => {
   if (!sameOrigin(request)) return json({ error: 'forbidden' }, 403);
   const u = await currentUser(request, env);
   if (!u) return denied();
-  await env.DB.prepare('DELETE FROM user_brackets WHERE id = ? AND user_id = ?').bind(params.id, u.id).run();
+  const del = await env.DB.prepare('DELETE FROM user_brackets WHERE id = ? AND user_id = ?').bind(params.id, u.id).run() as { meta?: { changes?: number } };
+  if (del?.meta?.changes) {
+    // nothing may stay behind: the site listing, its registrations and the registration link (otherwise a deleted tournament keeps accepting sign-ups and counting in the stats)
+    const id = params.id, tid = `u-${params.id}`;
+    const run = (q: string, ...v: unknown[]) => env.DB.prepare(q).bind(...v).run().catch(() => undefined);
+    const regs = await env.DB.prepare('SELECT id FROM registrations WHERE tournament_id = ?').bind(tid).all<{ id: number }>().catch(() => ({ results: [] as { id: number }[] }));
+    for (const r of regs.results ?? []) await run("DELETE FROM bracket_answers WHERE src = 'r' AND signup_id = ?", r.id);
+    const links = await env.DB.prepare('SELECT id FROM bracket_signups WHERE bracket_id = ?').bind(id).all<{ id: number }>().catch(() => ({ results: [] as { id: number }[] }));
+    for (const r of links.results ?? []) await run("DELETE FROM bracket_answers WHERE src = 'j' AND signup_id = ?", r.id);
+    await run('DELETE FROM registrations WHERE tournament_id = ?', tid);
+    await run('DELETE FROM tournaments WHERE id = ? AND owner_id = ?', tid, u.id);
+    await run('DELETE FROM bracket_signups WHERE bracket_id = ?', id);
+    await run('DELETE FROM bracket_join WHERE bracket_id = ?', id);
+    await run('DELETE FROM bracket_form WHERE bracket_id = ?', id);
+    await run('DELETE FROM bracket_editors WHERE bracket_id = ?', id);
+  }
   return json({ ok: true });
 };

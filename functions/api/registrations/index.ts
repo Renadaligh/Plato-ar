@@ -3,7 +3,8 @@ import { guard } from '../../_admin';
 import { autoAddRegistrant, registrantTotal } from '../../_autoadd';
 import { checkAnswers, joinForm, joinReason, joinRow, namesMap, qaPairs, saveAnswers, withNames, type RegForm } from '../../_join';
 import { dataId } from '../../_tid';
-import { tooFast } from '../../_regguard';
+import { DEFAULT_CAP, tooFast } from '../../_regguard';
+import { verifyCaptcha } from '../../_captcha';
 
 const key = (s: string) => s.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
 const idsOf = (s: string) => s.split(/[\n,،;]+/).map(key).filter(Boolean);
@@ -17,11 +18,14 @@ export const onRequestPost = async ({ request, env }: Ctx) => {
   if (!tid || !plato || (team && !members)) return json({ ok: false, error: 'required' }, 400);
   if (team && !teamName) teamName = [plato, ...members.split(/[\n,]+/).map((m) => m.trim()).filter(Boolean)].join(' | ').slice(0, 80);
   if (!validId(plato) || (team && !validIds(members))) return json({ ok: false, error: 'bad_id' }, 400);
+  if (!(await verifyCaptcha(env, b.cf, request))) return json({ ok: false, error: 'captcha' }, 403); // the captcha comes first: bots without it never reach the counters
   if (await tooFast(env, request, tid)) return json({ ok: false, error: 'slow' }, 429); // too many sign-ups too fast
   const t = await env.DB.prepare('SELECT name_en, filled, total, starts_at FROM tournaments WHERE id=? AND published=1').bind(tid).first<{ name_en: string; filled: number; total: number; starts_at: string }>();
   if (!t) return json({ ok: false, error: 'unknown' }, 404);
+  if (tid.startsWith('u-') && !(await env.DB.prepare('SELECT 1 AS x FROM user_brackets WHERE id = ?').bind(tid.slice(2)).first().catch(() => ({ x: 1 })))) return json({ ok: false, error: 'unknown' }, 404); // the organiser deleted the tournament: nothing may be added
   if (tid.startsWith('u-') && Date.now() >= Date.parse(t.starts_at)) return json({ ok: false, error: 'closed' }, 409); // community tournaments close when they start
-  if (t.total > 0 && Math.max(t.filled, await registrantTotal(env, tid.startsWith('u-') ? tid.slice(2) : tid)) >= t.total) return json({ ok: false, error: 'full' }, 409); // the whole registrants list counts, also people added by hand
+  const cap = t.total > 0 ? t.total : DEFAULT_CAP; // "unlimited" still has a safety ceiling; the organiser can type a bigger number
+  if (Math.max(t.filled, await registrantTotal(env, tid.startsWith('u-') ? tid.slice(2) : tid)) >= cap) return json({ ok: false, error: 'full' }, 409); // the whole registrants list counts, also people added by hand
   const fkey = await dataId(env, tid); // the organiser's own questions (same ones as on the registration link)
   const jr = await joinRow(env, fkey); // the registration-link settings: a manual close or a passed closing time closes the site form too
   if (jr && joinReason(jr, 0) === 'closed') return json({ ok: false, error: 'closed' }, 409);

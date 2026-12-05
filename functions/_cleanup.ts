@@ -1,4 +1,5 @@
 import { json, type Ctx } from './_lib';
+import { logAdmin } from './_audit';
 import { cleanBracket } from './_bracket';
 import { hasResults, nameKey, removePlayers, type Bracket } from '../src/data/bracket';
 
@@ -11,7 +12,7 @@ const SQLTIME = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
 type Row = { id: number; mode: string; plato_id: string; team_name: string; created_at: string };
 const nameOf = (r: Row) => (r.mode === 'team' ? r.team_name : r.plato_id);
 
-export async function cleanupRegs(env: Ctx['env'], tid: string, bid: string, b: Record<string, unknown>): Promise<Response> {
+export async function cleanupRegs(env: Ctx['env'], tid: string, bid: string, b: Record<string, unknown>, actor = 'organiser'): Promise<Response> {
   const p = { tid };
   const t = typeof b.since === 'number' && Number.isFinite(b.since) ? new Date(b.since) : null; // epoch ms, UTC
   if (!t || Number.isNaN(t.getTime())) return json({ error: 'invalid' }, 400);
@@ -77,5 +78,6 @@ export async function cleanupRegs(env: Ctx['env'], tid: string, bid: string, b: 
       if ((res as { meta?: { changes?: number } }).meta?.changes) fromTree = Math.max(1, before - (clean as unknown as Bracket).players.length);
     }
   } catch { /* the registrations are already gone; the organiser can take names out of the bracket by hand */ }
+  await logAdmin(env, actor, 'regs.cleanup', tid, { removed: rows.length, fromTree, since, prefix: pre, sample: names.slice(0, 5) });
   return json({ ok: true, removed: rows.length, fromTree });
 }

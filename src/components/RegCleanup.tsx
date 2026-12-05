@@ -14,7 +14,7 @@ const T = {
   en: { title: 'Spam clean-up', hint: 'Pick a moment: everybody who registered after it (site form and registration link) is deleted and taken out of the bracket. Players added by hand are never touched.', from: 'Delete everybody registered after', count: 'Count', busy: 'Busiest times (your time)', pre: 'Name starts with (optional: only that pattern is deleted)', n: 'sign-ups', del: 'Delete', sure: 'Confirm: delete for good', cancel: 'Cancel', of: 'of', none: 'Nobody registered after this time.', fail: 'Could not do it, try again.', going: 'Deleting…' },
 } as const;
 
-export default function RegCleanup({ id, lang, admin }: { id: string; lang: 'ar' | 'en'; /** the dashboard: its own key and the registration's tournament id */ admin?: { key: string; tid: string } }) {
+export default function RegCleanup({ lang, admin }: { lang: 'ar' | 'en'; /** dashboard admins only: their own key and the registration's tournament id */ admin: { key: string; tid: string } }) {
   const t = T[lang];
   const [pre, setPre] = useState('');
   const [at, setAt] = useState(() => local(new Date(Date.now() - 60 * 60 * 1000)));
@@ -24,9 +24,7 @@ export default function RegCleanup({ id, lang, admin }: { id: string; lang: 'ar'
   const [err, setErr] = useState('');
   const since = () => { const v = new Date(at).getTime(); return Number.isFinite(v) ? v : 0; };
   const slotLocal = (s: string) => { const d = new Date(`${s.replace(' ', 'T')}Z`); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-  const call = (extra: object) => admin
-    ? api<Dry>('/registrations/cleanup', { key: admin.key, method: 'POST', body: JSON.stringify({ tournamentId: admin.tid, since: since(), prefix: pre, ...extra }) })
-    : api<Dry>(`/brackets/${id}/cleanup`, { method: 'POST', body: JSON.stringify({ since: since(), prefix: pre, ...extra }) });
+  const call = (extra: object) => api<Dry>('/registrations/cleanup', { key: admin.key, method: 'POST', body: JSON.stringify({ tournamentId: admin.tid, since: since(), prefix: pre, ...extra }) });
   const count = () => {
     setErr(''); setAsk(false); setBusy(true);
     call({ dry: true }).then(setDry).catch(() => setErr(t.fail)).finally(() => setBusy(false));

@@ -1141,7 +1141,7 @@ function BracketAdmin({ t0, k, onClose, onAuthFail, onSaved, scope }: { t0: Adm<
             <><Fold title={`${x('إدارة المسجلين')} · ${count}`}>
               <RegistrantsPanel onReorder={br && br.format !== 'ffa' && br.format !== 'groups' ? reorderPlayers : undefined} lang={lang === 'en' ? 'en' : 'ar'} regs={allRegs} players={br?.players ?? []} onAdd={addToBracket} onUnadd={br ? removeFromBracket : undefined} onUnaddAll={br ? removeAllFromBracket : undefined} bench={br?.bench} autoOn={br ? br.auto !== false : true} onAuto={br ? (on) => upd(setAuto(br, on)) : undefined} onRefresh={loadRegs} onRename={t0.community ? undefined : renameReg} onReplace={t0.community ? undefined : replaceReg} onDelete={(r) => { void api(r.src === 'join' ? `/tournaments/${t0.id}/join?rid=${r.id}` : `/registrations/${r.id}`, { method: 'DELETE', key: k }).then(loadRegs).catch(() => undefined); }} />
             </Fold>
-            {!scope && <RegCleanup id={t0.id.replace(/^u-/, '')} lang={lang === 'en' ? 'en' : 'ar'} admin={{ key: k, tid: t0.id }} />}
+            {!scope && <RegCleanup lang={lang === 'en' ? 'en' : 'ar'} admin={{ key: k, tid: t0.id }} />}
           </>
           );
         })();

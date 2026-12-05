@@ -8,5 +8,5 @@ export const onRequestPost = async ({ request, env }: Ctx) => {
   const b = await body(request);
   const tid = str(b.tournamentId, 80);
   if (!tid) return json({ error: 'invalid' }, 400);
-  return cleanupRegs(env, tid, tid.startsWith('u-') ? tid.slice(2) : tid, b);
+  return cleanupRegs(env, tid, tid.startsWith('u-') ? tid.slice(2) : tid, b, a.username);
 };
