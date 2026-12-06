@@ -58,7 +58,11 @@ export default function LeagueView({ bracket: br, onChange, advance }: Props) {
             <span className="br-name">{isBye ? 'BYE' : name(pi)}</span>
           </button>
           {bye ? (isBye || br.format === 'rr' ? null : <span className="br-score br-check">✓</span>) : onChange ? (
-            <input dir="ltr" inputMode="decimal" maxLength={5} className="lg-in" value={v} aria-label={isBye ? 'bye' : name(pi)}
+            // inputMode "decimal" shows a digits-and-"." keypad on iOS with no "-" key at all — a negative
+            // score couldn't be typed on a phone no matter how the field validated it. Plain "text" opens
+            // the normal keyboard, whose "123" page has "-" among its symbols like any other phone field
+            // that takes a signed number.
+            <input dir="ltr" inputMode="text" maxLength={5} className="lg-in" value={v} aria-label={isBye ? 'bye' : name(pi)}
               onChange={(e) => {
                 // a score is a whole number, negative allowed (Challonge accepts e.g. "-3") — but only as a
                 // leading "-" immediately before the digits. Anything else (a trailing "-", a stray letter,
