@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useI18n } from '../i18n/I18nProvider';
 import RegisterDialog from './RegisterDialog';
 import ScrollStory from './ScrollStory';
 import ServersCoverflow from './ServersCoverflow';
@@ -71,8 +70,12 @@ type Teams = Record<string, { player1: string; player2: string }[]>;
  *  (never `.st-`, which the bracket studio already owns), own chrome. Registers through POST /api/servers-tournament
  *  and reads live counts/participant names through GET /api/servers-tournament and /api/servers-tournament/participants. */
 export default function ServersTournamentPage() {
-  const { lang } = useI18n();
-  const ar = lang !== 'en';
+  // This page always renders in English, regardless of the site's own language toggle — confirmed
+  // decision (2026-12-08), not tied to useI18n()'s current lang. The ar/en copy in T and in
+  // config.ts stays in place (RegisterDialog etc. still accept a lang prop), it's just never fed
+  // anything but 'en' from here.
+  const lang = 'en' as const;
+  const ar = false;
   const t = T[ar ? 'ar' : 'en'];
   const cd = useCountdown(TOURNAMENT_DATE);
   const [dlgServer, setDlgServer] = useState<string | null>(null);
