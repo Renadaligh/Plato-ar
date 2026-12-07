@@ -3,7 +3,7 @@ import { readEditorPerms } from './_access';
 import { hex, sha256 } from './_auth';
 import { denied, json, type Env } from './_lib';
 
-export const SECTIONS = { news: ['add', 'edit', 'delete'], tournaments: ['add', 'edit', 'delete'], games: ['add', 'edit', 'delete'], regs: ['view', 'delete'] } as const;
+export const SECTIONS = { news: ['add', 'edit', 'delete'], tournaments: ['add', 'edit', 'delete'], games: ['add', 'edit', 'delete'], regs: ['view', 'delete', 'approve'] } as const;
 export type Section = keyof typeof SECTIONS;
 export type Perms = Partial<Record<Section, string[]>>;
 export type Admin = { username: string; role: 'owner' | 'admin'; perms: Perms; mustChange: boolean; recovery: boolean };
@@ -12,7 +12,7 @@ export const PRESETS: Record<string, Perms> = {
   news: { news: ['add', 'edit', 'delete'] },
   tournaments: { tournaments: ['add', 'edit', 'delete'], regs: ['view'] },
   games: { games: ['add', 'edit', 'delete'] },
-  full: { news: ['add', 'edit', 'delete'], tournaments: ['add', 'edit', 'delete'], games: ['add', 'edit', 'delete'], regs: ['view', 'delete'] },
+  full: { news: ['add', 'edit', 'delete'], tournaments: ['add', 'edit', 'delete'], games: ['add', 'edit', 'delete'], regs: ['view', 'delete', 'approve'] },
 };
 export const FULL = PRESETS.full;
 export const SESSION_MS = 12 * 3600 * 1000;

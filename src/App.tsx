@@ -14,6 +14,7 @@ const BracketStudio = lazyPage(() => import('./components/BracketStudio'));
 const PublicView = lazyPage(() => import('./components/BracketStudio').then((m) => ({ default: m.PublicView })));
 const JoinPage = lazyPage(() => import('./components/JoinPage'));
 const FearApp = lazyPage(() => import('./fear/FearApp'));
+const ServersTournamentPage = lazyPage(() => import('./servers/ServersTournamentPage'));
 import TournamentsSection from './components/TournamentsSection';
 import LeaderboardSection from './components/LeaderboardSection';
 import { SHOW_LEADERBOARD } from './config/site';
@@ -35,6 +36,7 @@ function Pages() {
   }, [route.key]); // eslint-disable-line react-hooks/exhaustive-deps
   if (route.page === 'admin') return <Suspense fallback={<Wait />}><AdminPage /></Suspense>;
   if (route.page === 'fear') return <Suspense fallback={<Wait />}><FearApp sub={route.id} /></Suspense>;
+  if (route.page === 'servers-tournament') return <Suspense fallback={<Wait />}><ServersTournamentPage /></Suspense>;
   if (route.page === 'view') return <Suspense fallback={<Wait />}><PublicView key={route.key} id={route.id!} /></Suspense>;
   if (route.page === 'join') return <Suspense fallback={<Wait />}><JoinPage key={route.key} id={route.id!} /></Suspense>;
   if (route.page === 'bracket') return <div key={route.key.startsWith('bracket:') ? 'studio' : route.key} className="st-root"><Suspense fallback={<Wait />}><BracketStudio id={route.id} /></Suspense></div>;

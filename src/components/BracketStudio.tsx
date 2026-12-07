@@ -14,6 +14,7 @@ import { Editor, TXT, type EditorTab, type TabDef } from './BracketToolPage';
 import Footer from './Footer';
 import Header from './Header';
 import LanguageSwitcher from './LanguageSwitcher';
+import ServersEditorPanel from './ServersEditorPanel';
 
 /** Members' area of the bracket tool: a real sign-in screen, then a dashboard (no site header). Public links (#/bracket/<id>) stay in the normal site layout for guests. */
 export const S = {
@@ -24,7 +25,7 @@ export const S = {
     fine: 'بتسجيل الدخول نحفظ اسمك وصورتك من الحساب فقط. لا ننشر شيئاً باسمك.', back: 'العودة للموقع',
     pl: 'لاعب', rr: 'نظام الدوري', lb: 'لوحة الصدارة', grp: 'المجموعة', cP: 'لعب', cW: 'فوز', cD: 'تعادل', cL: 'خسارة', cPts: 'نقاط', h1: 'نظّم بطولتك', h2: 'بشكل', h3: 'احترافي', hp: 'بطولة مباشرة، وترتيب يتحدّث تلقائياً، وصورة جاهزة للمشاركة في ثوانٍ.',
     none: 'تسجيل الدخول غير مفعّل بعد.', failed: 'تعذّر تسجيل الدخول، حاول مرة أخرى.', unavailable: 'هذا الخيار غير مفعّل بعد.', expired: 'انتهى الرابط أو استُخدم من قبل. اطلب رابطاً جديداً.',
-    mine: 'بطولاتي', fresh: 'بطولة جديدة', account: 'حسابي', toLight: 'الوضع الفاتح', toDark: 'الوضع الداكن', logout: 'تسجيل الخروج', newBtn: '+ بطولة جديدة',
+    mine: 'بطولاتي', fresh: 'بطولة جديدة', account: 'حسابي', servers: 'بطولة السيرفرات', toLight: 'الوضع الفاتح', toDark: 'الوضع الداكن', logout: 'تسجيل الخروج', newBtn: '+ بطولة جديدة',
     total: 'بطولاتي', live: 'جارية الآن', done: 'مكتملة', stNew: 'جديد', recent: 'آخر التعديلات', empty: 'ليس لديك بطولات محفوظة بعد.', emptyBtn: 'أنشئ أول بطولة',
     limitMsg: 'وصلت الحد الأقصى من البطولات (100)', dup: 'تكرار البطولة', dupSfx: '(نسخة)', dupOk: 'تم إنشاء نسخة', edit: 'فتح وتعديل', link: 'نسخ الرابط', copied: 'تم نسخ الرابط', img: 'حفظ كصورة', del: 'حذف', delAsk: 'حذف هذه البطولة؟', players: 'لاعب', fail: 'تعذّر تنفيذ العملية',
     backList: 'بطولاتي', via: 'الدخول عبر', count: 'عدد بطولاتي', needShare: 'فعّل «نشر رابط للعرض» من صفحة التعديل أولاً', accName: 'الاسم الظاهر', avChange: 'تغيير الصورة', avAdd: 'رفع صورة', avRemove: 'حذف الصورة', avHint: 'صورة واحدة، تُصغَّر تلقائياً (خفيفة جداً).', avBad: 'اختر صورة PNG أو JPG أو WebP.', accSave: 'حفظ', accSaved: 'تم الحفظ', accEmail: 'البريد', accJoined: 'تاريخ الانضمام', accUse: 'الاستخدام', accOf: 'من', accDanger: 'حذف الحساب', accDangerP: 'يحذف حسابك وكل بطولاتك نهائياً ولا يمكن التراجع.', accDel: 'حذف حسابي نهائياً', accMailT: 'الدخول بالبريد', accMailP: 'تبقى مسجّلاً 30 يوماً على هذا الجهاز. إذا سجّلت الخروج أو دخلت من جهاز أو متصفح آخر، اطلب رابط دخول جديداً من شاشة الدخول (يصلك على بريدك ويعمل مرة واحدة).', accAsk: 'سيتم حذف حسابك وكل بطولاتك نهائياً. متأكد؟', fmt: { single: 'خروج المغلوب', double: 'خروج مزدوج', rr: 'دوري', swiss: 'سويسري', groups: 'مجموعات', ffa: 'لوحة صدارة' },
@@ -36,14 +37,14 @@ export const S = {
     fine: 'Signing in saves only your name and avatar from the account. We never post anything for you.', back: 'Back to the site',
     pl: 'Player', rr: 'Round robin', lb: 'Leaderboard', grp: 'Group', cP: 'P', cW: 'W', cD: 'D', cL: 'L', cPts: 'Pts', h1: 'Run your tournament', h2: 'the', h3: 'professional way', hp: 'Live bracket, standings that update themselves, and a shareable image in seconds.',
     none: 'Sign-in is not enabled yet.', failed: 'Sign-in failed, please try again.', unavailable: 'This option is not enabled yet.', expired: 'The link expired or was already used. Ask for a new one.',
-    mine: 'My brackets', fresh: 'New bracket', account: 'Account', toLight: 'Light mode', toDark: 'Dark mode', logout: 'Sign out', newBtn: '+ New bracket',
+    mine: 'My brackets', fresh: 'New bracket', account: 'Account', servers: 'Servers Tournament', toLight: 'Light mode', toDark: 'Dark mode', logout: 'Sign out', newBtn: '+ New bracket',
     total: 'My brackets', live: 'In progress', done: 'Completed', stNew: 'New', recent: 'Recent', empty: 'No saved brackets yet.', emptyBtn: 'Create your first bracket',
     limitMsg: 'You reached the limit of brackets (100)', dup: 'Duplicate', dupSfx: '(copy)', dupOk: 'Copy created', edit: 'Open & edit', link: 'Copy link', copied: 'Link copied', img: 'Save as image', del: 'Delete', delAsk: 'Delete this bracket?', players: 'players', fail: 'Something went wrong',
     backList: 'My brackets', via: 'Signed in with', count: 'Saved brackets', needShare: 'Turn on “Publish a view link” on the edit page first', accName: 'Display name', avChange: 'Change photo', avAdd: 'Upload photo', avRemove: 'Remove photo', avHint: 'One photo, resized automatically (very light).', avBad: 'Pick a PNG, JPG or WebP image.', accSave: 'Save', accSaved: 'Saved', accEmail: 'Email', accJoined: 'Joined', accUse: 'Usage', accOf: 'of', accDanger: 'Delete account', accDangerP: 'Permanently deletes your account and all your brackets. This cannot be undone.', accDel: 'Delete my account', accMailT: 'Email sign-in', accMailP: 'You stay signed in for 30 days on this device. If you sign out or use another device or browser, ask for a new sign-in link on the sign-in screen (it arrives by email and works once).', accAsk: 'Your account and all your brackets will be deleted permanently. Sure?', fmt: { single: 'Single elimination', double: 'Double elimination', rr: 'Round robin', swiss: 'Swiss', groups: 'Groups', ffa: 'Leaderboard' },
   },
 } as const;
 type St = (typeof S)['ar'] | (typeof S)['en'];
-const RESERVED = ['new', 'mine', 'account'];
+const RESERVED = ['new', 'mine', 'account', 'servers'];
 const base = () => siteUrl("");
 const note = () => new URLSearchParams(window.location.search).get('login');
 
@@ -405,10 +406,13 @@ function Studio({ id, auth, s, theme, setTheme }: { id?: string; auth: ReturnTyp
   const [mobileMenu, setMobileMenu] = useState(false);
   const [tab, setTab] = useState<EditorTab>(() => { const q = new URLSearchParams(window.location.search).get('tab'); return q === 'join' || q === 'regs' || q === 'info' ? q : 'tree'; }); // section of the open tournament (side menu on desktop, strip on phones)
   const [tabs, setTabs] = useState<TabDef[]>([]);
-  const sec: 'mine' | 'new' | 'account' = id === 'new' ? 'new' : id === 'account' ? 'account' : 'mine';
+  // which servers (if any) this member is delegated to manage the roster of — the "Servers Tournament" nav item only shows when non-empty
+  const [myServers, setMyServers] = useState<string[]>([]);
+  useEffect(() => { api<{ servers?: string[] }>('/servers-tournament/mine').then((r) => setMyServers(r.servers ?? [])).catch(() => setMyServers([])); }, []);
+  const sec: 'mine' | 'new' | 'account' | 'servers' = id === 'new' ? 'new' : id === 'account' ? 'account' : id === 'servers' ? 'servers' : 'mine';
   const editing = !!id && !RESERVED.includes(id);
-  const nav = [{ k: 'mine', href: '/bracket', label: s.mine, i: 'list' }, { k: 'new', href: '/bracket/new', label: s.fresh, i: 'plus' }, { k: 'account', href: '/bracket/account', label: s.account, i: 'user' }] as const;
-  const title = editing ? '' : sec === 'new' ? s.fresh : sec === 'account' ? s.account : s.mine;
+  const nav = [{ k: 'mine', href: '/bracket', label: s.mine, i: 'list' }, { k: 'new', href: '/bracket/new', label: s.fresh, i: 'plus' }, ...(myServers.length ? [{ k: 'servers' as const, href: '/bracket/servers', label: s.servers, i: 'user' as const }] : []), { k: 'account', href: '/bracket/account', label: s.account, i: 'user' }] as const;
+  const title = editing ? '' : sec === 'new' ? s.fresh : sec === 'account' ? s.account : sec === 'servers' ? s.servers : s.mine;
   return (
     <div className="st-app" dir={dir} data-st={theme}>
       <HandlePrompt auth={auth} lang={lang} />
@@ -451,6 +455,7 @@ function Studio({ id, auth, s, theme, setTheme }: { id?: string; auth: ReturnTyp
               <div className="st-top"><h1>{title}</h1>{sec === 'mine' && <a href="/bracket/new" className="st-new">{s.newBtn}</a>}</div>
               {sec === 'mine' && <Mine s={s} lang={lang} theme={theme} />}
               {sec === 'new' && <Editor key="new" tx={tx} auth={auth} />}
+              {sec === 'servers' && <ServersEditorPanel servers={myServers} lang={lang} />}
               {sec === 'account' && <Account s={s} auth={auth} lang={lang} />}
             </>
           )}

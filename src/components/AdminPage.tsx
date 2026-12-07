@@ -21,6 +21,7 @@ import { siteUrl, noProto } from '../hooks/nav';
 import Fold, { FlatFold } from './Fold';
 import RegCleanup from './RegCleanup';
 import WinnerCard from './WinnerCard';
+import ServersTab from './ServersTab';
 import { useBracketHistory } from '../hooks/useBracketHistory';
 import { useI18n } from '../i18n/I18nProvider';
 import { joinPath, viewPath } from '../data/links';
@@ -31,8 +32,8 @@ import LanguageSwitcher from './LanguageSwitcher';
 /** Dashboard (#/admin): its own full-screen app (no site header/footer). Follows the site language (AR/EN) and theme. */
 type Adm<T> = T & { published?: boolean };
 type Reg = { rname?: string; qa?: { q: string; a: string }[]; id: number; tournament_id: string; tournament_name: string; mode: string; plato_id: string; team_name: string; members: string; lang: string; created_at: string };
-type Tab = 'overview' | 'news' | 'tournaments' | 'shared' | 'games' | 'regs' | 'admins' | 'members' | 'log';
-type Perms = Partial<Record<'news' | 'tournaments' | 'games' | 'regs', string[]>>;
+type Tab = 'overview' | 'news' | 'tournaments' | 'shared' | 'games' | 'regs' | 'servers' | 'admins' | 'members' | 'log';
+type Perms = Partial<Record<'news' | 'tournaments' | 'games' | 'regs', string[]>>; // 'servers' editors are separate (servers_editors), not an admin perm
 type Me = { username: string; role: 'owner' | 'admin'; perms: Perms; mustChange: boolean; recovery?: boolean };
 
 const KEY = 'elite-admin-key';
@@ -190,8 +191,9 @@ const XI = (p: IP) => <svg {...ic} strokeWidth={2.2} {...p}><path d="M6 6l12 12M
 
 const ShieldI = (p: IP) => <svg {...ic} {...p}><path d="M12 3.5 5 6v5.5c0 4.2 2.8 7.4 7 9 4.2-1.6 7-4.8 7-9V6l-7-2.5Z" /><path d="M9 12l2.2 2.2L15 10.5" /></svg>;
 const PadI = (p: IP) => <svg {...ic} {...p}><rect x="3" y="7" width="18" height="11" rx="4" /><path d="M8 10.5v4M6 12.5h4M15.5 11.5h.01M17.5 13.5h.01" /></svg>;
-const TAB_ICON: Record<Tab, (p: IP) => JSX.Element> = { overview: GridI, news: NewsI, tournaments: CupI, shared: CupI, games: PadI, regs: UsersI, admins: ShieldI, members: UsersI, log: GridI };
-const TAB_LABEL: Record<Tab, string> = { overview: 'نظرة عامة', news: 'الأخبار', tournaments: 'البطولات', shared: 'بطولات مشتركة معي', games: 'الألعاب', regs: 'التسجيلات', admins: 'الإداريين', members: 'الأعضاء', log: 'سجل النشاط' };
+const GlobeI = (p: IP) => <svg {...ic} {...p}><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.6 2.8 2.6 12.9 0 17M12 3.5c-2.6 2.8-2.6 12.9 0 17" /></svg>;
+const TAB_ICON: Record<Tab, (p: IP) => JSX.Element> = { overview: GridI, news: NewsI, tournaments: CupI, shared: CupI, games: PadI, regs: UsersI, servers: GlobeI, admins: ShieldI, members: UsersI, log: GridI };
+const TAB_LABEL: Record<Tab, string> = { overview: 'نظرة عامة', news: 'الأخبار', tournaments: 'البطولات', shared: 'بطولات مشتركة معي', games: 'الألعاب', regs: 'التسجيلات', servers: 'بطولة السيرفرات', admins: 'الإداريين', members: 'الأعضاء', log: 'سجل النشاط' };
 
 /* ---------- Shared UI ---------- */
 const inp = 'w-full rounded-xl border bg-[var(--chip-bg)] px-3.5 py-2.5 text-[.92rem] outline-none transition-colors focus:border-[var(--link-on)]';
@@ -2366,7 +2368,7 @@ function AdminInner() {
   if (!key || !me) return <Login onDone={onLogin} />;
   if (me.mustChange) return <ForceChange k={key} me={me} onLogout={logout} onDone={() => { const n = { ...me, mustChange: false, recovery: false }; saveMe(n); setMe(n); }} />;
 
-  const tabs = (Object.keys(TAB_LABEL) as Tab[]).filter((id) => id === 'overview' || ((id === 'admins' || id === 'log' || id === 'members') ? me.role === 'owner' : id === 'shared' ? shared.length > 0 && !can('tournaments', 'edit') : id === 'regs' ? can('regs', 'view') : !!(me.perms as Record<string, string[] | undefined>)[id]?.length || me.role === 'owner'));
+  const tabs = (Object.keys(TAB_LABEL) as Tab[]).filter((id) => id === 'overview' || ((id === 'admins' || id === 'log' || id === 'members') ? me.role === 'owner' : id === 'shared' ? shared.length > 0 && !can('tournaments', 'edit') : id === 'regs' ? can('regs', 'view') : id === 'servers' ? me.role === 'owner' || can('regs', 'approve') : !!(me.perms as Record<string, string[] | undefined>)[id]?.length || me.role === 'owner'));
   return (
     <ToastHost><PermCtx.Provider value={can}><OwnerCtx.Provider value={me.role === 'owner'}><div className="min-h-[100svh] overflow-x-clip lg:grid lg:grid-cols-[16.5rem_1fr]" style={{ backgroundColor: 'var(--bg)', color: 'var(--text)' }}>
       <aside className="hidden flex-col self-start overflow-y-auto border-e p-5 lg:sticky lg:top-0 lg:flex lg:h-[100svh]" style={{ borderColor: 'var(--glass-b)', background: 'var(--glass)' }}>
@@ -2453,6 +2455,7 @@ function AdminInner() {
           {tab === 'shared' && <SharedTab k={key} rows={shared} reload={loadShared} onAuthFail={logout} />}
           {tab === 'games' && <GamesTab k={key} onAuthFail={logout} />}
           {tab === 'regs' && <RegsTab k={key} onAuthFail={logout} />}
+          {tab === 'servers' && <ServersTab k={key} isOwner={me.role === 'owner'} onAuthFail={logout} />}
           {tab === 'members' && me.role === 'owner' && <MembersTab k={key} onAuthFail={logout} />}
           {tab === 'admins' && me.role === 'owner' && <AdminsTab k={key} onAuthFail={logout} meName={me.username} />}
           {tab === 'log' && me.role === 'owner' && <LogTab k={key} onAuthFail={logout} />}

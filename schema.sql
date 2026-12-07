@@ -175,3 +175,24 @@ CREATE TABLE IF NOT EXISTS fear_discs (id TEXT PRIMARY KEY, name TEXT NOT NULL, 
 CREATE TABLE IF NOT EXISTS fear_memories (id TEXT PRIMARY KEY, name TEXT NOT NULL, body TEXT NOT NULL, photo TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', device TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS fear_board (k TEXT PRIMARY KEY, done TEXT NOT NULL, locked INTEGER NOT NULL DEFAULT 0, per_day INTEGER NOT NULL DEFAULT 30);
 CREATE TABLE IF NOT EXISTS fear_usage (day TEXT NOT NULL, who TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, who));
+
+-- Servers Tournament page: one sign-up per Plato ID (any server), always starting as 'pending' until an admin
+-- approves it. Also created automatically the first time its API is used, so running this is optional.
+CREATE TABLE IF NOT EXISTS server_regs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  server_id TEXT NOT NULL, plato_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending', note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  decided_at TEXT NOT NULL DEFAULT '', decided_by TEXT NOT NULL DEFAULT ''
+);
+CREATE UNIQUE INDEX IF NOT EXISTS server_regs_plato ON server_regs (lower(plato_id));
+-- Existing databases that already added the 'regs' permission for admins: give existing admins the new 'approve' action by hand if you want them to decide sign-ups (owner always has it).
+
+-- Per-server delegation: the owner assigns a bracket-tool member (by @handle) to manage one server's participants
+-- (approve, delete, add all, remove all — same controls as a bracket's own registrants list). Also created
+-- automatically the first time its API is used, so running this is optional.
+CREATE TABLE IF NOT EXISTS servers_editors (
+  server_id TEXT NOT NULL, user_id TEXT NOT NULL,
+  added_by TEXT NOT NULL DEFAULT '', added_at TEXT NOT NULL,
+  PRIMARY KEY (server_id, user_id)
+);
