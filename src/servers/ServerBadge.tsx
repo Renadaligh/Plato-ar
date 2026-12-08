@@ -1,24 +1,20 @@
 import type { ServerInfo } from './config';
 
-/** The server's small pill badge — two equal, fully-filled person silhouettes side by side (matches the
- *  reference "two people" icon exactly, instead of the old one-solid + one-outline pairing), in the
- *  server's own badge colours (see `badge` in config.ts). */
+/** The server's small pill badge — the standard "two people" glyph: one bigger figure fully in front,
+ *  and a smaller one peeking out behind its upper-right shoulder (matches the user's exact reference
+ *  icon), in the server's own badge colours (see `badge` in config.ts). */
 export default function ServerBadge({ server, className = 'sv-sbadge' }: { server: ServerInfo; className?: string }) {
   const { bg, fg, border } = server.badge;
   return (
     <svg className={className} viewBox="0 0 48 24" role="img" aria-label={server.id}>
       <rect x="1" y="1" width="46" height="22" rx="11" fill={bg} stroke={border} strokeWidth="2" />
-      {/* Same person shape (head + shoulders), drawn twice, overlapping slightly in the middle —
-         right figure on top, matching the reference's layering. */}
       <g fill={fg} stroke="none">
-        <g transform="translate(16,0)">
-          <circle cx="0" cy="8.4" r="4.1" />
-          <path d="M-7 20.2c0-5.2 3.1-7.6 7-7.6s7 2.4 7 7.6z" />
-        </g>
-        <g transform="translate(31,0)">
-          <circle cx="0" cy="8.4" r="4.1" />
-          <path d="M-7 20.2c0-5.2 3.1-7.6 7-7.6s7 2.4 7 7.6z" />
-        </g>
+        {/* Back person: smaller, upper-right, drawn first so the front one overlaps it. */}
+        <circle cx="29.5" cy="7.6" r="3.3" />
+        <path d="M23.2 19.6c0-4.3 2.6-6.1 6.3-6.1s6.3 1.8 6.3 6.1z" />
+        {/* Front person: bigger, centred-left, on top. */}
+        <circle cx="18.5" cy="9" r="4.4" />
+        <path d="M10 20.6c0-5.1 3.3-7.3 8.5-7.3s8.5 2.2 8.5 7.3z" />
       </g>
     </svg>
   );
