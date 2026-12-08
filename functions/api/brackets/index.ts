@@ -16,7 +16,7 @@ export const onRequestGet = async ({ request, env }: Ctx) => {
   let site: (R & { owner?: string })[] = [];
   try {
     const q = await env.DB.prepare("SELECT t.id, t.name_ar, t.name_en, t.bracket, t.starts_at FROM tournament_editors e JOIN tournaments t ON t.id = e.tournament_id WHERE e.kind = 'user' AND e.who = ? AND COALESCE(t.bracket_id, '') = '' AND COALESCE(t.bracket, '') <> '' ORDER BY t.starts_at DESC").bind(u.id).all<{ id: string; name_ar: string; name_en: string; bracket: string; starts_at: string }>();
-    site = q.results.map((t) => ({ id: t.id, title: t.name_ar || t.name_en, data: t.bracket, updated_at: t.starts_at, share: 1, live: 0, owner: 'Plato AR' }));
+    site = q.results.map((t) => ({ id: t.id, title: t.name_ar || t.name_en, data: t.bracket, updated_at: t.starts_at, share: 1, live: 0, owner: 'Platour' }));
   } catch { /* table not created yet */ }
   return json([...results.map((r) => ({ ...r, owner: '', shared: false })), ...shared.map((r) => ({ ...r, shared: true })), ...site.map((r) => ({ ...r, shared: true }))].map((r) => {
     let format = 'single', players = 0, status = 'new', titleEn = '';

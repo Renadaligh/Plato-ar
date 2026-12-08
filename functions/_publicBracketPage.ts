@@ -257,7 +257,7 @@ saveImage?.addEventListener('click', async (event) => {
     // Use an actual dark logo image for light mode, not context.filter:
     // on some mobile Safari versions the Canvas 2D image filter is ignored,
     // which makes the white logo disappear against the light background.
-    const logoSrc = exportTheme === 'light' ? '/brand/plato-ar-dark.png' : '/brand/plato-ar-white.png';
+    const logoSrc = exportTheme === 'light' ? '/brand/platour-dark.png' : '/brand/platour-white.png';
     const brandImg = new Image();
     await new Promise((resolve, reject) => {
       brandImg.onload = resolve;
@@ -266,7 +266,7 @@ saveImage?.addEventListener('click', async (event) => {
     });
     if (brandImg.naturalWidth > 0) {
       // Transparent logo on the same background as the saved bracket.
-      // Centre the website address under the "plato" wordmark, close to its bottom.
+      // Centre the website address under the Platour wordmark, close to its bottom.
       const boxX = exportRtl ? padding : totalWidth - padding - brandBoxW;
       const boxY = padding - 6;
       const logoWidth = 144;
@@ -279,8 +279,8 @@ saveImage?.addEventListener('click', async (event) => {
       context.textAlign = 'center';
       context.direction = 'ltr';
       const addressBaseline = logoY + logoHeight + 16;
-      // "AR" sits slightly to the right of the actual wordmark.
-      context.fillText('plato-ar.com', logoX + logoWidth * 0.475, addressBaseline, brandBoxW - 16);
+      // Centre the address under the wordmark.
+      context.fillText(location.hostname, logoX + logoWidth * 0.5, addressBaseline, brandBoxW - 16);
     }
     context.fillStyle = color('--fg');
     context.font = 'bold 28px ' + headingFont;
@@ -288,7 +288,7 @@ saveImage?.addEventListener('click', async (event) => {
     context.textAlign = rtlExport ? 'right' : 'left';
     context.direction = rtlExport ? 'rtl' : 'ltr';
     const titleX = rtlExport ? totalWidth - padding : padding;
-    context.fillText(document.querySelector('h1')?.textContent || 'PLATO AR', titleX, padding + 36, totalWidth - padding * 2 - brandBoxW - 30);
+    context.fillText(document.querySelector('h1')?.textContent || 'Platour', titleX, padding + 36, totalWidth - padding * 2 - brandBoxW - 30);
     let y = padding + titleHeight;
     if (organizerLine) {
       context.fillStyle = color('--mut');
@@ -388,7 +388,7 @@ saveImage?.addEventListener('click', async (event) => {
       urls.push(downloadUrl);
       const a = document.createElement('a');
       a.href = downloadUrl;
-      a.download = 'plato-ar-bracket-' + (location.pathname.split('/').filter(Boolean).pop() || 'view') + '.png';
+      a.download = 'platour-bracket-' + (location.pathname.split('/').filter(Boolean).pop() || 'view') + '.png';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -561,14 +561,14 @@ export async function publicBracketPage({ request, env, params, waitUntil }: Ctx
   const html = `<!doctype html><html lang="${lang}" dir="${dir}" translate="no"><head><meta charset="utf-8">
     <meta name="google" content="notranslate">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="description" content="Plato AR | Community Tournaments">
+    <meta name="description" content="Platour | Community Tournaments">
     <link rel="icon" type="image/png" href="/brand/favicon-v2.png">
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon-v2.png">
-    <title>${escape(title)} · Plato AR</title><style>${styles}</style>
+    <title>${escape(title)} · Platour</title><style>${styles}</style>
     <script nonce="${nonce}">try {
       document.documentElement.dataset.theme = localStorage.getItem('elite-pv-theme') === 'light' ? 'light' : 'dark';
     } catch {}</script></head><body data-short-id="${escape(shortId)}">
-    <header><a class="brand" href="/" aria-label="Plato AR"><img src="/brand/plato-ar-white.png" alt="PLATO AR"></a><nav>
+    <header><a class="brand" href="/" aria-label="Platour"><img src="/brand/platour-white.png" alt="Platour"></a><nav>
       <button id="change-language" type="button" class="icon-btn" data-next-lang="${target}" lang="${ar ? 'en' : 'ar'}" title="${ar ? 'Change language' : 'تغيير اللغة'}">${icon('language')}<span class="icon-text">${ar ? 'EN' : 'عربي'}</span></button>
       ${status === 200 ? `<button id="copy-link" type="button" data-copied="${ar ? 'تم النسخ ✓' : 'Copied ✓'}" data-failed="${ar ? 'تعذّر النسخ' : 'Copy failed'}" class="icon-btn" title="${ar ? 'نسخ الرابط' : 'Copy link'}" aria-label="${ar ? 'نسخ الرابط' : 'Copy link'}">${icon('copy')}<span id="copy-feedback" aria-hidden="true"></span></button>` : ''}
       ${status === 200 ? `<button id="save-image" type="button" data-saved="${ar ? 'تم الحفظ ✓' : 'Saved ✓'}" data-failed="${ar ? 'تعذّر حفظ الصورة' : 'Could not save image'}" class="icon-btn" title="${ar ? 'حفظ كصورة' : 'Save as image'}" aria-label="${ar ? 'حفظ كصورة' : 'Save as image'}">${icon('download')}</button>` : ''}

@@ -76,7 +76,7 @@ const EN: Record<string, string> = {
   'اسم البطولة': 'Tournament name', 'اللعبة': 'Game', 'النوع': 'Type', 'فردي (Plato ID)': 'Solo (Plato ID)',
   'فرق (اسم الفريق + القائد + الأعضاء)': 'Teams (team name + captain + members)', 'النظام': 'Format', 'فردي · أسرع لفة': 'Solo · Fastest lap',
   'الجائزة': 'Prize', '5,000 ريال': '5,000 SAR', 'تاريخ بداية البطولة': 'Tournament start date', 
-  'العدد الأقصى': 'Max slots', 'تحديد عدد المقاعد': 'Limit the seats', 'إضافة لاعبين بعد بدء المباريات تمسح النتائج الحالية (ويمكنك التراجع). هل أنت متأكد؟': 'Adding players after matches started clears the current results (Undo brings them back). Sure?', 'تحديث الصفحة': 'Refresh', 'الكل': 'All', 'بطولات Plato AR': 'Plato AR tournaments', 'بطولات المستخدمين': 'Community tournaments', 'غير محدود': 'Unlimited', 'قيد المراجعة': 'Under review', 'مرفوضة': 'Rejected', 'مقبولة': 'Approved', 'قبول': 'Approve', 'رفض': 'Reject', 'سبب الرفض (يظهر لصاحب البطولة)': 'Reason for rejection (the owner sees it)', 'تأكيد الرفض': 'Confirm rejection', 'طلبات بطولات المستخدمين بانتظار مراجعتك': 'Community tournaments waiting for your review', 'فتح القرعة': 'Open bracket', 'اكتب سبب الرفض': 'Write the reason', 'تمت المراجعة': 'Review saved', 'المسجّلين حالياً (يزيد تلقائياً مع كل تسجيل)': 'Registered now (auto-increments on each sign-up)',
+  'العدد الأقصى': 'Max slots', 'تحديد عدد المقاعد': 'Limit the seats', 'إضافة لاعبين بعد بدء المباريات تمسح النتائج الحالية (ويمكنك التراجع). هل أنت متأكد؟': 'Adding players after matches started clears the current results (Undo brings them back). Sure?', 'تحديث الصفحة': 'Refresh', 'الكل': 'All', 'بطولات Platour': 'Platour tournaments', 'بطولات المستخدمين': 'Community tournaments', 'غير محدود': 'Unlimited', 'قيد المراجعة': 'Under review', 'مرفوضة': 'Rejected', 'مقبولة': 'Approved', 'قبول': 'Approve', 'رفض': 'Reject', 'سبب الرفض (يظهر لصاحب البطولة)': 'Reason for rejection (the owner sees it)', 'تأكيد الرفض': 'Confirm rejection', 'طلبات بطولات المستخدمين بانتظار مراجعتك': 'Community tournaments waiting for your review', 'فتح القرعة': 'Open bracket', 'اكتب سبب الرفض': 'Write the reason', 'تمت المراجعة': 'Review saved', 'المسجّلين حالياً (يزيد تلقائياً مع كل تسجيل)': 'Registered now (auto-increments on each sign-up)',
   'رابط تسجيل خارجي (اختياري، يلغي نموذج الموقع)': 'External registration link (optional, replaces the site form)',
   'الفائز (بعد الانتهاء)': 'Winner (after it ends)', 'صورة الفائز (طولية 9:16، اختياري)': 'Winner portrait (tall 9:16, optional)', 'أو الصق رابط': 'or paste a link', 'اختر صورة من جهازك': 'Choose from your device', 'جارٍ الرفع…': 'Uploading…', 'فشل رفع الصورة': 'Image upload failed', 'التخزين غير مفعّل بعد (R2)': 'Storage is not enabled yet (R2)', 'إزالة': 'Remove', 'منشورة (تظهر في الموقع)': 'Published (visible on the site)',
   'لا توجد بطولات بعد.': 'No tournaments yet.', 'مباشرة': 'Live', 'قادمة': 'Upcoming', 'منتهية': 'Completed',
@@ -1189,7 +1189,7 @@ function BracketAdmin({ t0, k, onClose, onAuthFail, onSaved, scope }: { t0: Adm<
             {sec === 'tree' && canTree && (
               <>
                 <div className="hc-grid">
-                  <BracketHeadCard bracket={{ ...br, info: { ...(tf.gameId ? { gameId: tf.gameId } : {}), ...(tf.startsAt ? { startsAt: tf.startsAt } : {}) } }} title={tf.name[lang] || tf.name.ar || tf.name.en} ownerName="Plato AR" formatLabel={({ single: x('خروج المغلوب (فردي)'), double: x('خروج مزدوج'), rr: x('دوري (كل لاعب ضد الكل)'), swiss: x('سويسري'), groups: x('مجموعات ثم إقصائيات'), ffa: x('لوحة صدارة (الكل ضد الكل)') } as Record<BFormat, string>)[br.format]} lang={lang === 'en' ? 'en' : 'ar'} foot={!wide && !scope ? <PublishToggle on={tf.published !== false} busy={infoBusy} onChange={(v) => { const n = { ...tf, published: v }; setTf(n); void saveInfo(n); }} /> : undefined} />
+                  <BracketHeadCard bracket={{ ...br, info: { ...(tf.gameId ? { gameId: tf.gameId } : {}), ...(tf.startsAt ? { startsAt: tf.startsAt } : {}) } }} title={tf.name[lang] || tf.name.ar || tf.name.en} ownerName="Platour" formatLabel={({ single: x('خروج المغلوب (فردي)'), double: x('خروج مزدوج'), rr: x('دوري (كل لاعب ضد الكل)'), swiss: x('سويسري'), groups: x('مجموعات ثم إقصائيات'), ffa: x('لوحة صدارة (الكل ضد الكل)') } as Record<BFormat, string>)[br.format]} lang={lang === 'en' ? 'en' : 'ar'} foot={!wide && !scope ? <PublishToggle on={tf.published !== false} busy={infoBusy} onChange={(v) => { const n = { ...tf, published: v }; setTf(n); void saveInfo(n); }} /> : undefined} />
                   <FlatFold.Provider value={wide}>{/* wide screens: the card is always open and as tall as the tournament card, like the tool */}
                   <Fold title={x('إضافة لاعبين')} style={{ background: 'var(--glass)', borderColor: 'var(--glass-b)' }} defaultOpen>
                     <AddPlayerBar lang={lang === 'en' ? 'en' : 'ar'} onAdd={addToBracket} existing={br?.players ?? []} />
@@ -1292,7 +1292,7 @@ function TournamentsTab({ k, onAuthFail }: { k: string; onAuthFail: () => void }
       <PageHead refresh={load} title={`${x('البطولات')} (${rows.length})`} sub={x('أضف وعدّل البطولات وعدد المقاعد')} action={can('tournaments', 'add') ? <button className={btnP} style={gradBtn} onClick={() => setCreating(true)}>{x('+ بطولة جديدة')}</button> : undefined} />
       <div className="mb-3 flex flex-wrap gap-2">
         {(['all', 'site', 'users'] as const).map((k) => (
-          <button key={k} type="button" aria-pressed={src === k} onClick={() => setSrc(k)} className="rounded-full border px-4 py-1.5 text-[.85rem] font-semibold transition" style={src === k ? { ...gradBtn, color: '#fff', borderColor: 'transparent' } : { borderColor: 'var(--glass-b)', color: 'var(--muted)' }}>{k === 'all' ? x('الكل') : k === 'site' ? x('بطولات Plato AR') : x('بطولات المستخدمين')} ({srcN(k)})</button>
+          <button key={k} type="button" aria-pressed={src === k} onClick={() => setSrc(k)} className="rounded-full border px-4 py-1.5 text-[.85rem] font-semibold transition" style={src === k ? { ...gradBtn, color: '#fff', borderColor: 'transparent' } : { borderColor: 'var(--glass-b)', color: 'var(--muted)' }}>{k === 'all' ? x('الكل') : k === 'site' ? x('بطولات Platour') : x('بطولات المستخدمين')} ({srcN(k)})</button>
         ))}
       </div>
       <div className="flex flex-col gap-2.5">
@@ -1705,7 +1705,7 @@ function RegsTab({ k, onAuthFail }: { k: string; onAuthFail: () => void }) {
     const lines = [head, ...shown.map((r) => [r.tournament_name, r.mode === 'team' ? 'فريق' : 'فردي', r.plato_id, r.team_name, r.members, r.lang, r.created_at, (r.qa ?? []).map((p) => `${p.q}: ${p.a}`).join(' | ')])];
     const blob = new Blob(['﻿' + lines.map((l) => l.map(csvCell).join(',')).join('\n')], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'elite-registrations.csv'; a.click();
+    a.href = URL.createObjectURL(blob); a.download = 'platour-registrations.csv'; a.click();
     URL.revokeObjectURL(a.href);
   }
   async function del(id: number) {
@@ -1830,7 +1830,7 @@ function Login({ onDone }: { onDone: (key: string, me: Me) => void }) {
   }
 
   return (
-    <AuthShell onSubmit={submit} title={x('مرحبًا بك')} sub={`Plato AR · ${x('لوحة التحكم')}`}>
+    <AuthShell onSubmit={submit} title={x('مرحبًا بك')} sub={`Platour · ${x('لوحة التحكم')}`}>
       <label className="mt-7 flex flex-col gap-2 text-[.85rem] font-semibold" style={{ color: 'var(--muted)' }}>{x('اسم المستخدم')}
         <input autoFocus autoComplete="username" autoCapitalize="none" spellCheck={false} dir="ltr" className={`${inp} !py-3`} style={{ ...bd, textAlign: 'start' }} value={user} onChange={(e) => setUser(e.target.value)} />
       </label>
@@ -2374,7 +2374,7 @@ function AdminInner() {
       <aside className="hidden flex-col self-start overflow-y-auto border-e p-5 lg:sticky lg:top-0 lg:flex lg:h-[100svh]" style={{ borderColor: 'var(--glass-b)', background: 'var(--glass)' }}>
         <div className="flex items-center gap-2.5 px-2 pb-6 pt-1">
           <span className="grid h-10 w-10 place-items-center rounded-xl text-white" style={gradBtn}><span aria-hidden="true" className="inline-block h-5 w-5 bg-current" style={ninja} /></span>
-          <div className="leading-tight"><div className="text-[1.05rem] font-extrabold">Plato AR</div><div className="text-[.78rem]" style={{ color: 'var(--muted)' }}>{x('لوحة التحكم')}</div></div>
+          <div className="leading-tight"><div className="text-[1.05rem] font-extrabold">Platour</div><div className="text-[.78rem]" style={{ color: 'var(--muted)' }}>{x('لوحة التحكم')}</div></div>
         </div>
         {sn.tabs.length > 0 ? (
           <nav className="flex flex-col gap-1">

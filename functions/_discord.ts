@@ -7,12 +7,12 @@ export async function discord(env: Env, request: Request, embed: { title: string
   const origin = new URL(request.url).origin;
   const abs = (u?: string) => (u ? (u.startsWith('/') ? origin + u : u) : undefined);
   const body = {
-    username: 'Plato Elite',
+    username: 'Platour',
     allowed_mentions: { parse: [] }, // text typed in the dashboard can never ping @everyone
     embeds: [{
       title: embed.title.slice(0, 250), description: embed.description?.slice(0, 600) || undefined, url: origin + embed.path,
       color: 0xd90f26, image: abs(embed.image) ? { url: abs(embed.image) } : undefined, fields: embed.fields?.slice(0, 5),
-      footer: { text: 'plato-ar.com' }, timestamp: new Date().toISOString(),
+      footer: { text: `Platour · ${new URL(origin).hostname}` }, timestamp: new Date().toISOString(),
     }],
   };
   const ctl = new AbortController();

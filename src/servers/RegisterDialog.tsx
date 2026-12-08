@@ -29,24 +29,23 @@ const T = {
  *  this standalone page, and registers a two-player team rather than a solo player. */
 export default function RegisterDialog({ lang, defaultServer, onClose }: { lang: 'ar' | 'en'; defaultServer?: string; onClose: () => void }) {
   const t = T[lang];
-  // The server is already decided by which coverflow card the person tapped to get here — this
-  // dialog only confirms it (locked, not a picker), it never lets them change it to a different
-  // server from inside the form.
-  const [serverId] = useState(defaultServer ?? SERVERS[0].id);
-  const server = SERVERS.find((s) => s.id === serverId) ?? SERVERS[0];
+  const [serverId, setServerId] = useState(defaultServer ?? '');
   const [team, setTeam] = useState<string[]>([]);
   const [state, setState] = useState<State>('idle');
   const [cf, setCf] = useState(''); const [cfNeed, setCfNeed] = useState(false); const [cfN, setCfN] = useState(0);
   const [hp, setHp] = useState('');
   const first = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    first.current?.focus();
+    const previousFocus = document.activeElement as HTMLElement | null;
+    // Focus the dialog, not a form control, so mobile pickers stay closed.
+    dialogRef.current?.focus({ preventScroll: true });
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
-    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
+    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); previousFocus?.focus({ preventScroll: true }); };
   }, [onClose]);
 
   async function submit(e: FormEvent) {
@@ -83,22 +82,22 @@ export default function RegisterDialog({ lang, defaultServer, onClose }: { lang:
 
   return createPortal(
     <div className="sv-dlg-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="sv-reg-title" className="sv-dlg">
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="sv-reg-title" className="sv-dlg">
         <button type="button" className="x" onClick={onClose} aria-label={t.close}>×</button>
         {state === 'done' ? (
           <div className="sv-done" role="status">
-            <b>{t.doneT}</b>
+            <b id="sv-reg-title">{t.doneT}</b>
             <p style={{ color: 'var(--mute)' }}>{t.doneP}</p>
           </div>
         ) : (
           <form onSubmit={submit}>
             <h3 id="sv-reg-title">{t.title}</h3>
             <div className="sv-f">
-              <span id="sv-server-label">{t.server}</span>
-              <div className="sv-serverlock" role="img" aria-labelledby="sv-server-label" aria-label={server.name[lang]}>
-                <span className="dot" style={{ background: server.color }} aria-hidden="true" />
-                {server.name[lang]}
-              </div>
+              <label htmlFor="sv-server-select">{t.server}</label>
+              <select id="sv-server-select" required value={serverId} disabled={state === 'sending'} onChange={e => { setServerId(e.target.value); setState('idle'); }}>
+                <option value="" disabled>{lang === 'ar' ? 'اختر السيرفر' : 'Choose your server'}</option>
+                {SERVERS.map(s => <option key={s.id} value={s.id}>{lang === 'en' ? `${s.name.en} Server` : s.name.ar}</option>)}
+              </select>
             </div>
             <div className="sv-f">
               <label htmlFor="sv-team">{t.team}</label>

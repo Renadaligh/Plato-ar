@@ -677,7 +677,7 @@ html, body { max-width: 100%; overflow-x: clip; }
   .hero-cta .hero-sec { height: 2.65rem; font-size: .85rem; }
 }
 
-/* Plato AR wordmark image (white) replaces the text name */
+/* Platour wordmark image (white) replaces the text name */
 .hero-name img { display: block; height: 1.42em; width: auto; max-width: 100%; filter: drop-shadow(0 .03em .05em rgba(10,20,90,.45)); user-select: none; }
 @media (max-width: 767px) { .hero-name { display: flex; justify-content: center; } }
 .pv-logo img { display: block; height: 1.9rem; width: auto; }
@@ -805,7 +805,7 @@ html:root[data-ad='light'] .admin-page .bg-black\/55 { background: rgba(43,33,96
 /* light mode: the hero melts into the page through soft blue instead of a milky white haze */
 :root[data-hero='day'] .hero-bottomfade { height: 26%; background-image: linear-gradient(180deg, rgba(110,128,225,0) 0%, rgba(120,140,235,.22) 40%, rgba(170,188,240,.6) 78%, var(--bg) 100%) !important; }
 @media (max-width: 767px) { :root[data-hero='day'] .hero-bottomfade { height: 12%; } }
-/* phones: slightly smaller Plato AR wordmark */
+/* phones: slightly smaller Platour wordmark */
 @media (max-width: 767px) { .hero-name img { height: 1.14em; } }
 
 /* public bracket link: side margins so the page is not glued to the screen edges */

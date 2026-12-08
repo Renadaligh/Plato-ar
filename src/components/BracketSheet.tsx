@@ -40,7 +40,7 @@ export default function BracketSheet({ bracket, title, lang }: { bracket: Bracke
 
   return (
     <div ref={wrap} className="bs-sheet" dir={ar ? 'rtl' : 'ltr'}>
-      <div className="bs-top"><b dir="auto">{title}</b><span>plato-ar.com</span></div>
+      <div className="bs-top"><b dir="auto">{title}</b><span>{window.location.hostname}</span></div>
       {bracket.org && <div className="bs-org" dir="auto">{lang === 'ar' ? 'تنظيم' : 'By'}: {bracket.org}</div>}
       <div ref={scr} className="bs-scroll">
         <BracketTreeSvg bracket={bracket} title={title} lang={lang} uid={uid} geometry={g} scale={scale} />

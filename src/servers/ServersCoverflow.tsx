@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Header from '../components/Header';
 import { SERVERS } from './config';
 import ServerBadge from './ServerBadge';
 
@@ -26,16 +25,11 @@ function prefersReducedMotion() {
   return matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/**
- * The "choose a server" overlay (opens on location.hash === '#servers'): a full-screen coverflow that takes on
- * the active server's colour. Tap the middle card to register for that server, tap a side card to bring it to
- * the middle. Swipe, drag or arrow keys move between cards. Keeps the `.sv-` prefix (never `.st-`, which the
- * bracket studio already owns).
- */
-export default function ServersCoverflow({ lang, initial, onRegister, onClose }: { lang: 'ar' | 'en'; initial?: string; onRegister: (serverId: string) => void; onClose: () => void }) {
+/** Inline coverflow: preserve the existing card art, geometry, order, and badges. */
+export default function ServersCoverflow({ lang, onPlayers, onRegister, paused }: { lang: 'ar' | 'en'; onPlayers: (serverId: string) => void; onRegister: () => void; paused: boolean }) {
   const ar = lang === 'ar';
   const n = SERVERS.length;
-  const [active, setActive] = useState(() => Math.max(0, SERVERS.findIndex((s) => s.id === initial)));
+  const [active, setActive] = useState(0);
   const page = useRef<HTMLDivElement | null>(null);
   const motesRef = useRef<HTMLCanvasElement | null>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
@@ -45,20 +39,16 @@ export default function ServersCoverflow({ lang, initial, onRegister, onClose }:
   const select = useCallback((i: number) => setActive(((i % n) + n) % n), [n]);
 
   useEffect(() => {
+    const el = page.current;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { onClose(); return; }
-      if (e.key === 'ArrowRight') select(active + (ar ? -1 : 1));
-      if (e.key === 'ArrowLeft') select(active + (ar ? 1 : -1));
+      if (paused || !el?.contains(document.activeElement)) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault(); select(active + (e.key === 'ArrowRight' ? (ar ? -1 : 1) : (ar ? 1 : -1)));
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [active, select, onClose, ar]);
-
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
-  }, []);
+  }, [active, select, paused, ar]);
 
   // floating motes in the server's light colour — unchanged mechanism from the previous picker
   useEffect(() => {
@@ -66,27 +56,31 @@ export default function ServersCoverflow({ lang, initial, onRegister, onClose }:
     const ctx = c.getContext('2d'); if (!ctx) return;
     let dpr = Math.min(2, window.devicePixelRatio || 1);
     let motes: { x: number; y: number; r: number; v: number; o: number }[] = [];
+    let w = 0, h = 0;
     function size() {
       dpr = Math.min(2, window.devicePixelRatio || 1);
-      c!.width = window.innerWidth * dpr; c!.height = window.innerHeight * dpr;
-      motes = Array.from({ length: prefersReducedMotion() ? 0 : 40 }, () => ({ x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight, r: 0.6 + Math.random() * 2, v: 0.15 + Math.random() * 0.5, o: Math.random() * 6 }));
+      w = page.current?.clientWidth ?? 0; h = page.current?.clientHeight ?? 0;
+      c!.width = w * dpr; c!.height = h * dpr;
+      motes = Array.from({ length: prefersReducedMotion() ? 0 : 40 }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 0.6 + Math.random() * 2, v: 0.15 + Math.random() * 0.5, o: Math.random() * 6 }));
     }
     size();
-    window.addEventListener('resize', size);
+    const observer = new ResizeObserver(size); if (page.current) observer.observe(page.current);
     let raf = 0;
     const draw = (t: number) => {
+      const rect = page.current?.getBoundingClientRect();
+      if (!rect || rect.bottom < 0 || rect.top > window.innerHeight) { raf = requestAnimationFrame(draw); return; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = page.current ? getComputedStyle(page.current).getPropertyValue('--c2') || '#f2b56b' : '#f2b56b';
       for (const m of motes) {
         m.y -= m.v; m.x += Math.sin((t || 0) / 1500 + m.o) * 0.25;
-        if (m.y < -5) { m.y = window.innerHeight + 5; m.x = Math.random() * window.innerWidth; }
+        if (m.y < -5) { m.y = h + 5; m.x = Math.random() * w; }
         ctx.globalAlpha = 0.25 + m.r * 0.15; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 6.283); ctx.fill();
       }
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', size); };
+    return () => { cancelAnimationFrame(raf); observer.disconnect(); };
   }, []);
 
   function cardStyle(i: number): { d: number; style: React.CSSProperties } {
@@ -99,26 +93,12 @@ export default function ServersCoverflow({ lang, initial, onRegister, onClose }:
   }
 
   return (
-    <div ref={page} className="sv-page" style={{ '--c': s.color, '--c2': s.light } as React.CSSProperties} dir={ar ? 'rtl' : 'ltr'}>
-      {/* Always solid + full wordmark here (forceSolid) — this screen has its own gradient
-         background, not a hero photo, so there's no "transparent over the hero, darken once
-         scrolled" moment to fade through the way the main scroll page has; it's independent of that
-         page's own opacity-fade logic entirely.
-         Wrapped in .sv-hdr-boost (same class the outer page header uses) so the page-wide
-         min-width:0 reset skips it too — otherwise its Discord/menu pill buttons collapse into
-         tall ovals, the same bug fixed earlier for the outer header. */}
-      <div className="sv-hdr-boost">
-        <Header page="tournament" forceLang="en" hideControls forceSolid />
-      </div>
+    <div ref={page} className="sv-page sv-inline-picker" style={{ '--c': s.color, '--c2': s.light, '--badge-glow': s.badge.bg, '--badge-edge': s.badge.border } as React.CSSProperties} dir={ar ? 'rtl' : 'ltr'}>
       <div className="sv-page-bg" />
       <canvas ref={motesRef} className="sv-motes" />
       <div className="sv-sel">
-        <div className="sv-cf-head">
-          <button type="button" className="sv-back" onClick={onClose}>{ar ? '→ الساحة' : '← Arena'}</button>
-        </div>
-
         <div className="sv-stagep">
-          <h1 className="sv-cf-title">{ar ? 'اختر سيرفرك' : 'Choose your server'}</h1>
+          <h2 className="sv-cf-title">{ar ? 'السيرفرات المشاركة' : 'Participating Servers'}</h2>
           <div
             className="sv-cf"
             role="listbox"
@@ -133,7 +113,7 @@ export default function ServersCoverflow({ lang, initial, onRegister, onClose }:
                 setTimeout(() => { swiped.current = false; }, 50);
               }
             }}
-            onPointerCancel={() => { drag.current = null; }}
+            onPointerCancel={() => { drag.current = null; swiped.current = true; }}
           >
             {SERVERS.map((srv, i) => {
               const { d, style } = cardStyle(i);
@@ -145,16 +125,16 @@ export default function ServersCoverflow({ lang, initial, onRegister, onClose }:
                   aria-selected={d === 0}
                   tabIndex={d === 0 ? 0 : -1}
                   className={`sv-cfc${d === 0 ? ' on' : ''}`}
-                  style={{ '--sc': srv.color, ...style } as React.CSSProperties}
-                  aria-label={`${srv.name[lang]} server`}
-                  onClick={() => { if (swiped.current) return; if (d === 0) onRegister(srv.id); else select(i); }}
+                  style={{ '--sc': srv.color, '--badge-glow': srv.badge.bg, '--badge-edge': srv.badge.border, ...style } as React.CSSProperties}
+                  aria-label={ar ? srv.name.ar : `${srv.name.en} Server`}
+                  onClick={() => { if (swiped.current) return; if (Math.abs(d) > 1) return; if (d !== 0) select(i); onPlayers(srv.id); }}
                 >
                   <div className="art" style={{ backgroundImage: `url(${CARD_ART[srv.cardArt]})` }} />
                   <div className="tint" /><div className="hframe" />
                   {/* Name + description now live ON the card itself (reference: the "Colosseum" title
                      + blurb baked into the card face), not as separate text below the carousel. */}
                   <div className="nm">
-                    <span className="t">{srv.name[lang]}</span>
+                    <span className="t">{ar ? srv.name.ar : `${srv.name.en} Server`}</span>
                     <span className="d">{srv.desc[lang]}</span>
                   </div>
                 </button>
@@ -178,8 +158,9 @@ export default function ServersCoverflow({ lang, initial, onRegister, onClose }:
               <button key={srv.id} type="button" className="sv-cf-dot" role="tab" aria-selected={i === active} aria-label={srv.name[lang]} style={{ '--pc': srv.color } as React.CSSProperties} onClick={() => select(i)} />
             ))}
           </div>
-          <div className="sv-swipe-hint">{ar ? 'اسحب البطاقات أو استخدم مفاتيح الأسهم، واضغط للتسجيل' : 'Swipe the cards or use the arrow keys, tap to register'}</div>
+          <div className="sv-swipe-hint">{ar ? 'اسحب البطاقات أو استخدم مفاتيح الأسهم، واضغط البطاقة لعرض اللاعبين' : 'Swipe the cards or use the arrow keys, tap a card to view players'}</div>
         </div>
+        <div className="sv-cta sv-inline-register"><button type="button" className="sv-b p" onClick={onRegister}>{ar ? 'سجّل الآن' : 'Register now'}</button></div>
       </div>
     </div>
   );

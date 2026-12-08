@@ -4,7 +4,7 @@ import { standExtras, champion, ffaChampion, ffaRows, groupLabel, groupSub, hasB
 /** Draws a bracket straight onto a canvas (no libraries), so "save as image" works the same everywhere. */
 const PAD = 36, HEAD = 96, FOOT = 72;
 
-/** Header-style brand mark (cube · plato) + site address, drawn at the bottom corner of every image. */
+/** Header-style brand mark (cube · Platour) + site address, drawn at the bottom corner of every image. */
 
 /** Colours of the picture. Dark by default; light when the page being viewed is in light mode. */
 const DARK = { bg: '#0f1423', fg: '#e8edf8', mut: '#8a95b2', dim: '#6b7690', soft: '#c9d3ea', lose: '#8a95b2', panel: '#1a2236', card: '#1a2236', head: '#26314a', line: 'rgba(138,149,178,.18)', line2: 'rgba(138,149,178,.22)', border: 'rgba(138,149,178,.28)', border2: 'rgba(138,149,178,.4)', ln: '#55627f', acc: '#6f9bff', glow: .05, win: '#ffffff', winBg: '#2f5fd0', chA: '#1a1f6a', chB: '#0b0f3a', chRing: '#3d7bff', chGlow: 'rgba(61,123,255,.5)' };
@@ -16,19 +16,19 @@ function pageIsLight() {
   return st ? st === 'light' : document.documentElement.dataset.hero === 'day';
 }
 
-const IMG: { cube?: HTMLImageElement } = {};
+const IMG: { cube?: HTMLImageElement; wordmark?: HTMLImageElement } = {};
 const loadImg = (src: string) => new Promise<HTMLImageElement | undefined>((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(undefined); i.src = src; });
 async function preloadBrand() {
-  if (IMG.cube) return;
+  if (IMG.cube && IMG.wordmark) return;
   const b = import.meta.env.BASE_URL;
   try { await document.fonts?.load('500 24px Ubuntu'); } catch { /* optional */ }
-  IMG.cube = await loadImg(`${b}brand/cube-v2.png`);
+  [IMG.cube, IMG.wordmark] = await Promise.all([loadImg(`${b}brand/cube-v2.png`), loadImg(`${b}brand/platour-white.png`)]);
 }
 function brandMark(c: CanvasRenderingContext2D, W: number, cy: number, rtl: boolean, family: string) {
   const ch = 26, gap = 8;
   const cw = IMG.cube ? (ch * IMG.cube.width) / IMG.cube.height : 0;
   c.save(); c.textBaseline = 'middle'; c.textAlign = 'left';
-  c.font = '500 24px Ubuntu, sans-serif'; const pw = c.measureText('plato').width;
+  c.font = '500 24px Ubuntu, sans-serif'; const ph = 24; const pw = IMG.wordmark ? ph * IMG.wordmark.width / IMG.wordmark.height : c.measureText('Platour').width;
   const total = cw + (cw ? gap : 0) + pw;
   let x = (W - total) / 2; // centred under the bracket
   const mid = W / 2;
@@ -38,8 +38,12 @@ function brandMark(c: CanvasRenderingContext2D, W: number, cy: number, rtl: bool
     const tc = t.getContext('2d')!; tc.drawImage(IMG.cube, 0, 0, t.width, t.height); tc.globalCompositeOperation = 'source-in'; tc.fillStyle = P.fg; tc.fillRect(0, 0, t.width, t.height);
     c.drawImage(t, x, cy - ch / 2, cw, ch); x += cw + gap;
   }
-  c.font = '500 24px Ubuntu, sans-serif'; c.fillText('plato', x, cy + 1);
-  c.fillStyle = P.mut; c.font = `600 12px ${family}`; c.textAlign = 'center'; c.fillText('plato-ar.com', mid, cy + 28);
+  if (IMG.wordmark) {
+    const t = document.createElement('canvas'); t.width = Math.ceil(pw * 2); t.height = ph * 2;
+    const tc = t.getContext('2d')!; tc.drawImage(IMG.wordmark, 0, 0, t.width, t.height); tc.globalCompositeOperation = 'source-in'; tc.fillStyle = P.fg; tc.fillRect(0, 0, t.width, t.height);
+    c.drawImage(t, x, cy - ph / 2, pw, ph);
+  } else { c.font = '500 24px Ubuntu, sans-serif'; c.fillText('Platour', x, cy + 1); }
+  c.fillStyle = P.mut; c.font = `600 12px ${family}`; c.textAlign = 'center'; c.fillText(window.location.hostname, mid, cy + 28);
   c.restore();
 }
 
@@ -289,7 +293,7 @@ async function treeCanvas(br: Bracket, { title, lang, scale = 2 }: Opts): Promis
   c.fillStyle = P.bg; c.fillRect(0, 0, W, H);
   c.textBaseline = 'alphabetic';
   c.fillStyle = P.fg; c.font = `800 26px ${family}`; txt(title, ar ? W - IP : IP, 46, ar ? 'right' : 'left', W - IP * 2 - 130);
-  c.fillStyle = P.mut; c.font = `600 13px ${family}`; txt('plato-ar.com', ar ? IP : W - IP, 44, ar ? 'left' : 'right', 130);
+  c.fillStyle = P.mut; c.font = `600 13px ${family}`; txt(window.location.hostname, ar ? IP : W - IP, 44, ar ? 'left' : 'right', 130);
   if (br.org) { c.font = `600 14px ${family}`; txt(`${lang === 'ar' ? 'تنظيم' : 'By'}: ${br.org}`, ar ? W - IP : IP, 66, ar ? 'right' : 'left', W - IP * 2); }
 
   // round names

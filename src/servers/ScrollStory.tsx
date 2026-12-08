@@ -29,16 +29,18 @@ type Door = { x: number; y: number; h: number };
 type Scene = {
   IW: number; IH: number; TOP: number; PAD: number; DOOR: Door;
   near: string | null; NEAR_Y: number; bgF: number; fgF: number; panEnd: number; zoomStart: number;
-  bg: string; mid: string; fg: string;
+  bg: string; mid: string;
+  /** The separate "character standing on a ledge" painting, drawn on top of `mid` offset upward by
+   *  `PAD·k`. `null` when the character is already baked into `mid` itself (the current mobile art:
+   *  one unified corridor+character image, see the `bgH` note below) — `fgTopRef` is then hidden
+   *  entirely, the same way `near: null` already hides the near-arch layer. */
+  fg: string | null;
   /** `bg`'s own native pixel height — almost always equal to IH (one unified painting sliced into
-   *  layers, the original assumption `k`'s coverage math was built on). The new mobile scene breaks
-   *  that: `bg` is only the 1672px-tall hero shot, while `mid`/`fg` now share a much taller 3574px
-   *  canvas (hero+gap+corridor stacked). Sizing `bg` with the SAME k chosen for that taller canvas
-   *  under-scales it — 1672×k comes out shorter than the viewport, so `bg` can never fully cover it,
-   *  showing the stage's own dark background through the gap at some point in every scroll position.
-   *  `bgH` lets `bg` get its own independent "cover" scale (`kBg`, computed the same way `k` is, but
-   *  against `bgH` instead of `IH`) and its own small pan range, instead of inheriting one sized for
-   *  a canvas several times taller than it. */
+   *  layers, the original assumption `k`'s coverage math was built on), which is exactly the mobile
+   *  scene's case again now: `bg` and `mid` are both a single 941×1672 canvas, so bgH===IH and
+   *  `kBg`/`bgFy` below come out identical to `k`/`fy` — this field and the whole kBg mechanism are a
+   *  harmless no-op here, kept only because an earlier round of this same art (a much taller,
+   *  separately-scaled `mid`) genuinely needed it; it's cheap insurance if that ever recurs. */
   bgH: number;
   AW: number; AH: number; FLY: number; sky: string; arMid: string | null; floor: string;
 };
@@ -47,44 +49,15 @@ type Scene = {
 // pixels of the images themselves — ported 1:1 from the ground-truth assets.js.
 const SCENES: Record<'m' | 'd', Scene> = {
   m: {
-    // New hero/corridor art (2026-12-08 replacement). The 6 generated images came back as flat,
-    // fully opaque scenes rather than layered transparent exports — mid.webp (the corridor) being
-    // fully opaque meant it sat on top of bg (the hero/colosseum) from the very first frame, hiding
-    // the hero entirely and showing the corridor first (the "wrong order" bug). First fix stacked
-    // hero-then-corridor with a flat solid-dark gap band between them, which fixed the ordering but
-    // reads as an abrupt hard-edged cut (sharp line in, sharp line out) — not what the reference image
-    // actually does: measuring its brightness per row shows a gradual dip to dark and a gradual rise
-    // back out, not a flat block with hard edges. Rebuilt mid.webp accordingly as a 941×3574 canvas:
-    // transparent hero rows, then a ~230px gradient fading that transparency UP to solid dark
-    // (#0e1430) right where the hero rows end, then the corridor art whose own first ~230 rows are
-    // alpha-blended FROM that same dark color back to the real corridor colors — a proper cross-fade
-    // through black with no hard seam either direction (widened from an initial ~170px per request,
-    // for a visibly bigger dark gap between the two scenes). out-fg.webp (the character) is unchanged:
-    // opaque for its own first 1672 rows, transparent for the rest. DOOR is the brightness-threshold
-    // measurement from before (source rows 694–1365, columns 300–597 → x-center 450, y-center 1030,
-    // height 671 — shifted down by the 1672px hero height the corridor sits after: center y 1030→2702):
-    // rendering this exact (x, y, h) through the same rAF transform math at several scroll positions
-    // (0.65 through 0.82) keeps the colosseum silhouette and the two walking figures consistently
-    // centered through the whole zoom in that render, so this geometry itself checks out. If the live
-    // zoom still lands off-center after this round, it's worth a hard refresh before re-testing — mid.webp
-    // and out-fg.webp keep the same filenames release to release, so a browser can easily be holding an
-    // older cached copy of one of them while running the newest JS built against the newer file's
-    // coordinates, which would desync exactly like this.
-    // NEAR_Y is unchanged (192→1864), but `near` itself (a separate nearest-arch asset, layered in
-    // front of the corridor for extra depth) is dropped for this art: the new corridor art already
-    // paints its own complete, detailed archway, so the extra layer was pure redundancy — worse, its
-    // own semi-transparent arch shape, revealed mid-pan, didn't line up with the corridor's real
-    // doorway and showed as a stray dark patch inside it. `near: null` turns it off completely (same
-    // as the desktop scene already does).
-    IW: 941, IH: 3574, TOP: 0, PAD: 374, DOOR: { x: 450, y: 2702, h: 671 },
-    near: null, NEAR_Y: 0, bgF: 0.7, fgF: 1, panEnd: 0.5, zoomStart: 0.5,
-    bg: '/images/servers/mobile/out-bg.webp', mid: '/images/servers/mobile/mid.webp', fg: '/images/servers/mobile/out-fg.webp', bgH: 1672,
-    // New arena-reveal art: ar-floor.webp is now a FULL 941×1672 canvas (the stands/crowd/tunnel and
-    // the floor combined into one image, with a transparent wedge at its own top for the sky layer
-    // to show through — the converging dark side-walls framing that gap are part of this image, not
-    // a separate arMid layer), so it's placed at FLY (AR_FLOOR_Y) 0 instead of the old 1305, and
-    // arMid is dropped entirely (null), the same way the desktop scene already has no arMid.
-    AW: 941, AH: 1672, FLY: 0, sky: '/images/servers/mobile/ar-sky.webp', arMid: null, floor: '/images/servers/mobile/ar-floor.webp',
+    // Shared 941×3346 artwork space, based on the tall mobile reference.
+    // Exterior and ninja keep native aspect ratios; corridor begins at y=1674.
+    IW: 941, IH: 3346, TOP: 0, PAD: 0, DOOR: { x: 465, y: 2594, h: 450 },
+    near: null, NEAR_Y: 0,
+    bgF: 0.22, fgF: 1, panEnd: 0.50, zoomStart: 0.56,
+    bg: '/images/servers/mobile/story-exterior.webp', mid: '/images/servers/mobile/story-transition-v2.webp',
+    fg: '/images/servers/mobile/story-ninja-v2.webp', bgH: 1672,
+    AW: 941, AH: 1672, FLY: 0, sky: '/images/servers/mobile/story-sky.webp',
+    arMid: null, floor: '/images/servers/mobile/story-arena.webp',
   },
   d: {
     IW: 1182, IH: 1330, TOP: 0, PAD: 150, DOOR: { x: 582, y: 1053, h: 284 },
@@ -104,22 +77,14 @@ export type ScrollStoryCopy = {
   done: boolean;
   days: number; hours: number; mins: number; secs: number;
   d: string; h: string; m: string; s: string; started: string;
-  register: string;
   arenaTitle: string;
-  /** Second beat, shown over the corridor (after the hero copy fades, before the door-zoom): its own
-   *  kicker/title/body, with the Register CTA — the hero beat never carries the CTA or this copy. */
-  roadKicker: string;
+  arenaLead: string;
   roadTitle: string;
-  roadBody: string;
-  /** Third beat, "welcome to the arena": fades in once the door-zoom settles and stays up — it only
-   *  leaves by lifting away as the real page content (participants, etc.) scrolls up over the still-
-   *  pinned arena, exactly like the ground-truth prototype's `#welcome` + `lift` mechanic. */
-  madeIt: string;
-  arenaBody: string;
+  roadHint: string;
 };
 
-export default function ScrollStory({ copy, onRegister, headerRef, suppressHeaderRef, onHeaderSolidChange }: {
-  copy: ScrollStoryCopy; onRegister: () => void;
+export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHeaderSolidChange }: {
+  copy: ScrollStoryCopy;
   /** The fixed site-header wrapper (ServersTournamentPage renders it): faded by this component's own
    *  rAF loop, using the exact same scroll-progress values (`p`, `into`) everything else here already
    *  reads — visible at the very top, faded out well before the corridor/door-zoom/"welcome to the
@@ -134,7 +99,7 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
    *  every rAF frame and must never retrigger this effect. */
   suppressHeaderRef?: RefObject<boolean>;
   /** Called (only on change, not every frame) with whether the header should show its solid
-   *  background + full "Plato AR" wordmark right now — true once scrolled well into the Participants
+   *  background + full "Platour" wordmark right now — true once scrolled well into the Participants
    *  zone, false everywhere else (Hero, corridor/arena), using the same zone-phase threshold the
    *  opacity fade already reaches full visibility at. Lets the header look collapsed/transparent over
    *  the Hero and solid once real content is behind it, without re-introducing a scrollY-based toggle
@@ -167,6 +132,7 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
   const dimRef = useRef<HTMLDivElement | null>(null);
   const flashRef = useRef<HTMLDivElement | null>(null);
   const hintRef = useRef<HTMLDivElement | null>(null);
+  const arrowRef = useRef<HTMLButtonElement | null>(null);
   const heroCopyRef = useRef<HTMLDivElement | null>(null);
   const copyRef = useRef<HTMLDivElement | null>(null);
   const copyTextRef = useRef<HTMLDivElement | null>(null);
@@ -181,13 +147,14 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
     const clampTilt = (v: number) => Math.max(-1, Math.min(1, v));
     let gyroBase: number | null = null;
     const onOrient = (e: DeviceOrientationEvent) => {
-      if (e.gamma == null) return;
+      if (!isWide(window.innerWidth, stageRef.current?.clientHeight || window.innerHeight) || e.gamma == null) return;
       if (gyroBase == null) gyroBase = e.beta ?? 0;
       tiltState.x = clampTilt(e.gamma / 40) * 0.6;
       tiltState.y = clampTilt(((e.beta ?? 0) - gyroBase) / 40) * 0.6;
     };
     window.addEventListener('deviceorientation', onOrient);
     const askTiltPermission = () => {
+      if (!isWide(window.innerWidth, stageRef.current?.clientHeight || window.innerHeight)) return;
       try {
         const D = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
         if (D && typeof D.requestPermission === 'function') D.requestPermission().catch(() => undefined);
@@ -222,7 +189,13 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
         if (c.near && nearImgRef.current) nearImgRef.current.src = c.near;
         if (bgImgRef.current) bgImgRef.current.src = c.bg;
         if (midImgRef.current) midImgRef.current.src = c.mid;
-        if (fgTopRef.current) fgTopRef.current.src = c.fg;
+        // `fg: null` means the character is already baked into `mid` (current mobile scene) — hide
+        // the separate fgTop layer entirely instead of pointing it at a stale/missing src, the same
+        // way `near.style.display` already does for the no-longer-used nearest-arch layer.
+        if (fgTopRef.current) {
+          fgTopRef.current.style.display = c.fg ? '' : 'none';
+          if (c.fg) fgTopRef.current.src = c.fg;
+        }
         if (arSkyRef.current) arSkyRef.current.src = c.sky;
         if (arFloorRef.current) arFloorRef.current.src = c.floor;
         if (c.arMid && arMidRef.current) { arMidRef.current.src = c.arMid; arMidRef.current.style.display = ''; }
@@ -240,7 +213,7 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
       // scaled painting always covers the full screen both ways (like CSS `object-fit: cover`),
       // cropping a bit of width or height instead of ever gapping — and still matches the old art's
       // numbers exactly, since width-fit already covered height there.
-      k = Math.max(colw / IW, vh / IH) * 1.04;
+      k = mode === 'm' ? Math.max(colw / IW, vh / 1672) : Math.max(colw / IW, vh / IH) * 1.04;
       const w = `${IW * k}px`;
       fg.style.width = w; near.style.width = w;
       // `bg` gets its OWN cover-scale against its own native height (`BGH`), not the shared `k` above
@@ -250,13 +223,15 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
       // screen at any scroll position — the stage's own dark background showed through the gap. See
       // the `bgH` field comment on the Scene type for the full story. For the desktop scene, where
       // bg/mid/fg all share one canvas (bgH === IH), kBg === k and nothing changes.
-      kBg = Math.max(colw / IW, vh / BGH) * 1.04;
+      kBg = mode === 'm' ? k : Math.max(colw / IW, vh / BGH) * 1.04;
       bg.style.width = `${IW * kBg}px`;
       bgOffX = (colw - IW * kBg) / 2;
       bgMaxPan = BGH * kBg - vh;
       if (NEAR != null) {
         near.style.top = `${NEAR * k}px`;
-        near.style.transformOrigin = `${DOOR.x * k}px ${(DOOR.y - NEAR) * k}px`;
+        near.style.left = mode === 'm' ? `${IW * k * 0.06}px` : '0px';
+        near.style.width = mode === 'm' ? `${IW * k * 0.88}px` : w;
+        near.style.transformOrigin = `${(DOOR.x - (mode === 'm' ? IW * 0.06 : 0)) * k}px ${(DOOR.y - NEAR) * k}px`;
       }
       if (fgTopRef.current) fgTopRef.current.style.top = `${-FG_PAD * k}px`;
       maxPan = IH * k - vh;
@@ -282,7 +257,7 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
         const zr = zone?.getBoundingClientRect();
         const into = zr ? Math.max(0, vh - zr.top) : 0;
         const q = zr ? clamp(-zr.top / Math.max(1, zr.height - vh)) : 0;
-        const m = reduce ? 0 : 1;
+        const m = reduce || mode === 'm' ? 0 : 1;
         tx = lerp(tx, tiltState.x, 0.06) * m;
         ty = lerp(ty, tiltState.y, 0.06) * m;
 
@@ -299,7 +274,7 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
         // no-op change there, `fy` and the expression below produce the same number.
         const bgTop0 = TOP * kBg;
         const bgFy = -(bgTop0 + (bgMaxPan - bgTop0) * pan);
-        bgRef.current.style.transform = tf(bgOffX + tx * 3, bgFy * BGF + ty * 4);
+        bgRef.current.style.transform = tf(bgOffX + tx * 3, (mode === 'm' ? -Math.min(Math.max(0, bgMaxPan), -fy * BGF) : bgFy * BGF) + ty * 4);
         if (fgTopRef.current) fgTopRef.current.style.transform = `translate3d(0,${(FGF - 1) * fy}px,0)`;
 
         // B: zoom through the lit door.
@@ -314,7 +289,7 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
           // Hidden on first view (it's the nearest arch, meant to be glimpsed as the corridor
           // approaches) — without this it sits at a fixed offset and its top edge pokes into the
           // bottom of the screen even at p=0, reading as a stray cropped shape rather than a reveal.
-          nearRef.current.style.opacity = String(seg(p, 0.32, 0.46));
+          nearRef.current.style.opacity = String(mode === 'm' ? 1 : seg(p, 0.32, 0.46));
         }
 
         // C: the arena comes out of the light; sky, stands and floor arrive at different depths.
@@ -322,9 +297,18 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
         const ar = seg(p, 0.83, 0.9);
         if (arenaRef.current) {
           arenaRef.current.style.opacity = String(ar);
+          // Belt-and-suspenders alongside opacity: a 0-opacity layer is still composited (it's on its
+          // own GPU layer from `will-change:opacity`, sitting over a sibling — the corridor's `frame`
+          // — that's itself mid-way through a heavy translate3d+scale every frame), and WebKit has a
+          // known class of bug where such a layer's `overflow:hidden` clip or opacity briefly fails to
+          // composite correctly, letting a nominally-invisible child (the arena floor, in particular,
+          // since it's offset furthest via its own additional `top`) flash through. `visibility:hidden`
+          // drops it from compositing entirely below a tiny threshold instead of merely fading it to
+          // transparent, which is far cheaper for the browser to get right.
+          arenaRef.current.style.visibility = ar > 0.001 ? 'visible' : 'hidden';
           const arw = lerp(colw, vw, ease(seg(p, 0.9, 1)));
           arenaRef.current.style.setProperty('--arw', `${arw}px`);
-          const a = Math.max(arw / AW, vh / (AH * 0.82));
+          const a = mode === 'm' ? Math.max(arw / AW, vh / AH) : Math.max(arw / AW, vh / (AH * 0.82));
           const aw = AW * a, ah = AH * a;
           if (arInRef.current) {
             arInRef.current.style.width = `${aw}px`;
@@ -336,7 +320,7 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
           const origin = `50% ${ah * 0.55}px`;
           if (arSkyRef.current) {
             arSkyRef.current.style.transformOrigin = origin;
-            arSkyRef.current.style.transform = tf(tx * -6, ty * -4 + drift * -0.04, lerp(1.12, 1, ent));
+            arSkyRef.current.style.transform = mode === 'm' ? tf(0, 0, 1) : tf(tx * -6, ty * -4 + drift * -0.04, lerp(1.12, 1, ent));
           }
           if (arMidRef.current) {
             arMidRef.current.style.transformOrigin = origin;
@@ -345,7 +329,7 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
           if (arFloorRef.current) {
             arFloorRef.current.style.top = `${AR_FLOOR_Y * a}px`;
             arFloorRef.current.style.transformOrigin = '50% 0';
-            arFloorRef.current.style.transform = tf(tx * -24, ty * -14 + drift * -0.2, lerp(1.5, 1, ent));
+            arFloorRef.current.style.transform = mode === 'm' ? tf(0, 0, lerp(1.08, 1, ent)) : tf(tx * -24, ty * -14 + drift * -0.2, lerp(1.5, 1, ent));
           }
         }
         if (frameRef.current) frameRef.current.style.visibility = ar >= 1 ? 'hidden' : 'visible';
@@ -355,19 +339,25 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
         if (dimRef.current) dimRef.current.style.opacity = String(clamp(into / (vh * 0.7)));
         if (raysRef.current) raysRef.current.style.transform = tf(tx * -30, ty * -20);
         if (hintRef.current) hintRef.current.style.opacity = String(1 - seg(p, 0, 0.05));
+        if (arrowRef.current) {
+          const arrowO = 1 - seg(p, 0, 0.05);
+          arrowRef.current.style.opacity = String(arrowO);
+          arrowRef.current.disabled = mode !== 'm' || arrowO <= 0.05;
+        }
         if (shadeRef.current) shadeRef.current.style.opacity = String(1 - seg(p, 0.02, 0.16));
 
         // Hero copy (beat 1): kicker/title/lead/countdown only, top-left, through the walk-up — fades
         // out early so beat 2 can take over before the corridor is fully on screen.
         if (heroCopyRef.current) {
-          const o = 1 - seg(p, 0.16, 0.26);
+          const o = mode === 'm' ? 1 - seg(p, 0.12, 0.25) : 1 - seg(p, 0.16, 0.26);
           heroCopyRef.current.style.opacity = String(o);
+          heroCopyRef.current.style.setProperty('--sv-title-opacity', String(mode === 'm' ? 1 - seg(p, 0.045, 0.15) : 1));
           heroCopyRef.current.classList.toggle('on', o > 0.5);
           heroCopyRef.current.style.transform = `translate3d(${tx * -6}px,${(1 - o) * 18 + ty * -4}px,0)`;
         }
         // Road copy (beat 2): "fight for your server" + the Register CTA, left-aligned over the
         // corridor, crossfading in as beat 1 leaves and fading out right before the door-zoom takes over.
-        const roadO = seg(p, 0.18, 0.3) - seg(p, 0.52, 0.56);
+        const roadO = mode === 'm' ? seg(p, 0.30, 0.43) - seg(p, 0.56, 0.64) : seg(p, 0.18, 0.3) - seg(p, 0.52, 0.56);
         if (copyRef.current) {
           // Opacity and the pointer-events-enabling '.on' class live on the OUTER wrapper, which is
           // never transformed. The tilt/enter drift below moves only the inner text (copyTextRef) —
@@ -393,19 +383,19 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
           arenaCopyRef.current.classList.toggle('on', welcomeO > 0.5);
           arenaCopyRef.current.style.transform = `translate3d(${tx * -6}px,${(1 - welcomeO) * 24 + ty * -4 - into}px,0)`;
         }
-        if (scrimBRef.current) scrimBRef.current.style.opacity = String(Math.max(roadO, welcomeO));
+        if (scrimBRef.current) scrimBRef.current.style.opacity = String(Math.max(roadO * (mode === 'm' ? 0.38 : 1), welcomeO));
 
         // Site header: stays fully visible through the hero's own pan (p up to ~0.3, still "just
         // scenery" — was fading out far too early, at p=0.16, while still clearly in the hero) and
         // only fades out as the corridor/door-zoom actually takes over, well before the "welcome to
         // the arena" beat (p=0.18+ for road-copy, 0.88+ for welcome) — that corridor→arena hide is
         // unchanged (confirmed good). Then faded back in as the real page content (participants
-        // onward) scrolls up into view. `.sv-zone` has its own 40svh (0.4·vh) padding-top before the
+        // onward) scrolls up into view. `.sv-zone` has its own 18svh (0.18·vh) padding-top before the
         // Participants heading actually appears (so the pinned arena stays visible a bit longer
         // first) — subtracting that out and using a short 0.2·vh ramp means the header is already
         // fully back by the time that heading is on screen, instead of still ramping up when the
         // user first sees it. Math.max keeps it continuous and symmetric on scroll-up too.
-        const intoContent = Math.max(0, into - vh * 0.4);
+        const intoContent = Math.max(0, into - vh * 0.18);
         const zonePhase = zr ? clamp(intoContent / (vh * 0.2)) : 0;
         if (headerRef?.current) {
           let hdrO: number;
@@ -477,35 +467,48 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
         <div className="sv-story-hero" ref={heroCopyRef}>
           <span className="sv-kicker">{copy.kicker}</span>
           <h1>{copy.title}</h1>
-          <p>{copy.lead}</p>
+          <p className="sv-hero-lead">{copy.lead}</p>
           {!copy.done ? (
+            <div className="sv-hero-timer">
+            <span className="sv-timer-caption">The arena opens in</span>
             <div className="sv-count sm" role="timer" aria-live="off">
               <div><b>{copy.days}</b><span>{copy.d}</span></div>
               <div><b>{copy.hours}</b><span>{copy.h}</span></div>
               <div><b>{copy.mins}</b><span>{copy.m}</span></div>
               <div><b>{copy.secs}</b><span>{copy.s}</span></div>
             </div>
-          ) : <p style={{ color: '#f2b56b', fontWeight: 700 }}>{copy.started}</p>}
+            </div>
+          ) : <p className="sv-hero-started" style={{ color: '#f2b56b', fontWeight: 700 }}>{copy.started}</p>}
         </div>
 
-        <div className="sv-story-copy" ref={copyRef}>
+        <div className="sv-story-copy sv-road-hint" ref={copyRef}>
           <div ref={copyTextRef}>
-            <span className="sv-kicker">{copy.roadKicker}</span>
             <h1>{copy.roadTitle}</h1>
-            <p>{copy.roadBody}</p>
-          </div>
-          <div className="sv-cta">
-            <button type="button" className="sv-b p" onClick={onRegister}>{copy.register}</button>
+            <p>{copy.roadHint}</p>
+            <svg className="sv-road-arrow" viewBox="0 0 32 32" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M7 7L16 16L25 7" opacity=".5" /><path d="M7 15L16 24L25 15" />
+            </svg>
           </div>
         </div>
 
         <div className="sv-story-welcome" ref={arenaCopyRef}>
-          <span className="sv-kicker">{copy.madeIt}</span>
           <h2>{copy.arenaTitle}</h2>
-          <p>{copy.arenaBody}</p>
+          <p>{copy.arenaLead}</p>
         </div>
 
         <div className="sv-story-hint" ref={hintRef} aria-hidden="true" />
+        <button type="button" className="sv-story-arrow" ref={arrowRef}
+          aria-label="Scroll down" onClick={() => {
+            const stage = stageRef.current;
+            if (!stage || stage.classList.contains('wide')) return;
+            window.scrollBy({ top: stage.clientHeight * 0.85,
+              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+          }}>
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M7 7L16 16L25 7" opacity=".5" />
+            <path d="M7 15L16 24L25 15" />
+          </svg>
+        </button>
       </div>
       <div className="sv-story" ref={storyRef} />
     </>

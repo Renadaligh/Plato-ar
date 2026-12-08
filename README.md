@@ -1,8 +1,8 @@
-# Plato AR · بلاتو العربي
+# Platour
 
 **🌐 الموقع: [plato-ar.com](https://plato-ar.com)**
 
-مجتمع Plato العربي. يتابع فيه اللاعبون الأخبار، ويستعرضون الألعاب، ويسجّلون في البطولات، وينظّمون بطولاتهم بأداة القرعة المجانية.
+مجتمع Platour. يتابع فيه اللاعبون الأخبار، ويستعرضون الألعاب، ويسجّلون في البطولات، وينظّمون بطولاتهم بأداة القرعة المجانية.
 
 An Arabic community site for Plato players: news, games, tournament sign-ups, and a free tournament-bracket tool.
 Live at **[plato-ar.com](https://plato-ar.com)**.

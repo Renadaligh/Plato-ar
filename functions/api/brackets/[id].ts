@@ -30,7 +30,7 @@ export const onRequestGet = async ({ request, env, params }: Ctx) => {
     const t = sa ? await siteRow(env, params.id) : null;
     let tree: unknown = null; try { tree = t?.bracket ? JSON.parse(t.bracket) : null; } catch { /* corrupt row */ }
     if (!sa || !t || !tree) return json({ error: 'not_found' }, 404);
-    return json({ id: t.id, title: t.name_ar || t.name_en, bracket: tree, owner: 'Plato AR', ownerAvatar: '', mine: true, isOwner: false, perms: sa.perms, share: true, live: false, streamLive: false, streamUrl: '', updatedAt: t.starts_at, site: true });
+    return json({ id: t.id, title: t.name_ar || t.name_en, bracket: tree, owner: 'Platour', ownerAvatar: '', mine: true, isOwner: false, perms: sa.perms, share: true, live: false, streamLive: false, streamUrl: '', updatedAt: t.starts_at, site: true });
   }
   const acc = u ? await bracketAccess(env, r.id, u.id) : null;
   const mine = !!acc; // owner or co-editor (what a co-editor may change is in `perms`)

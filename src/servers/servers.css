@@ -137,11 +137,11 @@
 
 /* sv-pin: the shared ancestor ServersTournamentPage wraps ScrollStory + everything below it in, so
    ScrollStory's sticky stage (see the margin-bottom note above) keeps pinning through all of it.
-   sv-zone is the real content that scrolls up over that still-pinned arena — the 40svh top padding
-   (ported from the reference's `.zone{padding-top:40svh}`) is what gives the welcome copy room to
+   sv-zone is the real content that scrolls up over that still-pinned arena — the 18svh top padding
+   gives the welcome copy room to
    be read before the participants heading arrives underneath it. */
 .sv-pin{position:relative}
-.sv-zone{position:relative;z-index:1;padding-top:40svh}
+.sv-zone{position:relative;z-index:1;padding-top:18svh}
 
 /* Participants grid: one card per server, its own color accent, team-pair roster below. */
 .sv-pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:32px}
@@ -258,3 +258,93 @@
    reference, where the glyph sits almost edge-to-edge with only a hairline of padding. */
 .sv-sbadge .m{width:99%;height:99%;-webkit-mask-image:url(/images/servers/badge-people.png);mask-image:url(/images/servers/badge-people.png);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
 @media(min-width:900px){.sv-cf{--cw:min(300px,46svh)}}
+
+/* Portrait hero: restore the original grouped, left-aligned copy and countdown.
+   A soft, local scrim improves contrast without dimming the rest of the painting. */
+.sv-hero-timer{display:contents}
+.sv-timer-caption,.sv-story-welcome .sv-arena-mobile-lead{display:none}
+.sv-story-stage:not(.wide){--sv-mobile-hint-offset:max(24px,calc(env(safe-area-inset-bottom,0px) + 6px))}
+.sv-story-stage:not(.wide) .sv-story-hero{inset-inline-start:22px;inset-inline-end:22px;top:max(9svh,calc(var(--sv-hdr-h) + 14px));max-width:26rem;width:auto;text-align:start;padding-inline-start:max(18px,env(safe-area-inset-left,0px));pointer-events:none}
+.sv-story-stage:not(.wide) .sv-story-hero::before{content:"";position:absolute;inset:-40px -22px -46px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 23% 46%,rgba(8,13,30,.52) 0%,rgba(8,13,30,.40) 36%,rgba(8,13,30,.16) 68%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,transparent,#000 18%,#000 75%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 18%,#000 75%,transparent)}
+.sv-story-stage:not(.wide) .sv-story-hero h1{text-shadow:0 2px 8px rgba(8,13,30,.65),0 4px 24px rgba(8,13,30,.45)}
+.sv-story-stage:not(.wide) .sv-story-hero p{text-shadow:0 2px 7px rgba(8,13,30,.7)}
+.sv-story-stage:not(.wide) .sv-count.sm{flex-wrap:nowrap}
+.sv-story-stage:not(.wide) .sv-count.sm div{flex:0 1 48px;min-width:0;background:rgba(14,20,48,.48);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.sv-story-stage:not(.wide) .sv-story-hint{display:none}
+/* Keep the V6 mobile arrow and its existing tap behavior. */
+.sv-story-arrow{display:none}
+.sv-story-stage:not(.wide) .sv-story-arrow{display:grid;place-items:center;position:absolute;left:50%;top:calc(100svh - var(--sv-mobile-hint-offset) - 20px);transform:translateX(-50%);width:44px;height:44px;padding:0;border:0;border-radius:0;background:transparent;color:#d0ad7d;cursor:pointer;touch-action:manipulation;z-index:2}
+.sv-story-stage:not(.wide) .sv-story-arrow:disabled{pointer-events:none;visibility:hidden}
+.sv-story-arrow svg{display:block;width:22px;height:22px;animation:sv-arrow-bob 1.8s ease-in-out infinite;pointer-events:none}
+.sv-story-arrow:focus-visible{outline:2px solid #d0ad7d;outline-offset:-4px;border-radius:6px}
+@keyframes sv-arrow-bob{0%,100%{transform:translateY(3px);opacity:.8}50%{transform:translateY(7px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.sv-story-arrow svg{animation:none;transform:translateY(5px)}}
+
+
+/* V8: inline server carousel, preserving every card's existing geometry and art. */
+#sv-servers{scroll-margin-top:calc(var(--sv-hdr-h) + 16px)}
+.sv-inline-picker.sv-page{position:relative;inset:auto;z-index:auto;overflow:hidden;background:transparent;padding-block:clamp(24px,4vh,42px)}
+.sv-inline-picker .sv-page-bg{opacity:.76;mask-image:linear-gradient(transparent,#000 12%,#000 80%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 80%,transparent)}
+.sv-inline-picker .sv-sel{height:auto;display:grid;grid-template-rows:auto auto auto;gap:18px;padding:0 max(5vw,16px) 16px}
+.sv-inline-picker .sv-stagep{padding-top:0}
+#sv-servers .sv-cf-title{text-align:center;font-size:clamp(1.1rem,5.2vw,2rem)}
+.sv-inline-register{margin-top:10px;justify-content:center}
+.sv-road-hint.sv-story-copy,.sv-road-hint.sv-story-copy.on{pointer-events:none;text-align:center;inset-inline:16px;width:auto;max-width:none;padding-inline:0;bottom:max(10svh,76px)}
+.sv-road-hint.sv-story-copy h1{font-size:clamp(1.65rem,6vw,2.6rem);text-transform:uppercase}
+.sv-road-hint.sv-story-copy p{font-size:.84rem;margin:7px auto 0;letter-spacing:.08em;text-shadow:0 2px 8px #14101c}
+.sv-road-arrow{display:block;width:25px;height:25px;margin:8px auto 0;color:var(--gold);animation:sv-arrow-bob 1.8s ease-in-out infinite;filter:drop-shadow(0 1px 4px #18111a)}
+@media(prefers-reduced-motion:reduce){.sv-road-arrow{animation:none}}
+.sv-dlg-backdrop{z-index:1300}
+.sv-players-dialog{box-sizing:border-box;color:var(--ink);font:16px/1.6 Barlow,system-ui,sans-serif;margin:auto;max-width:min(26rem,calc(100vw - 32px));color-scheme:dark}
+.sv-players-dialog::backdrop{background:rgba(0,0,0,.7)}
+.sv-players-dialog h3{font-family:Anton,Impact,sans-serif;font-weight:400;margin:0 36px 18px 0;line-height:1.2}
+
+
+/* V9: cinematic welcome line, badge-coloured lighting and a persistent roster layout. */
+.sv-story-welcome p{color:#f4e5cc;line-height:1.45}
+.sv-inline-picker .sv-page-bg{background:radial-gradient(80% 60% at 50% 38%,color-mix(in srgb,var(--badge-glow) 44%,#0e1430) 0%,color-mix(in srgb,var(--badge-glow) 16%,#070a1a) 45%,#05070f 100%)}
+.sv-inline-picker .sv-cfc.on{box-shadow:0 30px 70px rgba(0,0,0,.6),0 0 0 2px var(--badge-edge),0 0 50px color-mix(in srgb,var(--badge-glow) 60%,transparent)}
+.sv-inline-picker .sv-cf-lead .sv-sbadge{box-shadow:0 0 22px 4px color-mix(in srgb,var(--badge-glow) 60%,transparent),0 0 46px 8px color-mix(in srgb,var(--badge-glow) 32%,transparent)}
+.sv-inline-picker .sv-cfc .nm .t{font-size:clamp(14px,calc(var(--cw) * .088),26px);letter-spacing:.015em;white-space:normal;overflow-wrap:normal;text-wrap:balance}
+.sv-players-dialog{position:fixed;inset:0;width:calc(100% - 32px);height:fit-content;max-height:88svh;margin:auto;padding:24px 20px}
+.sv-roster-heading{display:flex;align-items:center;gap:10px;margin:0 36px 20px 0}
+.sv-players-dialog .sv-roster-heading h3{margin:0;font-size:clamp(1.2rem,5.5vw,1.6rem);overflow-wrap:anywhere}
+.sv-roster-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 12px}
+.sv-roster-top strong{font-size:.95rem}
+.sv-roster-empty{min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:18px 6px 10px;color:var(--mute)}
+.sv-roster-empty strong{color:var(--ink);font-size:1.05rem}
+.sv-roster-empty p{margin:0;font-size:.85rem;line-height:1.45;max-width:24ch}
+
+/* V11: flat roster dialog and bold registration heading. */
+.sv-dlg #sv-reg-title{font-weight:700}
+.sv-dlg h3#sv-reg-title{padding-inline-end:24px}
+.sv-roster-body{margin:0;padding:0;border:0;background:none;box-shadow:none}
+.sv-roster-top .sub{color:var(--mute);font-size:.85rem}
+.sv-roster-body ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px}
+.sv-roster-body li{display:flex;gap:8px;align-items:baseline;font-size:.9rem;padding-top:9px;border-top:1px solid rgba(255,255,255,.08)}
+.sv-roster-body li b{flex:none;color:var(--gold);font-size:.75rem;font-variant-numeric:tabular-nums}
+.sv-roster-body li span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+
+
+/* V12 — a cinematic end card after the sponsors, only on the tournament page. */
+.sv-tournament-footer{position:relative;text-align:center;background:linear-gradient(180deg,transparent 0%,#0b0e20 24%,#0b0e20 100%);padding:clamp(30px,6vh,64px) max(22px,env(safe-area-inset-right,0px)) max(32px,calc(env(safe-area-inset-bottom,0px) + 22px)) max(22px,env(safe-area-inset-left,0px))}
+.sv-footer-inner{max-width:36rem;margin:0 auto}
+.sv-footer-ornament{display:flex;align-items:center;gap:14px;width:100%;margin:0 auto clamp(28px,5vh,48px);color:#c7a575}
+.sv-footer-ornament::before,.sv-footer-ornament::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#c7a57588)}
+.sv-footer-ornament::after{transform:rotate(180deg)}
+.sv-footer-ornament span{width:8px;height:8px;background:currentColor;transform:rotate(45deg);flex:none}
+.sv-footer-season{margin:0 0 12px;color:#c7a575;font-size:.72rem;letter-spacing:.27em;text-transform:uppercase}
+.sv-tournament-footer h2{font-size:clamp(2rem,7vw,3.1rem);text-transform:uppercase;color:#f3ebdf}
+.sv-footer-lead{margin:12px 0 0;color:#a3a8bd;font-size:.95rem}
+.sv-footer-actions{display:flex;justify-content:center;align-items:center;gap:14px;margin:28px 0 32px}
+.sv-footer-actions a,.sv-footer-actions button{display:grid;place-items:center;width:44px;height:44px;border:1px solid #ffffff25;border-radius:50%;background:#ffffff06;color:#d6d9e4;cursor:pointer;text-decoration:none;padding:0;transition:color .18s,border-color .18s,background .18s;touch-action:manipulation}
+.sv-footer-actions svg{width:19px;height:19px}
+.sv-footer-up{transform:rotate(-90deg)}
+.sv-footer-actions a:focus-visible,.sv-footer-actions button:focus-visible,.sv-footer-brand:focus-visible{outline:2px solid #c7a575;outline-offset:4px}
+@media(hover:hover){.sv-footer-actions a:hover,.sv-footer-actions button:hover{color:#e5c38d;border-color:#c7a575;background:#c7a57514}}
+.sv-footer-bottom{border-top:1px solid #ffffff13;padding-top:26px}
+.sv-footer-brand{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.sv-footer-brand img{display:block;width:auto;height:30px;object-fit:contain}
+.sv-footer-brand img+img{height:25px}
+.sv-footer-bottom p{margin:12px 0 0;color:#969caf;font-size:.78rem;line-height:1.5}
+@media(prefers-reduced-motion:reduce){.sv-footer-actions a,.sv-footer-actions button{transition:none}}

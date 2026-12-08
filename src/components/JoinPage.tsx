@@ -84,7 +84,7 @@ export default function JoinPage({ id }: { id: string }) {
   return (
     <div className="pv-root" data-st={theme} data-jn={hue === null ? undefined : ''} style={tint}>
       <div className="pv-top" style={hue === null ? undefined : { background: 'var(--bg)' }}>
-        <a href="/" className="pv-logo" aria-label="Plato AR"><img src={`${import.meta.env.BASE_URL}brand/plato-ar-white.png`} alt="" draggable={false} /></a>
+        <a href="/" className="pv-logo" aria-label="Platour"><img src={`${import.meta.env.BASE_URL}brand/platour-white.png`} alt="" draggable={false} /></a>
         <div className="pv-tools">{info && info !== 'gone' && info.canEdit && <a href={`/bracket/${encodeURIComponent(id)}?tab=join`} className="st-theme" aria-label={lang === 'ar' ? 'تعديل صفحة التسجيل' : 'Edit the registration page'} title={lang === 'ar' ? 'تعديل صفحة التسجيل' : 'Edit the registration page'}><PencilIcon className="h-[16px] w-[16px]" /></a>}<ThemeBtn theme={theme} set={setTheme} s={st} /><LanguageSwitcher /></div>
       </div>
       <div className="jn-wrap">

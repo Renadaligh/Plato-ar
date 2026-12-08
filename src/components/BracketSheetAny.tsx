@@ -7,7 +7,7 @@ import BracketSheet from './BracketSheet';
 type Lang = 'ar' | 'en';
 
 function Head({ title, org, ar }: { title: string; org?: string; ar?: boolean }) {
-  return <><div className="bs-top"><b dir="auto">{title}</b><span>plato-ar.com</span></div>{org && <div className="bs-org" dir="auto">{ar ? 'تنظيم' : 'By'}: {org}</div>}</>;
+  return <><div className="bs-top"><b dir="auto">{title}</b><span>{window.location.hostname}</span></div>{org && <div className="bs-org" dir="auto">{ar ? 'تنظيم' : 'By'}: {org}</div>}</>;
 }
 
 function Table({ br, adv, ar, champ }: { br: Bracket; adv?: number; ar: boolean; champ?: number | null }) {

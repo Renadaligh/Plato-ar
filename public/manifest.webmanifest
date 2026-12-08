@@ -1,7 +1,7 @@
 {
-  "name": "Plato AR",
-  "short_name": "Plato AR",
-  "description": "مجتمع بلاتو العربي: بطولات، ألعاب، وأداة تنظيم البطولات.",
+  "name": "Platour",
+  "short_name": "Platour",
+  "description": "مجتمع Platour: بطولات، ألعاب، وأداة تنظيم البطولات.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
