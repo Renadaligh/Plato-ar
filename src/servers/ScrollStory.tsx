@@ -44,15 +44,26 @@ const SCENES: Record<'m' | 'd', Scene> = {
     // hero-then-corridor with a flat solid-dark gap band between them, which fixed the ordering but
     // reads as an abrupt hard-edged cut (sharp line in, sharp line out) — not what the reference image
     // actually does: measuring its brightness per row shows a gradual dip to dark and a gradual rise
-    // back out, not a flat block with hard edges. Rebuilt mid.webp accordingly as a 941×3514 canvas:
-    // transparent hero rows, then a ~170px gradient fading that transparency UP to solid dark
-    // (#0e1430) right where the hero rows end, then the corridor art whose own first ~170 rows are
+    // back out, not a flat block with hard edges. Rebuilt mid.webp accordingly as a 941×3574 canvas:
+    // transparent hero rows, then a ~230px gradient fading that transparency UP to solid dark
+    // (#0e1430) right where the hero rows end, then the corridor art whose own first ~230 rows are
     // alpha-blended FROM that same dark color back to the real corridor colors — a proper cross-fade
-    // through black with no hard seam either direction. out-fg.webp (the character) is unchanged:
-    // opaque for its own first 1672 rows, transparent for the rest. DOOR/NEAR_Y are measured off the
-    // corridor art (x≈461 center, h≈740) shifted down by the 1672px hero height it now sits after:
-    // y 695→2367, NEAR_Y 192→1864.
-    IW: 941, IH: 3514, TOP: 0, PAD: 0, DOOR: { x: 461, y: 2367, h: 740 },
+    // through black with no hard seam either direction (widened from an initial ~170px per request,
+    // for a visibly bigger dark gap between the two scenes). out-fg.webp (the character) is unchanged:
+    // opaque for its own first 1672 rows, transparent for the rest. DOOR re-measured directly off
+    // mid.webp's own corridor archway by brightness-thresholding the glowing opening (the visible-sky
+    // pixels beyond the doorway, not the warm stone around it): it spans source rows 694–1365 and
+    // columns 300–597 within the corridor block, i.e. x-center≈450, y-center≈1030, height≈671. The
+    // door-zoom math (`sx/sy` in the rAF loop) places (DOOR.x, DOOR.y) at screen-center once fully
+    // zoomed in, so DOOR must be the opening's CENTER — the previous value (y:2367) was actually the
+    // archway's TOP edge (1672 + 695), not its center, which pointed the fully-zoomed frame at the
+    // vaulted ceiling curve above the doorway instead of the doorway itself; at the zoom's largest
+    // scale (4×+) that few-hundred-pixel offset was magnified into a clearly mis-centered/misframed
+    // final shot, with stray content peeking in at the edges. Fixed to the opening's true center,
+    // shifted down by the 1672px hero height the corridor sits after: y 1030→2702, and DOOR.h to the
+    // opening's actual measured height (was an unrelated 740, now 671). NEAR_Y is unchanged (192→1864,
+    // the near arch's own placement, not derived from DOOR).
+    IW: 941, IH: 3574, TOP: 0, PAD: 0, DOOR: { x: 450, y: 2702, h: 671 },
     near: '/images/servers/mobile/cor-near.webp', NEAR_Y: 1864, bgF: 0.7, fgF: 1, panEnd: 0.5, zoomStart: 0.5,
     bg: '/images/servers/mobile/out-bg.webp', mid: '/images/servers/mobile/mid.webp', fg: '/images/servers/mobile/out-fg.webp',
     // New arena-reveal art: ar-floor.webp is now a FULL 941×1672 canvas (the stands/crowd/tunnel and
