@@ -217,5 +217,9 @@
 .sv-cf-dot[aria-selected=true]{background:var(--c2);width:22px;border-radius:4px}
 .sv-cf-dot:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .sv-swipe-hint{font-size:12px;color:var(--mute);text-align:center;margin-top:4px}
-.sv-sbadge{flex:none;width:clamp(40px,10vw,52px);height:auto;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+/* .sv-sbadge is now a <span> pill (bg/border set inline per server), not a self-sizing <svg> — give it
+   the box-model the old viewBox used to provide for free. The inner .m carries the actual glyph as a
+   CSS mask of the user's own reference image, tinted via its own background-color (server fg). */
+.sv-sbadge{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:clamp(40px,10vw,52px);aspect-ratio:320/220;border-radius:999px;border:2px solid;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+.sv-sbadge .m{width:70%;height:76%;-webkit-mask-image:url(/images/servers/badge-people.png);mask-image:url(/images/servers/badge-people.png);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
 @media(min-width:900px){.sv-cf{--cw:min(300px,46svh)}}
