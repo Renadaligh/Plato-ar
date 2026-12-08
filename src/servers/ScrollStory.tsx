@@ -37,10 +37,26 @@ type Scene = {
 // pixels of the images themselves — ported 1:1 from the ground-truth assets.js.
 const SCENES: Record<'m' | 'd', Scene> = {
   m: {
-    IW: 941, IH: 2823, TOP: 0, PAD: 150, DOOR: { x: 466, y: 2259, h: 484 },
-    near: '/images/servers/mobile/cor-near.webp', NEAR_Y: 1410, bgF: 0.7, fgF: 1, panEnd: 0.5, zoomStart: 0.5,
+    // New hero/corridor art (2026-12-08 replacement): bg/mid/fg/near all share one 941×1672 canvas
+    // (unlike the old set, which used a taller 941×2823 canvas) — IW/IH below match that. DOOR was
+    // re-measured directly off the new mid.webp's actual bright doorway opening (its straight-sided
+    // run holds steady at x≈325–598 from about y≈800 down to y≈1370, with the rounded arch apex
+    // starting around y≈695), giving DOOR≈{x:461 (center), y:695 (apex/top), h:740 (apex to where
+    // the opening's visible run ends near the floor)}. PAD is 0 (not 150 as before) because the new
+    // fg/out-fg.webp's pillar already runs the full canvas height with no empty gap at its own top,
+    // so no artificial upward shift is needed to hide one. NEAR_Y is a rough proportional estimate
+    // (old NEAR_Y sat 849px above the old DOOR.y; same offset scaled to the new, shorter canvas) —
+    // check the corridor-approach / door-zoom part of the scroll live and nudge it if the near arch
+    // looks mispositioned.
+    IW: 941, IH: 1672, TOP: 0, PAD: 0, DOOR: { x: 461, y: 695, h: 740 },
+    near: '/images/servers/mobile/cor-near.webp', NEAR_Y: 192, bgF: 0.7, fgF: 1, panEnd: 0.5, zoomStart: 0.5,
     bg: '/images/servers/mobile/out-bg.webp', mid: '/images/servers/mobile/mid.webp', fg: '/images/servers/mobile/out-fg.webp',
-    AW: 941, AH: 1672, FLY: 1305, sky: '/images/servers/mobile/ar-sky.webp', arMid: '/images/servers/mobile/ar-mid.webp', floor: '/images/servers/mobile/ar-floor.webp',
+    // New arena-reveal art: ar-floor.webp is now a FULL 941×1672 canvas (the stands/crowd/tunnel and
+    // the floor combined into one image, with a transparent wedge at its own top for the sky layer
+    // to show through — the converging dark side-walls framing that gap are part of this image, not
+    // a separate arMid layer), so it's placed at FLY (AR_FLOOR_Y) 0 instead of the old 1305, and
+    // arMid is dropped entirely (null), the same way the desktop scene already has no arMid.
+    AW: 941, AH: 1672, FLY: 0, sky: '/images/servers/mobile/ar-sky.webp', arMid: null, floor: '/images/servers/mobile/ar-floor.webp',
   },
   d: {
     IW: 1182, IH: 1330, TOP: 0, PAD: 150, DOOR: { x: 582, y: 1053, h: 284 },
