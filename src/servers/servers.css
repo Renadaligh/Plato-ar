@@ -224,8 +224,9 @@
    the box-model the old viewBox used to provide for free. The inner .m carries the actual glyph as a
    CSS mask of the user's own reference image, tinted via its own background-color (server fg). */
 /* No border — the glow (server colour) sits right on this pill now, not the surrounding
-   name+badge row. */
-.sv-sbadge{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:clamp(40px,10vw,52px);aspect-ratio:51/37;border-radius:999px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+   name+badge row. Aspect ratio 2:1 (wide, flat capsule) to match the exact oval reference the
+   user sent (measured 1774x887px = 2.00 ratio) — was 51:37 (1.38), too tall/narrow before. */
+.sv-sbadge{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:clamp(44px,11vw,60px);aspect-ratio:2/1;border-radius:999px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
 .sv-cf-lead .sv-sbadge{box-shadow:0 0 22px 4px color-mix(in srgb,var(--c) 60%,transparent),0 0 46px 8px color-mix(in srgb,var(--c) 32%,transparent)}
 /* Nearly fills the pill now (was 70%/76%, leaving a big empty ring around a tiny icon) — matches the
    reference, where the glyph sits almost edge-to-edge with only a hairline of padding. */
