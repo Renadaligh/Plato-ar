@@ -126,7 +126,7 @@ export default function ServersCoverflow({ lang, onPlayers, onRegister, paused }
                   tabIndex={d === 0 ? 0 : -1}
                   className={`sv-cfc${d === 0 ? ' on' : ''}`}
                   style={{ '--sc': srv.color, '--badge-glow': srv.badge.bg, '--badge-edge': srv.badge.border, ...style } as React.CSSProperties}
-                  aria-label={ar ? srv.name.ar : `${srv.name.en} Server`}
+                  aria-label={ar ? srv.name.ar : srv.name.en}
                   onClick={() => { if (swiped.current) return; if (Math.abs(d) > 1) return; if (d !== 0) select(i); onPlayers(srv.id); }}
                 >
                   <div className="art" style={{ backgroundImage: `url(${CARD_ART[srv.cardArt]})` }} />
@@ -134,7 +134,7 @@ export default function ServersCoverflow({ lang, onPlayers, onRegister, paused }
                   {/* Name + description now live ON the card itself (reference: the "Colosseum" title
                      + blurb baked into the card face), not as separate text below the carousel. */}
                   <div className="nm">
-                    <span className="t">{ar ? srv.name.ar : `${srv.name.en} Server`}</span>
+                    <span className="t">{ar ? srv.name.ar : srv.name.en}</span>
                     <span className="d">{srv.desc[lang]}</span>
                   </div>
                 </button>

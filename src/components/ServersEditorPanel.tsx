@@ -7,7 +7,8 @@ const TEAM_CAP = 10; // must match functions/api/servers-tournament/index.ts
 const SERVER_NAME: Record<string, { ar: string; en: string }> = {
   ar: { ar: 'العربي', en: 'Arabic' }, en: { ar: 'الإنجليزي', en: 'English' }, in: { ar: 'الهندي', en: 'Indian' },
   fr: { ar: 'الفرنسي', en: 'French' }, es: { ar: 'الإسباني', en: 'Spanish' }, tr: { ar: 'التركي', en: 'Turkish' },
-  my: { ar: 'الماليزي', en: 'Malaysian' }, ir: { ar: 'الإيراني', en: 'Iranian' },
+  my: { ar: 'الماليزي', en: 'Malay' }, ir: { ar: 'الإيراني', en: 'Iranian' },
+  br: { ar: 'البرازيلي', en: 'Brazil' }, th: { ar: 'التايلندي', en: 'Thai' },
 };
 const T = {
   ar: { none: 'لا توجد تسجيلات لهذا السيرفر بعد.', player: 'معرّف بلاتو', pending: 'معلّق', approved: 'مقبول', rejected: 'مرفوض', approve: 'قبول', del: 'حذف', addAll: 'إضافة الكل', removeAll: 'إزالة الكل', addAllAsk: 'قبول كل الطلبات المعلّقة لهذا السيرفر؟', removeAllAsk: 'إرجاع كل المقبولين «معلّقين»؟ تسجيلاتهم تبقى ويمكن قبولهم مرة أخرى.', delAsk: 'حذف هذا التسجيل نهائياً؟', refresh: 'تحديث', fail: 'تعذّر تنفيذ العملية' },

@@ -96,7 +96,7 @@ export default function RegisterDialog({ lang, defaultServer, onClose }: { lang:
               <label htmlFor="sv-server-select">{t.server}</label>
               <select id="sv-server-select" required value={serverId} disabled={state === 'sending'} onChange={e => { setServerId(e.target.value); setState('idle'); }}>
                 <option value="" disabled>{lang === 'ar' ? 'اختر السيرفر' : 'Choose your server'}</option>
-                {SERVERS.map(s => <option key={s.id} value={s.id}>{lang === 'en' ? `${s.name.en} Server` : s.name.ar}</option>)}
+                {SERVERS.map(s => <option key={s.id} value={s.id}>{lang === 'en' ? s.name.en : s.name.ar}</option>)}
               </select>
             </div>
             <div className="sv-f">

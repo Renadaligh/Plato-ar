@@ -48,7 +48,7 @@ function PlayersDialog({ serverId, teams, loading, failed, onClose }: { serverId
     <dialog ref={dialog} dir="ltr" lang="en" className="sv-dlg sv-players-dialog" aria-labelledby="sv-players-title" onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onClose(); } }}>
       <button type="button" className="x" onClick={onClose} aria-label="Close" autoFocus>×</button>
       <div className="sv-roster-heading">
-        <h3 id="sv-players-title">{server.name.en} Server</h3>
+        <h3 id="sv-players-title">{server.name.en}</h3>
       </div>
       <div className="sv-roster-body">
         <div className="sv-roster-top"><strong>Participants</strong><span className="sub">{loading || failed ? 'Approved teams' : `${pairs.length} of 8 teams`}</span></div>
