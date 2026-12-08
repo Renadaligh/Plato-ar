@@ -37,19 +37,23 @@ type Scene = {
 // pixels of the images themselves — ported 1:1 from the ground-truth assets.js.
 const SCENES: Record<'m' | 'd', Scene> = {
   m: {
-    // New hero/corridor art (2026-12-08 replacement): bg/mid/fg/near all share one 941×1672 canvas
-    // (unlike the old set, which used a taller 941×2823 canvas) — IW/IH below match that. DOOR was
-    // re-measured directly off the new mid.webp's actual bright doorway opening (its straight-sided
-    // run holds steady at x≈325–598 from about y≈800 down to y≈1370, with the rounded arch apex
-    // starting around y≈695), giving DOOR≈{x:461 (center), y:695 (apex/top), h:740 (apex to where
-    // the opening's visible run ends near the floor)}. PAD is 0 (not 150 as before) because the new
-    // fg/out-fg.webp's pillar already runs the full canvas height with no empty gap at its own top,
-    // so no artificial upward shift is needed to hide one. NEAR_Y is a rough proportional estimate
-    // (old NEAR_Y sat 849px above the old DOOR.y; same offset scaled to the new, shorter canvas) —
-    // check the corridor-approach / door-zoom part of the scroll live and nudge it if the near arch
-    // looks mispositioned.
-    IW: 941, IH: 1672, TOP: 0, PAD: 0, DOOR: { x: 461, y: 695, h: 740 },
-    near: '/images/servers/mobile/cor-near.webp', NEAR_Y: 192, bgF: 0.7, fgF: 1, panEnd: 0.5, zoomStart: 0.5,
+    // New hero/corridor art (2026-12-08 replacement). The 6 generated images came back as flat,
+    // fully opaque scenes rather than layered transparent exports — mid.webp (the corridor) being
+    // fully opaque meant it sat on top of bg (the hero/colosseum) from the very first frame, hiding
+    // the hero entirely and showing the corridor first (the "wrong order" bug). First fix stacked
+    // hero-then-corridor with a flat solid-dark gap band between them, which fixed the ordering but
+    // reads as an abrupt hard-edged cut (sharp line in, sharp line out) — not what the reference image
+    // actually does: measuring its brightness per row shows a gradual dip to dark and a gradual rise
+    // back out, not a flat block with hard edges. Rebuilt mid.webp accordingly as a 941×3514 canvas:
+    // transparent hero rows, then a ~170px gradient fading that transparency UP to solid dark
+    // (#0e1430) right where the hero rows end, then the corridor art whose own first ~170 rows are
+    // alpha-blended FROM that same dark color back to the real corridor colors — a proper cross-fade
+    // through black with no hard seam either direction. out-fg.webp (the character) is unchanged:
+    // opaque for its own first 1672 rows, transparent for the rest. DOOR/NEAR_Y are measured off the
+    // corridor art (x≈461 center, h≈740) shifted down by the 1672px hero height it now sits after:
+    // y 695→2367, NEAR_Y 192→1864.
+    IW: 941, IH: 3514, TOP: 0, PAD: 0, DOOR: { x: 461, y: 2367, h: 740 },
+    near: '/images/servers/mobile/cor-near.webp', NEAR_Y: 1864, bgF: 0.7, fgF: 1, panEnd: 0.5, zoomStart: 0.5,
     bg: '/images/servers/mobile/out-bg.webp', mid: '/images/servers/mobile/mid.webp', fg: '/images/servers/mobile/out-fg.webp',
     // New arena-reveal art: ar-floor.webp is now a FULL 941×1672 canvas (the stands/crowd/tunnel and
     // the floor combined into one image, with a transparent wedge at its own top for the sky layer
@@ -203,7 +207,16 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
       }
       colw = vw;
       stage.style.setProperty('--colw', `${colw}px`);
-      k = (colw / IW) * 1.04;
+      // Was `(colw / IW) * 1.04` — fits the painting's WIDTH to the screen and assumes its height
+      // then easily covers the screen too, which held for the old art (a 941×2823 canvas, much
+      // taller per unit width than any phone screen). The new art's canvas is 941×1672 — not nearly
+      // as tall relative to its width — so width-only fitting left it shorter than the viewport,
+      // showing a band of the stage's own dark background at the bottom on load and sliding to the
+      // top while scrolling. Math.max(…, vh / IH) makes k whichever of the two is larger, so the
+      // scaled painting always covers the full screen both ways (like CSS `object-fit: cover`),
+      // cropping a bit of width or height instead of ever gapping — and still matches the old art's
+      // numbers exactly, since width-fit already covered height there.
+      k = Math.max(colw / IW, vh / IH) * 1.04;
       const w = `${IW * k}px`;
       bg.style.width = w; fg.style.width = w; near.style.width = w;
       if (NEAR != null) {
