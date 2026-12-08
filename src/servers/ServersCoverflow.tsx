@@ -127,7 +127,7 @@ export default function ServersCoverflow({ lang, onPlayers, onRegister, paused }
                   aria-selected={d === 0}
                   tabIndex={d === 0 ? 0 : -1}
                   className={`sv-cfc${d === 0 ? ' on' : ''}`}
-                  style={{ '--sc': srv.color, '--badge-glow': srv.badge.bg, '--badge-edge': srv.badge.border, ...style } as React.CSSProperties}
+                  style={{ '--sc': srv.color, '--badge-glow': srv.badge.bg, '--badge-edge': srv.id === 'en' ? '#000000' : srv.badge.border, ...style } as React.CSSProperties}
                   aria-label={ar ? srv.name.ar : srv.name.en}
                   onClick={() => { if (swiped.current) return; if (Math.abs(d) > 1) return; if (d !== 0) select(i); onPlayers(srv.id); }}
                 >
@@ -137,7 +137,7 @@ export default function ServersCoverflow({ lang, onPlayers, onRegister, paused }
                      + blurb baked into the card face), not as separate text below the carousel. */}
                   <div className="nm">
                     <span className="t">{ar ? srv.name.ar : srv.name.en}</span>
-                    <span className="d">Team Captain: {TEAM_CAPTAINS[srv.id] ?? 'To be announced'}</span>
+                    <span className="d">Team Captain: {TEAM_CAPTAINS[srv.id] ?? 'To Be Assigned'}</span>
                   </div>
                 </button>
               );
