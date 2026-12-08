@@ -110,7 +110,7 @@ export default function ServersTournamentPage() {
          scroll-position-driven both ways, not a hard show/hide. Wrapped to out-stack the full-screen
          coverflow and register dialog too, for whenever it's the one currently visible. */}
       <div className="sv-hdr-boost" ref={headerWrapRef}>
-        <Header page="tournament" forceLang="en" hideControls position="fixed" />
+        <Header page="tournament" forceLang="en" hideControls position="fixed" forceTransparent />
       </div>
       {/* sv-pin: ONE continuous sticky-background pin, ported from the ground-truth prototype's own
          `.pin`/`.stage`/`margin-bottom:-100%` trick — ScrollStory's stage (hero → corridor → door-
