@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import ServersSponsorsPanel from './ServersSponsorsPanel';
 import { api } from '../services/api';
 import { useI18n } from '../i18n/I18nProvider';
 
@@ -109,6 +110,8 @@ export default function ServersTab({ k, isOwner, onAuthFail }: { k: string; isOw
           </tbody>
         </table>
       </div>
+
+      {isOwner && <ServersSponsorsPanel k={k} ar={ar} onAuthFail={onAuthFail} />}
 
       {isOwner && (
         <div className="rounded-2xl border border-white/10 p-4">

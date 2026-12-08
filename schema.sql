@@ -196,3 +196,10 @@ CREATE TABLE IF NOT EXISTS servers_editors (
   added_by TEXT NOT NULL DEFAULT '', added_at TEXT NOT NULL,
   PRIMARY KEY (server_id, user_id)
 );
+
+-- Servers Tournament sponsors (also initialized on first owner dashboard visit).
+CREATE TABLE IF NOT EXISTS servers_sponsors (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL CHECK(length(trim(name)) BETWEEN 1 AND 100),
+  amount TEXT NOT NULL CHECK(length(trim(amount)) BETWEEN 1 AND 80)
+);

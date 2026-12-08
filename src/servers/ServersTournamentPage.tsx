@@ -6,7 +6,7 @@ import { SOCIALS } from '../config/site';
 import RegisterDialog from './RegisterDialog';
 import ScrollStory from './ScrollStory';
 import ServersCoverflow from './ServersCoverflow';
-import { SERVERS, SPONSORS, TOURNAMENT_DATE } from './config';
+import { SERVERS, TOURNAMENT_DATE } from './config';
 import './servers.css';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&display=swap';
@@ -15,7 +15,7 @@ const T = {
   kicker: 'Season 2', title: 'Servers Tournament', lead: 'Every server sends its best, and the arena decides who rules.',
   roadTitle: 'Enter the arena', roadHint: 'Continue scrolling', arenaTitle: 'Welcome to the arena', arenaLead: 'Where legends rise and rivalries begin.',
   register: 'Register now', d: 'Days', h: 'Hours', m: 'Min', s: 'Sec', started: 'The tournament is live',
-  sponsorsH: 'Sponsored by',
+  sponsorsH: 'Sponsors',
 };
 
 function useCountdown(target: Date) {
@@ -28,6 +28,8 @@ function useCountdown(target: Date) {
   const s = Math.max(0, Math.floor(left / 1000));
   return { done, days: Math.floor(s / 86400), hours: Math.floor((s % 86400) / 3600), mins: Math.floor((s % 3600) / 60), secs: s % 60 };
 }
+
+type Sponsor = { id: number; name: string; amount: string };
 
 type Teams = Record<string, { player1: string; player2: string }[]>;
 
@@ -49,7 +51,7 @@ function PlayersDialog({ serverId, teams, loading, failed, onClose }: { serverId
         <h3 id="sv-players-title">{server.name.en} Server</h3>
       </div>
       <div className="sv-roster-body">
-        <div className="sv-roster-top"><strong>Participants</strong><span className="sub">{loading || failed ? 'Approved teams' : `${pairs.length} ${pairs.length === 1 ? 'team' : 'teams'} of 2`}</span></div>
+        <div className="sv-roster-top"><strong>Participants</strong><span className="sub">{loading || failed ? 'Approved teams' : `${pairs.length} of 8 teams`}</span></div>
         {loading ? <div className="sv-roster-empty" role="status"><strong>Loading players…</strong></div> : failed ? <div className="sv-roster-empty" role="alert"><strong>Stay tuned!</strong><p>We couldn't load the roster. Close and reopen to retry.</p></div> : pairs.length ? <ol>{pairs.map((p, i) => <li key={`${p.player1}-${p.player2}`}><b>{String(i + 1).padStart(2, '0')}</b><span dir="ltr">{p.player1} | {p.player2}</span></li>)}</ol> : <div className="sv-roster-empty" role="status"><strong>Stay tuned!</strong><p>Participants will be revealed here once teams are confirmed.</p></div>}
       </div>
     </dialog>, document.body,
@@ -89,6 +91,19 @@ function TournamentFooter() {
 
 export default function ServersTournamentPage() {
   const cd = useCountdown(TOURNAMENT_DATE);
+  const [sponsors, setSponsors] = useState<Sponsor[]>([]);
+  const [sponsorStatus, setSponsorStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/servers-tournament/sponsors', { cache: 'no-store', signal: controller.signal })
+      .then(r => { if (!r.ok) throw new Error('Sponsors unavailable'); return r.json(); })
+      .then((data: unknown) => {
+        if (!Array.isArray(data) || !data.every(s => s && typeof s.id === 'number' && typeof s.name === 'string' && typeof s.amount === 'string')) throw new Error('Invalid sponsors');
+        if (!controller.signal.aborted) { setSponsors(data); setSponsorStatus('ready'); }
+      })
+      .catch(() => { if (!controller.signal.aborted) setSponsorStatus('error'); });
+    return () => controller.abort();
+  }, []);
   const [registerOpen, setRegisterOpen] = useState(false);
   const [playersServer, setPlayersServer] = useState<string | null>(null);
   const [teams, setTeams] = useState<Teams>({});
@@ -149,9 +164,9 @@ export default function ServersTournamentPage() {
           <section className="sv-section sv-sponsors">
             <div className="sv-wrap">
               <h2>{T.sponsorsH}</h2>
-              <div className="sv-sponslist">
-                {SPONSORS.map(sp => <div key={sp.name}><b>{sp.name}</b>{sp.amount && <span>{sp.amount}</span>}</div>)}
-              </div>
+              {sponsors.length > 0 ? <div className="sv-sponslist">
+                {sponsors.map(sp => <div key={sp.id}><b dir="auto">{sp.name}</b><span dir="auto">{sp.amount}</span></div>)}
+              </div> : <p className="sv-lead" role="status">{sponsorStatus === 'loading' ? 'Loading sponsors…' : sponsorStatus === 'error' ? 'Sponsors are temporarily unavailable.' : 'Stay tuned! Our sponsors will be announced here.'}</p>}
             </div>
           </section>
           <TournamentFooter />

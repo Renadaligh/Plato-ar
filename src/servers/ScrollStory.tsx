@@ -259,7 +259,7 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
         const zr = zone?.getBoundingClientRect();
         const into = zr ? Math.max(0, vh - zr.top) : 0;
         // Mobile: hold the welcome beat, then finish its exit before the server section arrives.
-        const welcomeHold = mode === 'm' ? Math.max(0, zonePadding - vh * 0.55) : 0;
+        const welcomeHold = mode === 'm' ? Math.max(0, zonePadding - vh * 0.95) : 0;
         const welcomeExit = Math.max(0, into - welcomeHold);
         const q = zr ? clamp(-zr.top / Math.max(1, zr.height - vh)) : 0;
         const m = reduce || mode === 'm' ? 0 : 1;

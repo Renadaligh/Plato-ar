@@ -144,8 +144,8 @@
    be read before the participants heading arrives underneath it. */
 .sv-pin{position:relative}
 .sv-zone{position:relative;z-index:1;padding-top:18svh}
-/* V16: give the mobile arena its own full visual beat before the carousel arrives. */
-.sv-story-stage:not(.wide) ~ .sv-zone{padding-top:80svh}
+/* V19: hold the arena, then leave a clear visual separation before the carousel. */
+.sv-story-stage:not(.wide) ~ .sv-zone{padding-top:130svh}
 
 /* Participants grid: one card per server, its own color accent, team-pair roster below. */
 .sv-pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:32px}
@@ -166,8 +166,8 @@
 .sv-sponslist{margin:36px auto 0;max-width:30rem;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(20,26,58,.42),rgba(14,20,48,.32));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .sv-sponslist div{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 20px;border-top:1px solid rgba(255,255,255,.08)}
 .sv-sponslist div:first-child{border-top:0}
-.sv-sponslist b{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.02em;font-size:1.05rem;text-align:start}
-.sv-sponslist span{flex:none;color:var(--gold);font-weight:700;font-size:.92rem}
+.sv-sponslist b{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.02em;font-size:1.05rem;text-align:start;min-width:0;overflow-wrap:anywhere}
+.sv-sponslist span{flex:0 1 auto;max-width:50%;overflow-wrap:anywhere;text-align:end;color:var(--gold);font-weight:700;font-size:.92rem}
 
 .sv-finalcta{text-align:center}
 
