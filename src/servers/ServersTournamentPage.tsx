@@ -116,7 +116,13 @@ export default function ServersTournamentPage() {
          scroll-position-driven both ways, not a hard show/hide. Wrapped to out-stack the full-screen
          coverflow and register dialog too, for whenever it's the one currently visible. */}
       <div className="sv-hdr-boost" ref={headerWrapRef}>
-        <Header page="tournament" forceLang="en" hideControls position="fixed" forceTransparent />
+        {/* forceSolid, not forceTransparent: user asked for this header (visible during the Hero
+           and again once Participants scrolls in, per the opacity fade above) to look exactly like
+           the register/coverflow page's header — background + full "Plato AR" wordmark at all times
+           it's shown, not the collapsed transparent icon-only look. The fade itself (position:fixed,
+           opacity driven by ScrollStory's scroll progress) is unchanged and fully independent of
+           this styling choice. */}
+        <Header page="tournament" forceLang="en" hideControls position="fixed" forceSolid />
       </div>
       {/* sv-pin: ONE continuous sticky-background pin, ported from the ground-truth prototype's own
          `.pin`/`.stage`/`margin-bottom:-100%` trick — ScrollStory's stage (hero → corridor → door-
