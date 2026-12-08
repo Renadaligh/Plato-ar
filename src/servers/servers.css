@@ -90,6 +90,8 @@
 .sv-story-scrimB{position:absolute;inset:auto 0 0 0;height:72%;pointer-events:none;opacity:0;background:linear-gradient(180deg,rgba(8,11,28,0),rgba(8,11,28,.6) 32%,rgba(8,11,28,.82) 55%,rgba(8,11,28,.95))}
 .sv-story-dim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(14,20,48,.55),var(--night) 85%);opacity:0}
 .sv-story-flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(60% 50% at 50% 50%,#fffaf0 0%,#fff3dc 55%,#f7d9a8 100%)}
+/* V18: snow-white mobile door bloom; no warm tint in the transition overlay. */
+.sv-story-stage:not(.wide) .sv-story-flash{background:radial-gradient(75% 75% at 50% 50%,#fff 0%,#fff 60%,#f5f9ff 100%)}
 /* Hero beat (1st): kicker/title/lead/countdown only, anchored top-left — no CTA, small countdown so
    the painted scene stays the focus. inset-inline-start mirrors correctly for the Arabic/English toggle. */
 /* top now clears the fixed site header (--sv-hdr-h) added above this page, with a little breathing room. */
@@ -142,6 +144,8 @@
    be read before the participants heading arrives underneath it. */
 .sv-pin{position:relative}
 .sv-zone{position:relative;z-index:1;padding-top:18svh}
+/* V16: give the mobile arena its own full visual beat before the carousel arrives. */
+.sv-story-stage:not(.wide) ~ .sv-zone{padding-top:80svh}
 
 /* Participants grid: one card per server, its own color accent, team-pair roster below. */
 .sv-pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:32px}

@@ -43,7 +43,7 @@ function PlayersDialog({ serverId, teams, loading, failed, onClose }: { serverId
     return () => { el?.close(); document.body.style.overflow = prev; };
   }, []);
   return createPortal(
-    <dialog ref={dialog} className="sv-dlg sv-players-dialog" aria-labelledby="sv-players-title" onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onClose(); } }}>
+    <dialog ref={dialog} dir="ltr" lang="en" className="sv-dlg sv-players-dialog" aria-labelledby="sv-players-title" onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onClose(); } }}>
       <button type="button" className="x" onClick={onClose} aria-label="Close" autoFocus>×</button>
       <div className="sv-roster-heading">
         <h3 id="sv-players-title">{server.name.en} Server</h3>

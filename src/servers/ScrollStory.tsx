@@ -171,7 +171,7 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
 
     let IW = 0, IH = 0, BGH = 0, TOP = 0, FG_PAD = 0, DOOR: Door = { x: 0, y: 0, h: 0 }, AW = 0, AH = 0, AR_FLOOR_Y = 0,
       BGF = 1, FGF = 1, PANEND = 0.5, ZSTART = 0.5, NEAR: number | null = null, mode = '';
-    let vw = 0, vh = 0, colw = 0, k = 1, maxPan = 0, kBg = 1, bgOffX = 0, bgMaxPan = 0;
+    let vw = 0, vh = 0, colw = 0, k = 1, maxPan = 0, kBg = 1, bgOffX = 0, bgMaxPan = 0, zonePadding = 0;
 
     const layout = () => {
       const stage = stageRef.current, frame = frameRef.current, bg = bgRef.current, fg = fgRef.current, near = nearRef.current;
@@ -202,6 +202,8 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
         else if (arMidRef.current) arMidRef.current.style.display = 'none';
         stage.classList.toggle('wide', md === 'd');
       }
+      const contentZone = storyRef.current?.nextElementSibling;
+      zonePadding = contentZone ? (parseFloat(getComputedStyle(contentZone).paddingTop) || 0) : 0;
       colw = vw;
       stage.style.setProperty('--colw', `${colw}px`);
       // Was `(colw / IW) * 1.04` — fits the painting's WIDTH to the screen and assumes its height
@@ -256,6 +258,9 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
         const p = cur;
         const zr = zone?.getBoundingClientRect();
         const into = zr ? Math.max(0, vh - zr.top) : 0;
+        // Mobile: hold the welcome beat, then finish its exit before the server section arrives.
+        const welcomeHold = mode === 'm' ? Math.max(0, zonePadding - vh * 0.55) : 0;
+        const welcomeExit = Math.max(0, into - welcomeHold);
         const q = zr ? clamp(-zr.top / Math.max(1, zr.height - vh)) : 0;
         const m = reduce || mode === 'm' ? 0 : 1;
         tx = lerp(tx, tiltState.x, 0.06) * m;
@@ -293,7 +298,14 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
         }
 
         // C: the arena comes out of the light; sky, stands and floor arrive at different depths.
-        if (flashRef.current) flashRef.current.style.opacity = String(seg(p, 0.66, 0.84) - seg(p, 0.86, 0.97));
+        if (flashRef.current) {
+          // Mobile: preserve the warm corridor until the door zoom, then gently wash it
+          // into snow-white light. Scroll-driven and reversible; desktop stays unchanged.
+          const flash = mode === 'm'
+            ? ease(seg(p, 0.61, 0.84)) * (1 - ease(seg(p, 0.86, 0.97)))
+            : seg(p, 0.66, 0.84) - seg(p, 0.86, 0.97);
+          flashRef.current.style.opacity = String(flash);
+        }
         const ar = seg(p, 0.83, 0.9);
         if (arenaRef.current) {
           arenaRef.current.style.opacity = String(ar);
@@ -336,7 +348,7 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
         // Reaches fully opaque (not capped at .9) once well into the zone, so the pinned arena
         // (sky/clouds included) is completely hidden behind the sponsors/final-CTA content rather
         // than showing a faint wash of it through a never-quite-solid dim.
-        if (dimRef.current) dimRef.current.style.opacity = String(clamp(into / (vh * 0.7)));
+        if (dimRef.current) dimRef.current.style.opacity = String(clamp(welcomeExit / (vh * 0.7)));
         if (raysRef.current) raysRef.current.style.transform = tf(tx * -30, ty * -20);
         if (hintRef.current) hintRef.current.style.opacity = String(1 - seg(p, 0, 0.05));
         if (arrowRef.current) {
@@ -378,10 +390,10 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
         // arena, which is still pinned behind it the whole time.
         let welcomeO = seg(p, 0.88, 0.92);
         if (arenaCopyRef.current) {
-          welcomeO *= 1 - clamp(into / (vh * 0.55));
+          welcomeO *= 1 - clamp(welcomeExit / (vh * 0.55));
           arenaCopyRef.current.style.opacity = String(welcomeO);
           arenaCopyRef.current.classList.toggle('on', welcomeO > 0.5);
-          arenaCopyRef.current.style.transform = `translate3d(${tx * -6}px,${(1 - welcomeO) * 24 + ty * -4 - into}px,0)`;
+          arenaCopyRef.current.style.transform = `translate3d(${tx * -6}px,${(1 - welcomeO) * 24 + ty * -4 - welcomeExit}px,0)`;
         }
         if (scrimBRef.current) scrimBRef.current.style.opacity = String(Math.max(roadO * (mode === 'm' ? 0.38 : 1), welcomeO));
 
@@ -390,12 +402,9 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
         // only fades out as the corridor/door-zoom actually takes over, well before the "welcome to
         // the arena" beat (p=0.18+ for road-copy, 0.88+ for welcome) — that corridor→arena hide is
         // unchanged (confirmed good). Then faded back in as the real page content (participants
-        // onward) scrolls up into view. `.sv-zone` has its own 18svh (0.18·vh) padding-top before the
-        // Participants heading actually appears (so the pinned arena stays visible a bit longer
-        // first) — subtracting that out and using a short 0.2·vh ramp means the header is already
-        // fully back by the time that heading is on screen, instead of still ramping up when the
-        // user first sees it. Math.max keeps it continuous and symmetric on scroll-up too.
-        const intoContent = Math.max(0, into - vh * 0.18);
+        // onward) scrolls up into view. Mobile uses the measured CSS padding so the header
+        // does not return while the expanded welcome beat is still on screen.
+        const intoContent = Math.max(0, into - (mode === 'm' ? zonePadding : vh * 0.18));
         const zonePhase = zr ? clamp(intoContent / (vh * 0.2)) : 0;
         if (headerRef?.current) {
           let hdrO: number;

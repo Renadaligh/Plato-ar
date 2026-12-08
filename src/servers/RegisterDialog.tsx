@@ -81,7 +81,7 @@ export default function RegisterDialog({ lang, defaultServer, onClose }: { lang:
     : state === 'sameId' ? t.sameId : state === 'dup' ? t.dup : state === 'dupOther' ? t.dupOther : state === 'full' ? t.full : state === 'error' ? t.err : '';
 
   return createPortal(
-    <div className="sv-dlg-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="sv-dlg-backdrop" dir={lang === 'ar' ? 'rtl' : 'ltr'} lang={lang} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="sv-reg-title" className="sv-dlg">
         <button type="button" className="x" onClick={onClose} aria-label={t.close}>×</button>
         {state === 'done' ? (
