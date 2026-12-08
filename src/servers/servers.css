@@ -209,7 +209,10 @@
 .sv-cf-info{text-align:center;max-width:min(520px,90vw);min-height:74px}
 /* Same spot as before (below the carousel, not moved under the card) — just a soft ambient glow in
    the active server's own colour added behind the pill, like the glow around the reference button. */
-.sv-cf-lead{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:rgba(242,181,107,.12);color:var(--gold);font-size:15px}
+/* No pill/background behind the badge+leader-name row anymore — just the two elements floating, so
+   the only rounded shape left on screen is the small badge itself (plus its glow), not an outer
+   capsule shape stretched around the whole row too. */
+.sv-cf-lead{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;color:var(--gold);font-size:15px}
 .sv-cf-lead .sv-sbadge{width:58px;flex:none}
 .sv-cf-lead b{font:400 20px/1 Anton,Impact,sans-serif;letter-spacing:.02em;color:#fff}
 .sv-cf-dots{display:flex;justify-content:center;gap:7px;padding-top:6px}
