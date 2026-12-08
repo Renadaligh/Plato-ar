@@ -89,11 +89,19 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
    *  solid header, so the two don't double up on screen. A plain ref (not state) since it's read
    *  every rAF frame and must never retrigger this effect. */
   suppressHeaderRef?: RefObject<boolean>;
+  /** Called (only on change, not every frame) with whether the header should show its solid
+   *  background + full "Plato AR" wordmark right now — true once scrolled well into the Participants
+   *  zone, false everywhere else (Hero, corridor/arena), using the same zone-phase threshold the
+   *  opacity fade already reaches full visibility at. Lets the header look collapsed/transparent over
+   *  the Hero and solid once real content is behind it, without re-introducing a scrollY-based toggle
+   *  independent of this component's own animation phases. */
+  onHeaderSolidChange?: (solid: boolean) => void;
 }) {
   // `.sv-story` is both the tall scroll track AND the pin container: its own height (set in CSS) is
   // the scroll distance the rAF loop reads progress from, and `.sv-story-stage` sticky-pins inside it.
   // `storyRef.current.nextElementSibling` is the real page content that follows (servers grid, etc.) —
   // used the same way the original's separate `zoneRef` was, without needing to restructure the page.
+  const lastHeaderSolidRef = useRef(false);
   const storyRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -325,18 +333,28 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
         // first) — subtracting that out and using a short 0.2·vh ramp means the header is already
         // fully back by the time that heading is on screen, instead of still ramping up when the
         // user first sees it. Math.max keeps it continuous and symmetric on scroll-up too.
+        const intoContent = Math.max(0, into - vh * 0.4);
+        const zonePhase = zr ? clamp(intoContent / (vh * 0.2)) : 0;
         if (headerRef?.current) {
           let hdrO: number;
           if (suppressHeaderRef?.current) {
             hdrO = 0;
           } else {
             const heroPhase = 1 - seg(p, 0.3, 0.42);
-            const intoContent = Math.max(0, into - vh * 0.4);
-            const zonePhase = zr ? clamp(intoContent / (vh * 0.2)) : 0;
             hdrO = Math.max(heroPhase, zonePhase);
           }
           headerRef.current.style.opacity = String(hdrO);
           headerRef.current.style.pointerEvents = hdrO > 0.05 ? 'auto' : 'none';
+        }
+        if (onHeaderSolidChange) {
+          // Solid (background + full wordmark) only once well into the Participants zone — same
+          // threshold the opacity fade above is already fully visible at — never during the Hero or
+          // the corridor/arena beats in between, where it stays the collapsed transparent look.
+          const wantSolid = zonePhase > 0.5;
+          if (wantSolid !== lastHeaderSolidRef.current) {
+            lastHeaderSolidRef.current = wantSolid;
+            onHeaderSolidChange(wantSolid);
+          }
         }
       }
       raf = requestAnimationFrame(loop);

@@ -91,6 +91,11 @@ export default function ServersTournamentPage() {
   // would otherwise still be at full opacity.
   const suppressHeaderRef = useRef(false);
   useEffect(() => { suppressHeaderRef.current = pickerOpen; }, [pickerOpen]);
+  // Whether the fading header currently shows its solid background + full wordmark: false over the
+  // Hero/corridor/arena (stays the collapsed transparent look there), true once scrolled well into
+  // Participants — reported by ScrollStory only on change, from the same zone-phase threshold its
+  // opacity fade uses, so the two always agree and neither depends on raw window.scrollY.
+  const [headerSolid, setHeaderSolid] = useState(false);
 
   useEffect(() => {
     if (!document.getElementById('sv-fonts')) {
@@ -116,13 +121,12 @@ export default function ServersTournamentPage() {
          scroll-position-driven both ways, not a hard show/hide. Wrapped to out-stack the full-screen
          coverflow and register dialog too, for whenever it's the one currently visible. */}
       <div className="sv-hdr-boost" ref={headerWrapRef}>
-        {/* forceSolid, not forceTransparent: user asked for this header (visible during the Hero
-           and again once Participants scrolls in, per the opacity fade above) to look exactly like
-           the register/coverflow page's header — background + full "Plato AR" wordmark at all times
-           it's shown, not the collapsed transparent icon-only look. The fade itself (position:fixed,
-           opacity driven by ScrollStory's scroll progress) is unchanged and fully independent of
-           this styling choice. */}
-        <Header page="tournament" forceLang="en" hideControls position="fixed" forceSolid />
+        {/* Solid (background + full "Plato AR" wordmark, like the register/coverflow page's header)
+           only once headerSolid flips true in the Participants zone; forceTransparent covers every
+           other moment (Hero, corridor, arena), keeping the collapsed transparent-icon look there as
+           before. forceSolid wins over forceTransparent in Header's own logic when true, so passing
+           both together gives exactly this two-state switch. */}
+        <Header page="tournament" forceLang="en" hideControls position="fixed" forceSolid={headerSolid} forceTransparent />
       </div>
       {/* sv-pin: ONE continuous sticky-background pin, ported from the ground-truth prototype's own
          `.pin`/`.stage`/`margin-bottom:-100%` trick — ScrollStory's stage (hero → corridor → door-
@@ -138,6 +142,7 @@ export default function ServersTournamentPage() {
           onRegister={() => { window.location.hash = 'servers'; }}
           headerRef={headerWrapRef}
           suppressHeaderRef={suppressHeaderRef}
+          onHeaderSolidChange={setHeaderSolid}
           copy={{
             kicker: t.kicker, title: t.title, lead: t.lead,
             done: cd.done, days: cd.days, hours: cd.hours, mins: cd.mins, secs: cd.secs,
