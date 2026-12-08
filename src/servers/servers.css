@@ -209,7 +209,7 @@
 .sv-cf-info{text-align:center;max-width:min(520px,90vw);min-height:74px}
 /* Same spot as before (below the carousel, not moved under the card) — just a soft ambient glow in
    the active server's own colour added behind the pill, like the glow around the reference button. */
-.sv-cf-lead{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;border:1px solid var(--gold);background:rgba(242,181,107,.12);color:var(--gold);font-size:15px;box-shadow:0 0 26px 4px color-mix(in srgb,var(--c) 55%,transparent),0 0 60px 10px color-mix(in srgb,var(--c) 30%,transparent)}
+.sv-cf-lead{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:rgba(242,181,107,.12);color:var(--gold);font-size:15px}
 .sv-cf-lead .sv-sbadge{width:58px;flex:none}
 .sv-cf-lead b{font:400 20px/1 Anton,Impact,sans-serif;letter-spacing:.02em;color:#fff}
 .sv-cf-dots{display:flex;justify-content:center;gap:7px;padding-top:6px}
@@ -220,6 +220,11 @@
 /* .sv-sbadge is now a <span> pill (bg/border set inline per server), not a self-sizing <svg> — give it
    the box-model the old viewBox used to provide for free. The inner .m carries the actual glyph as a
    CSS mask of the user's own reference image, tinted via its own background-color (server fg). */
-.sv-sbadge{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:clamp(40px,10vw,52px);aspect-ratio:320/220;border-radius:999px;border:2px solid;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
-.sv-sbadge .m{width:70%;height:76%;-webkit-mask-image:url(/images/servers/badge-people.png);mask-image:url(/images/servers/badge-people.png);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
+/* No border — the glow (server colour) sits right on this pill now, not the surrounding
+   name+badge row. */
+.sv-sbadge{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:clamp(40px,10vw,52px);aspect-ratio:51/37;border-radius:999px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+.sv-cf-lead .sv-sbadge{box-shadow:0 0 22px 4px color-mix(in srgb,var(--c) 60%,transparent),0 0 46px 8px color-mix(in srgb,var(--c) 32%,transparent)}
+/* Nearly fills the pill now (was 70%/76%, leaving a big empty ring around a tiny icon) — matches the
+   reference, where the glyph sits almost edge-to-edge with only a hairline of padding. */
+.sv-sbadge .m{width:92%;height:92%;-webkit-mask-image:url(/images/servers/badge-people.png);mask-image:url(/images/servers/badge-people.png);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
 @media(min-width:900px){.sv-cf{--cw:min(300px,46svh)}}
