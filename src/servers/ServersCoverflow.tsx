@@ -138,14 +138,20 @@ export default function ServersCoverflow({ lang, initial, onRegister, onClose }:
                 >
                   <div className="art" style={{ backgroundImage: `url(${CARD_ART[srv.cardArt]})` }} />
                   <div className="tint" /><div className="hframe" />
-                  <div className="nm">{srv.name[lang]}</div>
+                  {/* Name + description now live ON the card itself (reference: the "Colosseum" title
+                     + blurb baked into the card face), not as separate text below the carousel. */}
+                  <div className="nm">
+                    <span className="t">{srv.name[lang]}</span>
+                    <span className="d">{srv.desc[lang]}</span>
+                  </div>
                 </button>
               );
             })}
           </div>
 
+          {/* The badge + leader name stay exactly where they were (below the carousel) — only the
+             glow around them and the badge's own size/art change; they don't move under the card. */}
           <div className="sv-cf-info" aria-live="polite">
-            <p className="sv-cf-desc">{s.desc[lang]}</p>
             <div className="sv-cf-lead">
               <ServerBadge server={s} />
               <b>{s.leader}</b>

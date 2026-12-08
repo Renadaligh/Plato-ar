@@ -199,12 +199,18 @@
 .sv-cfc .art{position:absolute;inset:0;background-size:cover;background-position:center}
 .sv-cfc .tint{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,15,.05) 35%,rgba(5,7,15,.88)),linear-gradient(160deg,color-mix(in srgb,var(--sc) 55%,transparent),transparent 60%)}
 .sv-cfc .hframe{position:absolute;inset:8px;border:1.5px solid rgba(255,255,255,.35);border-radius:0}
-.sv-cfc .nm{position:absolute;left:12px;right:12px;bottom:22px;text-align:center;font:400 clamp(24px,6.4vw,32px)/1 Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+/* Name + description baked onto the card face (reference: the "Colosseum" title + blurb directly
+   over the photo), left-aligned near the bottom like the reference, not centred like the old
+   single-line name. */
+.sv-cfc .nm{position:absolute;left:14px;right:14px;bottom:18px;text-align:start}
+.sv-cfc .nm .t{display:block;font:400 clamp(22px,5.8vw,30px)/1.05 Anton,Impact,sans-serif;letter-spacing:.03em;text-transform:uppercase;text-shadow:0 2px 14px rgba(0,0,0,.6)}
+.sv-cfc .nm .d{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:6px;font-size:.8rem;line-height:1.35;color:#e3e6f5;text-shadow:0 2px 8px rgba(0,0,0,.7)}
 .sv-cfc.on{box-shadow:0 30px 70px rgba(0,0,0,.6),0 0 0 2px var(--c2),0 0 50px color-mix(in srgb,var(--sc) 60%,transparent)}
 .sv-cf-info{text-align:center;max-width:min(520px,90vw);min-height:74px}
-.sv-cf-desc{margin:0 0 12px;color:#e3e6f5;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sv-cf-lead{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;border:1px solid var(--gold);background:rgba(242,181,107,.12);color:var(--gold);font-size:15px}
-.sv-cf-lead .sv-sbadge{width:44px;flex:none}
+/* Same spot as before (below the carousel, not moved under the card) — just a soft ambient glow in
+   the active server's own colour added behind the pill, like the glow around the reference button. */
+.sv-cf-lead{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;border:1px solid var(--gold);background:rgba(242,181,107,.12);color:var(--gold);font-size:15px;box-shadow:0 0 26px 4px color-mix(in srgb,var(--c) 55%,transparent),0 0 60px 10px color-mix(in srgb,var(--c) 30%,transparent)}
+.sv-cf-lead .sv-sbadge{width:58px;flex:none}
 .sv-cf-lead b{font:400 20px/1 Anton,Impact,sans-serif;letter-spacing:.02em;color:#fff}
 .sv-cf-dots{display:flex;justify-content:center;gap:7px;padding-top:6px}
 .sv-cf-dot{width:8px;height:8px;border-radius:999px;background:rgba(255,255,255,.3);border:0;padding:0;cursor:pointer;transition:.3s}
