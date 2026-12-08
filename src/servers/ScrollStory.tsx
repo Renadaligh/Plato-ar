@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 /** Real scroll-driven parallax hero for the Servers Tournament page.
  *
@@ -74,7 +74,17 @@ export type ScrollStoryCopy = {
   arenaBody: string;
 };
 
-export default function ScrollStory({ copy, onRegister }: { copy: ScrollStoryCopy; onRegister: () => void }) {
+export default function ScrollStory({ copy, onRegister, headerRef }: {
+  copy: ScrollStoryCopy; onRegister: () => void;
+  /** The fixed site-header wrapper (ServersTournamentPage renders it): faded by this component's own
+   *  rAF loop, using the exact same scroll-progress values (`p`, `into`) everything else here already
+   *  reads — visible at the very top, faded out well before the corridor/door-zoom/"welcome to the
+   *  arena" beats (which it was visually fighting), then faded back in as the real page content
+   *  (participants onward) scrolls into view. Continuous and reversible, so it fades the same way on
+   *  scroll-up as scroll-down, and shares the `p`/`into` smoothing already in this loop — no extra
+   *  CSS transition needed. */
+  headerRef?: RefObject<HTMLDivElement | null>;
+}) {
   // `.sv-story` is both the tall scroll track AND the pin container: its own height (set in CSS) is
   // the scroll distance the rAF loop reads progress from, and `.sv-story-stage` sticky-pins inside it.
   // `storyRef.current.nextElementSibling` is the real page content that follows (servers grid, etc.) —
@@ -299,6 +309,18 @@ export default function ScrollStory({ copy, onRegister }: { copy: ScrollStoryCop
           arenaCopyRef.current.style.transform = `translate3d(${tx * -6}px,${(1 - welcomeO) * 24 + ty * -4 - into}px,0)`;
         }
         if (scrimBRef.current) scrimBRef.current.style.opacity = String(Math.max(roadO, welcomeO));
+
+        // Site header: visible at the very top (p≈0), faded out early — well before the road-copy/
+        // door-zoom/welcome beats, which start at p=0.18+ — then faded back in as the real page
+        // content (participants onward) scrolls up into view (`into` grows once .sv-zone's own top
+        // passes the viewport top). Math.max keeps it continuous and symmetric on scroll-up too.
+        if (headerRef?.current) {
+          const heroPhase = 1 - seg(p, 0.06, 0.16);
+          const zonePhase = zr ? clamp(into / (vh * 0.5)) : 0;
+          const hdrO = Math.max(heroPhase, zonePhase);
+          headerRef.current.style.opacity = String(hdrO);
+          headerRef.current.style.pointerEvents = hdrO > 0.05 ? 'auto' : 'none';
+        }
       }
       raf = requestAnimationFrame(loop);
     };

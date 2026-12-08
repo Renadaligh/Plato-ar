@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Header from '../components/Header';
 import RegisterDialog from './RegisterDialog';
 import ScrollStory from './ScrollStory';
@@ -84,6 +84,7 @@ export default function ServersTournamentPage() {
   const [hash, clearHash] = useHash();
   const pickerOpen = hash.startsWith('#servers');
   const pickerStart = hash.startsWith('#servers:') ? hash.slice('#servers:'.length) : undefined;
+  const headerWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!document.getElementById('sv-fonts')) {
@@ -102,6 +103,15 @@ export default function ServersTournamentPage() {
 
   return (
     <div className="sv-root" dir={ar ? 'rtl' : 'ltr'} lang={lang}>
+      {/* The main site header: fixed, but its OPACITY is driven by ScrollStory's own rAF loop via
+         headerRef — visible over the hero, faded out before the corridor/door-zoom/"welcome to the
+         arena" beats (where a fully-opaque fixed header was visually fighting the pin), then faded
+         back in once the real page content (participants onward) scrolls into view. Continuous and
+         scroll-position-driven both ways, not a hard show/hide. Wrapped to out-stack the full-screen
+         coverflow and register dialog too, for whenever it's the one currently visible. */}
+      <div className="sv-hdr-boost" ref={headerWrapRef}>
+        <Header page="tournament" forceLang="en" hideControls position="fixed" />
+      </div>
       {/* sv-pin: ONE continuous sticky-background pin, ported from the ground-truth prototype's own
          `.pin`/`.stage`/`margin-bottom:-100%` trick — ScrollStory's stage (hero → corridor → door-
          zoom → arena) stays pinned behind not just its own 640svh track but everything below it too
@@ -114,6 +124,7 @@ export default function ServersTournamentPage() {
       <div className="sv-pin">
         <ScrollStory
           onRegister={() => { window.location.hash = 'servers'; }}
+          headerRef={headerWrapRef}
           copy={{
             kicker: t.kicker, title: t.title, lead: t.lead,
             done: cd.done, days: cd.days, hours: cd.hours, mins: cd.mins, secs: cd.secs,
@@ -124,17 +135,6 @@ export default function ServersTournamentPage() {
         />
 
         <div className="sv-zone">
-          {/* The main site header, but only from here down — NOT over the pinned hero/corridor/arena
-             sequence above, which it was visually fighting with (covering the "Welcome to the arena"
-             text, clashing with the pin's own transitions). `position: sticky` means it has no
-             presence at all until this section's top reaches the viewport top (i.e. once you've
-             scrolled past the hero), then it sticks for the rest of the page (participants, sponsors,
-             final CTA, footer) — exactly the "show it here too" ask, without "fixed over everything"
-             breaking the hero. Still wrapped to out-stack the full-screen coverflow and register
-             dialog if either is open while this header is the one currently stuck on screen. */}
-          <div className="sv-hdr-boost">
-            <Header page="tournament" forceLang="en" hideControls position="sticky" />
-          </div>
           <div className="sv-wrap" id="sv-servers">
             <h2>{t.participantsH}</h2>
             <p className="sv-lead" style={{ margin: '14px 0 0', textAlign: 'start' }}>{t.participantsP}</p>

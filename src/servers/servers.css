@@ -89,9 +89,9 @@
 /* Hero beat (1st): kicker/title/lead/countdown only, anchored top-left — no CTA, small countdown so
    the painted scene stays the focus. inset-inline-start mirrors correctly for the Arabic/English toggle. */
 /* top now clears the fixed site header (--sv-hdr-h) added above this page, with a little breathing room. */
-/* Back to its pre-header offset — the header is sticky starting lower down the page now (see
-   .sv-hdr-boost in ServersTournamentPage.tsx), so it no longer overlaps the hero at all. */
-.sv-story-hero{position:absolute;inset-inline-start:22px;inset-inline-end:22px;top:max(9svh,72px);max-width:26rem;text-align:start;opacity:0;pointer-events:none;padding-inline-start:max(18px,env(safe-area-inset-left,0px));isolation:isolate;transition:opacity .05s linear}
+/* Clears the fixed site header again — it's visible (opacity-faded in by ScrollStory's rAF loop)
+   right at the top of the hero, so the kicker/title/countdown need room below it once more. */
+.sv-story-hero{position:absolute;inset-inline-start:22px;inset-inline-end:22px;top:max(9svh,calc(var(--sv-hdr-h) + 14px));max-width:26rem;text-align:start;opacity:0;pointer-events:none;padding-inline-start:max(18px,env(safe-area-inset-left,0px));isolation:isolate;transition:opacity .05s linear}
 .sv-story-hero.on{pointer-events:auto}
 .sv-story-hero h1{font-size:clamp(2rem,8vw,3.2rem);text-shadow:0 4px 24px rgba(0,0,0,.55)}
 .sv-story-hero p{max-width:22rem;margin:12px 0 0;color:var(--ink);opacity:.92;font-size:.92rem;text-shadow:0 2px 12px rgba(0,0,0,.5)}
@@ -196,12 +196,10 @@
 .sv-page{position:fixed;inset:0;z-index:1000;overflow:hidden;background:#0b0f24}
 .sv-page-bg{position:absolute;inset:0;background:radial-gradient(80% 60% at 50% 38%,var(--c) 0%,color-mix(in srgb,var(--c) 40%,#070a1a) 45%,#05070f 100%);transition:background .8s}
 .sv-motes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-/* Extra top padding (was 14px) pushes the back button + everything below it down a bit, per request,
-   and now also clears the fixed site header (--sv-hdr-h) that sits above this full-screen page. */
-/* Back to its pre-header offset too — the coverflow is its own full-screen overlay the sticky
-   header never reaches (it only engages lower down, inside .sv-zone), so no header clearance is
-   needed here; this is just the earlier "push the back button/title down a bit" request. */
-.sv-sel{position:relative;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:max(34px,calc(env(safe-area-inset-top) + 20px)) max(5vw,16px) max(14px,env(safe-area-inset-bottom))}
+/* Extra top padding (was 14px) pushes the back button + everything below it down a bit, per request;
+   also clears the fixed site header (--sv-hdr-h), which can still be faded in (Participants state)
+   when this screen is opened from the final-CTA register button. */
+.sv-sel{position:relative;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:max(calc(var(--sv-hdr-h) + 14px),calc(env(safe-area-inset-top) + var(--sv-hdr-h) + 6px)) max(5vw,16px) max(14px,env(safe-area-inset-bottom))}
 .sv-cf-head{display:flex;align-items:center;gap:12px;flex-wrap:nowrap}
 /* Title now lives inside .sv-stagep, directly above the card stack, instead of next to the back
    button — this is what puts real space between the two instead of a cramped single header row. */
