@@ -21,6 +21,8 @@ const CARD_ART: Record<string, string> = {
  *  different, asymmetric angles (not a mirror of each other) and are dimmed. */
 const SIDE = { L: { rot: 38, x: -0.8 }, R: { rot: -29, x: 0.84 } };
 
+const TEAM_CAPTAINS: Partial<Record<string, string>> = { ar: 'Wytie', in: 'FYX' };
+
 function prefersReducedMotion() {
   return matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
@@ -135,7 +137,7 @@ export default function ServersCoverflow({ lang, onPlayers, onRegister, paused }
                      + blurb baked into the card face), not as separate text below the carousel. */}
                   <div className="nm">
                     <span className="t">{ar ? srv.name.ar : srv.name.en}</span>
-                    <span className="d">{srv.desc[lang]}</span>
+                    <span className="d">Team Captain: {TEAM_CAPTAINS[srv.id] ?? 'To be announced'}</span>
                   </div>
                 </button>
               );

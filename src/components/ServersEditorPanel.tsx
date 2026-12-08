@@ -6,7 +6,7 @@ const TEAM_CAP = 10; // must match functions/api/servers-tournament/index.ts
 
 const SERVER_NAME: Record<string, { ar: string; en: string }> = {
   ar: { ar: 'العربي', en: 'Arabic' }, en: { ar: 'الإنجليزي', en: 'English' }, in: { ar: 'الهندي', en: 'Indian' },
-  fr: { ar: 'الفرنسي', en: 'French' }, es: { ar: 'الإسباني', en: 'Spanish' }, tr: { ar: 'التركي', en: 'Turkish' },
+  fr: { ar: 'الفرنسي', en: 'French' }, es: { ar: 'الإسباني', en: 'Spain' }, tr: { ar: 'التركي', en: 'Turkey' },
   my: { ar: 'الماليزي', en: 'Malay' }, ir: { ar: 'الإيراني', en: 'Iranian' },
   br: { ar: 'البرازيلي', en: 'Brazil' }, th: { ar: 'التايلندي', en: 'Thai' },
 };
