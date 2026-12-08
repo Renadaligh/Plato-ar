@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Header from '../components/Header';
 import RegisterDialog from './RegisterDialog';
 import ScrollStory from './ScrollStory';
 import ServersCoverflow from './ServersCoverflow';
@@ -101,6 +102,15 @@ export default function ServersTournamentPage() {
 
   return (
     <div className="sv-root" dir={ar ? 'rtl' : 'ltr'} lang={lang}>
+      {/* The main site header, on this page too (it's otherwise fully self-contained like /fear and
+         the bracket studio, so App.tsx never renders it here). Wrapped so its z-index wins even over
+         the full-screen coverflow (.sv-page, z-index:1000) and the register dialog — a position:fixed
+         element paints according to its nearest stacking-context-forming ancestor, not just its own
+         z-50, so this wrapper (position:relative + a higher z-index) re-parents it above both without
+         touching Header itself. It's still visually pinned to the viewport top either way. */}
+      <div className="sv-hdr-boost">
+        <Header page="tournament" forceLang="en" hideControls />
+      </div>
       {/* sv-pin: ONE continuous sticky-background pin, ported from the ground-truth prototype's own
          `.pin`/`.stage`/`margin-bottom:-100%` trick — ScrollStory's stage (hero → corridor → door-
          zoom → arena) stays pinned behind not just its own 640svh track but everything below it too

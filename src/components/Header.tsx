@@ -1,13 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider';
+import { translations } from '../i18n/translations';
 import { NAV, SOCIALS } from '../config/site';
 import BrandLockup from './BrandLockup';
 import HeroThemeToggle from './HeroThemeToggle';
 import { CloseIcon, DiscordIcon, MenuIcon } from './icons';
 import LanguageSwitcher from './LanguageSwitcher';
 
-export default function Header({ page }: { page: 'home' | 'news' | 'game' | 'tournament' | 'tournaments' | 'bracket' | 'admin' }) {
-  const { t, dir, lang } = useI18n();
+export default function Header({ page, forceLang, hideControls }: {
+  page: 'home' | 'news' | 'game' | 'tournament' | 'tournaments' | 'bracket' | 'admin';
+  /** Pin this header to one language regardless of the site's own toggle — for a page (like Servers
+   *  Tournament) that forces its own content to a single language too. */
+  forceLang?: 'en' | 'ar';
+  /** Hide the language switcher and the light/dark toggle entirely. */
+  hideControls?: boolean;
+}) {
+  const ctx = useI18n();
+  const lang = forceLang ?? ctx.lang;
+  const dir = forceLang ? (forceLang === 'ar' ? 'rtl' : 'ltr') : ctx.dir;
+  const t = forceLang ? translations[forceLang] : ctx.t;
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState('#top');
@@ -61,8 +72,12 @@ export default function Header({ page }: { page: 'home' | 'news' | 'game' | 'tou
         </nav>
         <div className="flex items-center gap-2">
           <a href={SOCIALS.discord} target="_blank" rel="noopener noreferrer" className="pill hdr-discord" aria-label="Discord"><DiscordIcon className="h-5 w-5" /><span>Discord</span></a>
-          <HeroThemeToggle />
-          <LanguageSwitcher />
+          {!hideControls && (
+            <>
+              <HeroThemeToggle />
+              <LanguageSwitcher />
+            </>
+          )}
           <a href="/bracket" aria-current={active === '/bracket' ? 'page' : undefined} className="pill hidden !px-4 font-bold lg:inline-flex" style={{ background: 'linear-gradient(135deg,#3d7bff,#5b5ff0)', borderColor: 'transparent', color: '#fff' }}>{t.navAccount}</a>
           <button ref={burger} type="button" className="pill !px-0 lg:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? t.closeMenu : t.menu}>
             {open ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
