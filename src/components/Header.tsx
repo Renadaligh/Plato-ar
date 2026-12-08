@@ -7,13 +7,18 @@ import HeroThemeToggle from './HeroThemeToggle';
 import { CloseIcon, DiscordIcon, MenuIcon } from './icons';
 import LanguageSwitcher from './LanguageSwitcher';
 
-export default function Header({ page, forceLang, hideControls }: {
+export default function Header({ page, forceLang, hideControls, position = 'fixed' }: {
   page: 'home' | 'news' | 'game' | 'tournament' | 'tournaments' | 'bracket' | 'admin';
   /** Pin this header to one language regardless of the site's own toggle — for a page (like Servers
    *  Tournament) that forces its own content to a single language too. */
   forceLang?: 'en' | 'ar';
   /** Hide the language switcher and the light/dark toggle entirely. */
   hideControls?: boolean;
+  /** 'fixed' (default, every other page): glued to the viewport top for the whole scroll.
+   *  'sticky': normal document flow until this element's own position scrolls to the top, then it
+   *  sticks — used where a page only wants the header to kick in partway down (e.g. Servers
+   *  Tournament, where a `fixed` header fought visually with its own pinned-background hero). */
+  position?: 'fixed' | 'sticky';
 }) {
   const ctx = useI18n();
   const lang = forceLang ?? ctx.lang;
@@ -53,7 +58,7 @@ export default function Header({ page, forceLang, hideControls }: {
   // Transparent over the hero (soft dark fade behind the text); becomes dark glass once scrolled or when the mobile menu is open.
   const solid = scrolled || open;
   return (
-    <header data-solid={solid} className="hdr fixed inset-x-0 top-0 z-50">
+    <header data-solid={solid} className={`hdr ${position} inset-x-0 top-0 z-50`}>
       <div dir="ltr" className="flex items-center justify-between gap-4 px-[clamp(1rem,4vw,3.5rem)] py-3 sm:py-4">
         <BrandLockup collapsed={!solid} />
         <nav dir={dir} aria-label="Primary" className="hidden lg:absolute lg:left-1/2 lg:block lg:-translate-x-1/2">
