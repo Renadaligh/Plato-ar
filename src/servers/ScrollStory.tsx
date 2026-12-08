@@ -30,6 +30,16 @@ type Scene = {
   IW: number; IH: number; TOP: number; PAD: number; DOOR: Door;
   near: string | null; NEAR_Y: number; bgF: number; fgF: number; panEnd: number; zoomStart: number;
   bg: string; mid: string; fg: string;
+  /** `bg`'s own native pixel height — almost always equal to IH (one unified painting sliced into
+   *  layers, the original assumption `k`'s coverage math was built on). The new mobile scene breaks
+   *  that: `bg` is only the 1672px-tall hero shot, while `mid`/`fg` now share a much taller 3574px
+   *  canvas (hero+gap+corridor stacked). Sizing `bg` with the SAME k chosen for that taller canvas
+   *  under-scales it — 1672×k comes out shorter than the viewport, so `bg` can never fully cover it,
+   *  showing the stage's own dark background through the gap at some point in every scroll position.
+   *  `bgH` lets `bg` get its own independent "cover" scale (`kBg`, computed the same way `k` is, but
+   *  against `bgH` instead of `IH`) and its own small pan range, instead of inheriting one sized for
+   *  a canvas several times taller than it. */
+  bgH: number;
   AW: number; AH: number; FLY: number; sky: string; arMid: string | null; floor: string;
 };
 
@@ -50,22 +60,25 @@ const SCENES: Record<'m' | 'd', Scene> = {
     // alpha-blended FROM that same dark color back to the real corridor colors — a proper cross-fade
     // through black with no hard seam either direction (widened from an initial ~170px per request,
     // for a visibly bigger dark gap between the two scenes). out-fg.webp (the character) is unchanged:
-    // opaque for its own first 1672 rows, transparent for the rest. DOOR re-measured directly off
-    // mid.webp's own corridor archway by brightness-thresholding the glowing opening (the visible-sky
-    // pixels beyond the doorway, not the warm stone around it): it spans source rows 694–1365 and
-    // columns 300–597 within the corridor block, i.e. x-center≈450, y-center≈1030, height≈671. The
-    // door-zoom math (`sx/sy` in the rAF loop) places (DOOR.x, DOOR.y) at screen-center once fully
-    // zoomed in, so DOOR must be the opening's CENTER — the previous value (y:2367) was actually the
-    // archway's TOP edge (1672 + 695), not its center, which pointed the fully-zoomed frame at the
-    // vaulted ceiling curve above the doorway instead of the doorway itself; at the zoom's largest
-    // scale (4×+) that few-hundred-pixel offset was magnified into a clearly mis-centered/misframed
-    // final shot, with stray content peeking in at the edges. Fixed to the opening's true center,
-    // shifted down by the 1672px hero height the corridor sits after: y 1030→2702, and DOOR.h to the
-    // opening's actual measured height (was an unrelated 740, now 671). NEAR_Y is unchanged (192→1864,
-    // the near arch's own placement, not derived from DOOR).
-    IW: 941, IH: 3574, TOP: 0, PAD: 0, DOOR: { x: 450, y: 2702, h: 671 },
-    near: '/images/servers/mobile/cor-near.webp', NEAR_Y: 1864, bgF: 0.7, fgF: 1, panEnd: 0.5, zoomStart: 0.5,
-    bg: '/images/servers/mobile/out-bg.webp', mid: '/images/servers/mobile/mid.webp', fg: '/images/servers/mobile/out-fg.webp',
+    // opaque for its own first 1672 rows, transparent for the rest. DOOR is the brightness-threshold
+    // measurement from before (source rows 694–1365, columns 300–597 → x-center 450, y-center 1030,
+    // height 671 — shifted down by the 1672px hero height the corridor sits after: center y 1030→2702):
+    // rendering this exact (x, y, h) through the same rAF transform math at several scroll positions
+    // (0.65 through 0.82) keeps the colosseum silhouette and the two walking figures consistently
+    // centered through the whole zoom in that render, so this geometry itself checks out. If the live
+    // zoom still lands off-center after this round, it's worth a hard refresh before re-testing — mid.webp
+    // and out-fg.webp keep the same filenames release to release, so a browser can easily be holding an
+    // older cached copy of one of them while running the newest JS built against the newer file's
+    // coordinates, which would desync exactly like this.
+    // NEAR_Y is unchanged (192→1864), but `near` itself (a separate nearest-arch asset, layered in
+    // front of the corridor for extra depth) is dropped for this art: the new corridor art already
+    // paints its own complete, detailed archway, so the extra layer was pure redundancy — worse, its
+    // own semi-transparent arch shape, revealed mid-pan, didn't line up with the corridor's real
+    // doorway and showed as a stray dark patch inside it. `near: null` turns it off completely (same
+    // as the desktop scene already does).
+    IW: 941, IH: 3574, TOP: 0, PAD: 374, DOOR: { x: 450, y: 2702, h: 671 },
+    near: null, NEAR_Y: 0, bgF: 0.7, fgF: 1, panEnd: 0.5, zoomStart: 0.5,
+    bg: '/images/servers/mobile/out-bg.webp', mid: '/images/servers/mobile/mid.webp', fg: '/images/servers/mobile/out-fg.webp', bgH: 1672,
     // New arena-reveal art: ar-floor.webp is now a FULL 941×1672 canvas (the stands/crowd/tunnel and
     // the floor combined into one image, with a transparent wedge at its own top for the sky layer
     // to show through — the converging dark side-walls framing that gap are part of this image, not
@@ -76,7 +89,7 @@ const SCENES: Record<'m' | 'd', Scene> = {
   d: {
     IW: 1182, IH: 1330, TOP: 0, PAD: 150, DOOR: { x: 582, y: 1053, h: 284 },
     near: null, NEAR_Y: 0, bgF: 0.6, fgF: 1, panEnd: 0.36, zoomStart: 0.34,
-    bg: '/images/servers/desktop/d-bg.webp', mid: '/images/servers/desktop/d-front.webp', fg: '/images/servers/desktop/d-fg.webp',
+    bg: '/images/servers/desktop/d-bg.webp', mid: '/images/servers/desktop/d-front.webp', fg: '/images/servers/desktop/d-fg.webp', bgH: 1330,
     AW: 1672, AH: 941, FLY: 670, sky: '/images/servers/desktop/d-ar.webp', arMid: null, floor: '/images/servers/desktop/d-ar-floor.webp',
   },
 };
@@ -189,9 +202,9 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
     };
     if (finePointer) window.addEventListener('pointermove', onPointerMove);
 
-    let IW = 0, IH = 0, TOP = 0, FG_PAD = 0, DOOR: Door = { x: 0, y: 0, h: 0 }, AW = 0, AH = 0, AR_FLOOR_Y = 0,
+    let IW = 0, IH = 0, BGH = 0, TOP = 0, FG_PAD = 0, DOOR: Door = { x: 0, y: 0, h: 0 }, AW = 0, AH = 0, AR_FLOOR_Y = 0,
       BGF = 1, FGF = 1, PANEND = 0.5, ZSTART = 0.5, NEAR: number | null = null, mode = '';
-    let vw = 0, vh = 0, colw = 0, k = 1, maxPan = 0;
+    let vw = 0, vh = 0, colw = 0, k = 1, maxPan = 0, kBg = 1, bgOffX = 0, bgMaxPan = 0;
 
     const layout = () => {
       const stage = stageRef.current, frame = frameRef.current, bg = bgRef.current, fg = fgRef.current, near = nearRef.current;
@@ -202,7 +215,7 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
       if (md !== mode) {
         mode = md;
         const c = SCENES[md];
-        IW = c.IW; IH = c.IH; TOP = c.TOP; DOOR = c.DOOR; AW = c.AW; AH = c.AH;
+        IW = c.IW; IH = c.IH; BGH = c.bgH; TOP = c.TOP; DOOR = c.DOOR; AW = c.AW; AH = c.AH;
         FG_PAD = c.PAD; AR_FLOOR_Y = c.FLY; BGF = c.bgF; FGF = c.fgF; PANEND = c.panEnd; ZSTART = c.zoomStart;
         NEAR = c.near ? c.NEAR_Y : null;
         near.style.display = c.near ? '' : 'none';
@@ -229,7 +242,18 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
       // numbers exactly, since width-fit already covered height there.
       k = Math.max(colw / IW, vh / IH) * 1.04;
       const w = `${IW * k}px`;
-      bg.style.width = w; fg.style.width = w; near.style.width = w;
+      fg.style.width = w; near.style.width = w;
+      // `bg` gets its OWN cover-scale against its own native height (`BGH`), not the shared `k` above
+      // (which is sized to cover against `IH` — the much taller combined mid/fgTop canvas on the new
+      // mobile scene, where bg is only the 1672px-tall hero shot). Using the shared k here left bg
+      // under-scaled (1672×k came out shorter than the viewport), so it could never fully cover the
+      // screen at any scroll position — the stage's own dark background showed through the gap. See
+      // the `bgH` field comment on the Scene type for the full story. For the desktop scene, where
+      // bg/mid/fg all share one canvas (bgH === IH), kBg === k and nothing changes.
+      kBg = Math.max(colw / IW, vh / BGH) * 1.04;
+      bg.style.width = `${IW * kBg}px`;
+      bgOffX = (colw - IW * kBg) / 2;
+      bgMaxPan = BGH * kBg - vh;
       if (NEAR != null) {
         near.style.top = `${NEAR * k}px`;
         near.style.transformOrigin = `${DOOR.x * k}px ${(DOOR.y - NEAR) * k}px`;
@@ -267,7 +291,15 @@ export default function ScrollStory({ copy, onRegister, headerRef, suppressHeade
         const offX = (colw - IW * k) / 2;
         const top0 = TOP * k;
         const fy = -(top0 + (maxPan - top0) * pan);
-        bgRef.current.style.transform = tf(offX + tx * 3, fy * BGF + ty * 4);
+        // `bg` pans through its OWN (independently-scaled, see `kBg` above) range, driven by the same
+        // `pan` phase-progress rather than `fy` — `fy` is sized for the much taller combined mid/fgTop
+        // canvas, and reusing it here (the old code) dragged bg far outside its own short, independently-
+        // covering range, reopening the exact gap kBg's bigger scale was meant to close. On the desktop
+        // scene bgH===IH so kBg===k and bgTop0/bgMaxPan come out identical to top0/maxPan — this is a
+        // no-op change there, `fy` and the expression below produce the same number.
+        const bgTop0 = TOP * kBg;
+        const bgFy = -(bgTop0 + (bgMaxPan - bgTop0) * pan);
+        bgRef.current.style.transform = tf(bgOffX + tx * 3, bgFy * BGF + ty * 4);
         if (fgTopRef.current) fgTopRef.current.style.transform = `translate3d(0,${(FGF - 1) * fy}px,0)`;
 
         // B: zoom through the lit door.
