@@ -186,12 +186,18 @@
 .sv-page{position:fixed;inset:0;z-index:1000;overflow:hidden;background:#0b0f24}
 .sv-page-bg{position:absolute;inset:0;background:radial-gradient(80% 60% at 50% 38%,var(--c) 0%,color-mix(in srgb,var(--c) 40%,#070a1a) 45%,#05070f 100%);transition:background .8s}
 .sv-motes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.sv-sel{position:relative;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:max(14px,env(safe-area-inset-top)) max(5vw,16px) max(14px,env(safe-area-inset-bottom))}
+/* Extra top padding (was 14px) pushes the back button + everything below it down a bit, per request. */
+.sv-sel{position:relative;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:max(34px,calc(env(safe-area-inset-top) + 20px)) max(5vw,16px) max(14px,env(safe-area-inset-bottom))}
 .sv-cf-head{display:flex;align-items:center;gap:12px;flex-wrap:nowrap}
-.sv-cf-head h1{flex:1;min-width:0;font-size:clamp(1.1rem,5.2vw,2rem);line-height:1.1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Title now lives inside .sv-stagep, directly above the card stack, instead of next to the back
+   button — this is what puts real space between the two instead of a cramped single header row. */
+.sv-cf-title{flex:none;min-width:0;font-size:clamp(1.1rem,5.2vw,2rem);line-height:1.1;margin:0;text-align:center}
 .sv-back{flex:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.2);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer}
 .sv-back:focus-visible{outline:3px solid #fff;outline-offset:3px}
-.sv-stagep{display:grid;align-content:center;justify-items:center;gap:clamp(16px,3.5vh,30px);min-height:0}
+/* A bit more breathing room above the title/cards and below the badge+name (was a flat
+   clamp(16px,3.5vh,30px) for every gap) so the whole block reads more centred on the screen and the
+   leader row sits a little further from the card than before. */
+.sv-stagep{display:grid;align-content:center;justify-items:center;row-gap:clamp(20px,4.5vh,38px);min-height:0;padding-top:clamp(8px,2vh,22px)}
 /* the carousel: a fixed card width (--cw), cards absolutely centered and offset in 3D by cardStyle() */
 .sv-cf{--cw:min(58vw,300px,42svh);position:relative;width:100%;height:calc(var(--cw) * 1.4333);perspective:1100px;touch-action:pan-y;user-select:none}
 .sv-cfc{position:absolute;left:50%;top:0;width:var(--cw);aspect-ratio:3/4.3;margin-left:calc(var(--cw) / -2);border:0;padding:0;border-radius:0;overflow:hidden;cursor:pointer;color:#fff;background:#0e1430;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .55s;box-shadow:0 26px 60px rgba(0,0,0,.55)}

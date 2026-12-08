@@ -102,10 +102,10 @@ export default function ServersCoverflow({ lang, initial, onRegister, onClose }:
       <div className="sv-sel">
         <div className="sv-cf-head">
           <button type="button" className="sv-back" onClick={onClose}>{ar ? '→ الساحة' : '← Arena'}</button>
-          <h1>{ar ? 'اختر سيرفرك' : 'Choose your server'}</h1>
         </div>
 
         <div className="sv-stagep">
+          <h1 className="sv-cf-title">{ar ? 'اختر سيرفرك' : 'Choose your server'}</h1>
           <div
             className="sv-cf"
             role="listbox"
