@@ -74,7 +74,7 @@ export type ScrollStoryCopy = {
   arenaBody: string;
 };
 
-export default function ScrollStory({ copy, onRegister, headerRef }: {
+export default function ScrollStory({ copy, onRegister, headerRef, suppressHeaderRef }: {
   copy: ScrollStoryCopy; onRegister: () => void;
   /** The fixed site-header wrapper (ServersTournamentPage renders it): faded by this component's own
    *  rAF loop, using the exact same scroll-progress values (`p`, `into`) everything else here already
@@ -84,6 +84,11 @@ export default function ScrollStory({ copy, onRegister, headerRef }: {
    *  scroll-up as scroll-down, and shares the `p`/`into` smoothing already in this loop — no extra
    *  CSS transition needed. */
   headerRef?: RefObject<HTMLDivElement | null>;
+  /** When true, headerRef is forced to opacity 0 instead of its normal scroll-driven value — set
+   *  while the full-screen coverflow or register dialog is open, each of which has its own always-
+   *  solid header, so the two don't double up on screen. A plain ref (not state) since it's read
+   *  every rAF frame and must never retrigger this effect. */
+  suppressHeaderRef?: RefObject<boolean>;
 }) {
   // `.sv-story` is both the tall scroll track AND the pin container: its own height (set in CSS) is
   // the scroll distance the rAF loop reads progress from, and `.sv-story-stage` sticky-pins inside it.
@@ -310,14 +315,26 @@ export default function ScrollStory({ copy, onRegister, headerRef }: {
         }
         if (scrimBRef.current) scrimBRef.current.style.opacity = String(Math.max(roadO, welcomeO));
 
-        // Site header: visible at the very top (p≈0), faded out early — well before the road-copy/
-        // door-zoom/welcome beats, which start at p=0.18+ — then faded back in as the real page
-        // content (participants onward) scrolls up into view (`into` grows once .sv-zone's own top
-        // passes the viewport top). Math.max keeps it continuous and symmetric on scroll-up too.
+        // Site header: stays fully visible through the hero's own pan (p up to ~0.3, still "just
+        // scenery" — was fading out far too early, at p=0.16, while still clearly in the hero) and
+        // only fades out as the corridor/door-zoom actually takes over, well before the "welcome to
+        // the arena" beat (p=0.18+ for road-copy, 0.88+ for welcome) — that corridor→arena hide is
+        // unchanged (confirmed good). Then faded back in as the real page content (participants
+        // onward) scrolls up into view. `.sv-zone` has its own 40svh (0.4·vh) padding-top before the
+        // Participants heading actually appears (so the pinned arena stays visible a bit longer
+        // first) — subtracting that out and using a short 0.2·vh ramp means the header is already
+        // fully back by the time that heading is on screen, instead of still ramping up when the
+        // user first sees it. Math.max keeps it continuous and symmetric on scroll-up too.
         if (headerRef?.current) {
-          const heroPhase = 1 - seg(p, 0.06, 0.16);
-          const zonePhase = zr ? clamp(into / (vh * 0.5)) : 0;
-          const hdrO = Math.max(heroPhase, zonePhase);
+          let hdrO: number;
+          if (suppressHeaderRef?.current) {
+            hdrO = 0;
+          } else {
+            const heroPhase = 1 - seg(p, 0.3, 0.42);
+            const intoContent = Math.max(0, into - vh * 0.4);
+            const zonePhase = zr ? clamp(intoContent / (vh * 0.2)) : 0;
+            hdrO = Math.max(heroPhase, zonePhase);
+          }
           headerRef.current.style.opacity = String(hdrO);
           headerRef.current.style.pointerEvents = hdrO > 0.05 ? 'auto' : 'none';
         }

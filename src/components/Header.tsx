@@ -7,7 +7,7 @@ import HeroThemeToggle from './HeroThemeToggle';
 import { CloseIcon, DiscordIcon, MenuIcon } from './icons';
 import LanguageSwitcher from './LanguageSwitcher';
 
-export default function Header({ page, forceLang, hideControls, position = 'fixed', forceTransparent }: {
+export default function Header({ page, forceLang, hideControls, position = 'fixed', forceTransparent, forceSolid }: {
   page: 'home' | 'news' | 'game' | 'tournament' | 'tournaments' | 'bracket' | 'admin';
   /** Pin this header to one language regardless of the site's own toggle — for a page (like Servers
    *  Tournament) that forces its own content to a single language too. */
@@ -24,6 +24,12 @@ export default function Header({ page, forceLang, hideControls, position = 'fixe
    *  header's opacity, and which never wants the separate "scrolled" background swap at all, just
    *  the collapsed icon, fading in and out. */
   forceTransparent?: boolean;
+  /** The opposite: always show the solid dark-glass background + full wordmark, regardless of the
+   *  real page's own scroll position — for a header placed inside a full-screen overlay (like the
+   *  server-picker/coverflow) that has no "hero photo" to be transparent over in the first place, so
+   *  there's no `window.scrollY` signal to trust here. Independent of forceTransparent/opacity-fade
+   *  logic elsewhere — this component doesn't know or care whether some other page is fading it. */
+  forceSolid?: boolean;
 }) {
   const ctx = useI18n();
   const lang = forceLang ?? ctx.lang;
@@ -61,7 +67,7 @@ export default function Header({ page, forceLang, hideControls, position = 'fixe
   }, [open]);
 
   // Transparent over the hero (soft dark fade behind the text); becomes dark glass once scrolled or when the mobile menu is open.
-  const solid = forceTransparent ? open : (scrolled || open);
+  const solid = forceSolid ? true : forceTransparent ? open : (scrolled || open);
   return (
     <header data-solid={solid} className={`hdr ${position} inset-x-0 top-0 z-50`}>
       <div dir="ltr" className="flex items-center justify-between gap-4 px-[clamp(1rem,4vw,3.5rem)] py-3 sm:py-4">

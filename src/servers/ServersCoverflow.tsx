@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Header from '../components/Header';
 import { SERVERS } from './config';
 import ServerBadge from './ServerBadge';
 
@@ -97,6 +98,11 @@ export default function ServersCoverflow({ lang, initial, onRegister, onClose }:
 
   return (
     <div ref={page} className="sv-page" style={{ '--c': s.color, '--c2': s.light } as React.CSSProperties} dir={ar ? 'rtl' : 'ltr'}>
+      {/* Always solid + full wordmark here (forceSolid) — this screen has its own gradient
+         background, not a hero photo, so there's no "transparent over the hero, darken once
+         scrolled" moment to fade through the way the main scroll page has; it's independent of that
+         page's own opacity-fade logic entirely. */}
+      <Header page="tournament" forceLang="en" hideControls forceSolid />
       <div className="sv-page-bg" />
       <canvas ref={motesRef} className="sv-motes" />
       <div className="sv-sel">

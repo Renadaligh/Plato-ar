@@ -39,7 +39,7 @@ const T = {
     teamsOfTwo: (n: number) => `${n} ${n === 1 ? 'فريق' : 'فرق'} من اثنين`,
     none: 'لسا ما فيه فرق معتمدة.',
     sponsorsH: 'برعاية', footer: 'بطولات بلاتو · الموسم الثاني',
-    finalTitle: 'سيرفرك يحتاجك', finalBody: 'التسجيل مفتوح لين ما تبدأ البطولة.',
+    finalTitle: 'سيرفرك يحتاجك', finalBody: 'لا تكون المتفرج. سجّل الحين وكون وحد من الأبطال اللي يدافعون عن سيرفرهم بالساحة.',
   },
   en: {
     kicker: 'Season 2', title: 'Servers Tournament', lead: 'Every server sends its best, and the arena decides who rules.',
@@ -50,7 +50,7 @@ const T = {
     teamsOfTwo: (n: number) => `${n} ${n === 1 ? 'team' : 'teams'} of 2`,
     none: 'No approved teams yet.',
     sponsorsH: 'Sponsored by', footer: 'Plato Tournaments · Season 2',
-    finalTitle: 'Your server needs you', finalBody: 'Registration is open until the tournament starts.',
+    finalTitle: 'Your server needs you', finalBody: "Don't just watch from the stands. Sign up now and become one of the fighters defending your server's name in the arena.",
   },
 } as const;
 
@@ -85,6 +85,12 @@ export default function ServersTournamentPage() {
   const pickerOpen = hash.startsWith('#servers');
   const pickerStart = hash.startsWith('#servers:') ? hash.slice('#servers:'.length) : undefined;
   const headerWrapRef = useRef<HTMLDivElement>(null);
+  // Plain ref, not state: ScrollStory's rAF loop reads it every frame to force the outer, fading
+  // header to opacity 0 while the coverflow (which has its own always-solid header) is open — so
+  // the two never show at once if the coverflow is opened from the final CTA, where the outer one
+  // would otherwise still be at full opacity.
+  const suppressHeaderRef = useRef(false);
+  useEffect(() => { suppressHeaderRef.current = pickerOpen; }, [pickerOpen]);
 
   useEffect(() => {
     if (!document.getElementById('sv-fonts')) {
@@ -125,6 +131,7 @@ export default function ServersTournamentPage() {
         <ScrollStory
           onRegister={() => { window.location.hash = 'servers'; }}
           headerRef={headerWrapRef}
+          suppressHeaderRef={suppressHeaderRef}
           copy={{
             kicker: t.kicker, title: t.title, lead: t.lead,
             done: cd.done, days: cd.days, hours: cd.hours, mins: cd.mins, secs: cd.secs,

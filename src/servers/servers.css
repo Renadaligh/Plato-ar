@@ -8,8 +8,10 @@
    since this stylesheet only loads while this page's JS chunk is mounted. */
 :root{--night:#0e1430;--blue:#2b3f9e;--gold:#f2b56b;--ink:#f4f1ea;--mute:#b9bfd6;--sv-hdr-h:72px}
 /* Re-parents the fixed main-site Header into a stacking context above .sv-page (z-index:1000) and
-   RegisterDialog, so it stays visible over the coverflow and the register popup too. */
-.sv-hdr-boost{position:relative;z-index:1200}
+   RegisterDialog, so it stays visible over the coverflow and the register popup too. The opacity
+   itself is set every frame by ScrollStory's rAF loop (continuous, already smooth) — this transition
+   is just a safety net so a dropped frame still reads as a fade, never a snap. */
+.sv-hdr-boost{position:relative;z-index:1200;transition:opacity .2s linear}
 .sv-root{color-scheme:dark;background:var(--night);color:var(--ink);min-height:100svh;font:16px/1.6 Barlow,"IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
 /* :not(.sv-hdr-boost):not(.sv-hdr-boost *) carves the Header (the main site's own component, with
    its own Tailwind-authored sizing) out of this reset — `min-width:0` here was overriding its
@@ -82,7 +84,9 @@
    fixed at its source (the svh/dvh/lvh stage-sizing fix above), there's no exposed gap left for a
    lighter scrim to protect — so the fuller, more contrasty original darkening (the "glow" look on
    the hero) is safe to restore as-is. */
-.sv-story-shade{position:absolute;inset:auto 0 0 0;height:34%;pointer-events:none;background:linear-gradient(180deg,rgba(14,20,48,0),rgba(14,20,48,.92) 55%,#0e1430)}
+/* A touch darker than before (.08 at the top instead of 0, .97 at 55% instead of .92) — more dim
+   right around the warrior figure at the bottom of the first hero image, per request. */
+.sv-story-shade{position:absolute;inset:auto 0 0 0;height:34%;pointer-events:none;background:linear-gradient(180deg,rgba(14,20,48,.08),rgba(14,20,48,.97) 55%,#0e1430)}
 .sv-story-scrimB{position:absolute;inset:auto 0 0 0;height:72%;pointer-events:none;opacity:0;background:linear-gradient(180deg,rgba(8,11,28,0),rgba(8,11,28,.6) 32%,rgba(8,11,28,.82) 55%,rgba(8,11,28,.95))}
 .sv-story-dim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(14,20,48,.55),var(--night) 85%);opacity:0}
 .sv-story-flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(60% 50% at 50% 50%,#fffaf0 0%,#fff3dc 55%,#f7d9a8 100%)}
@@ -125,6 +129,10 @@
 
 .sv-section{padding-block:clamp(48px,8vh,88px)}
 .sv-section h2{font-size:clamp(1.7rem,4.5vw,2.6rem);text-align:center}
+/* The "Participants" heading isn't inside a .sv-section (it's left-aligned, above the server grid),
+   so it never got the sizing above — it was falling back to the plain browser h2 size. Bigger now,
+   per request. */
+#sv-servers h2{font-size:clamp(2.1rem,5.6vw,3.1rem)}
 .sv-lead{max-width:38rem;margin:14px auto 0;text-align:center;color:var(--mute)}
 
 /* sv-pin: the shared ancestor ServersTournamentPage wraps ScrollStory + everything below it in, so
