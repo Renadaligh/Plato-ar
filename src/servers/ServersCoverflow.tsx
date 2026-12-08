@@ -14,6 +14,8 @@ const CARD_ART: Record<string, string> = {
   tr: '/images/servers/cards/card-tr.webp',
   ma: '/images/servers/cards/card-ma.webp',
   pe: '/images/servers/cards/card-pe.webp',
+  br: '/images/servers/cards/card-br.webp',
+  th: '/images/servers/cards/card-th.webp',
 };
 
 /** Three cards at once, all the same size and height, same vertical level. The side cards turn in 3D at

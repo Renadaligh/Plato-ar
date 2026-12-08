@@ -3,8 +3,8 @@
 import { currentUser } from './_auth';
 import type { Ctx } from './_lib';
 
-/** Must match the eight server ids used on the Servers Tournament page. */
-export const SERVERS = ['en', 'es', 'tr', 'fr', 'in', 'ar', 'my', 'ir'] as const;
+/** Must match the server ids used on the Servers Tournament page (src/servers/config.ts). */
+export const SERVERS = ['en', 'es', 'tr', 'fr', 'in', 'ar', 'my', 'ir', 'br', 'th'] as const;
 export type ServerId = (typeof SERVERS)[number];
 export const isServerId = (s: string): s is ServerId => (SERVERS as readonly string[]).includes(s);
 
