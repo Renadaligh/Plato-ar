@@ -74,7 +74,7 @@ export type ScrollStoryCopy = {
   arenaBody: string;
 };
 
-export default function ScrollStory({ copy, onRegister, headerRef, suppressHeaderRef }: {
+export default function ScrollStory({ copy, onRegister, headerRef, suppressHeaderRef, onHeaderSolidChange }: {
   copy: ScrollStoryCopy; onRegister: () => void;
   /** The fixed site-header wrapper (ServersTournamentPage renders it): faded by this component's own
    *  rAF loop, using the exact same scroll-progress values (`p`, `into`) everything else here already
