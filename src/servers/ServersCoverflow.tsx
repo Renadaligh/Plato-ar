@@ -101,8 +101,13 @@ export default function ServersCoverflow({ lang, initial, onRegister, onClose }:
       {/* Always solid + full wordmark here (forceSolid) — this screen has its own gradient
          background, not a hero photo, so there's no "transparent over the hero, darken once
          scrolled" moment to fade through the way the main scroll page has; it's independent of that
-         page's own opacity-fade logic entirely. */}
-      <Header page="tournament" forceLang="en" hideControls forceSolid />
+         page's own opacity-fade logic entirely.
+         Wrapped in .sv-hdr-boost (same class the outer page header uses) so the page-wide
+         min-width:0 reset skips it too — otherwise its Discord/menu pill buttons collapse into
+         tall ovals, the same bug fixed earlier for the outer header. */}
+      <div className="sv-hdr-boost">
+        <Header page="tournament" forceLang="en" hideControls forceSolid />
+      </div>
       <div className="sv-page-bg" />
       <canvas ref={motesRef} className="sv-motes" />
       <div className="sv-sel">
