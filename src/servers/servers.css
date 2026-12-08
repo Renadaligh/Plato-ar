@@ -33,7 +33,15 @@
 /* Scroll-parallax hero — ported 1:1 from the ground-truth Stage.jsx/servers-tournament.css: a pinned
    painted scene (colosseum outside -> down into the corridor -> zoom through the door -> arena), now
    live on both mobile and desktop (the component itself picks the right painting per isWide()). */
-.sv-story{position:relative;height:640svh}
+/* This is just the scroll-height placeholder that makes the pinned stage's sticky range possible —
+   it has no visible content of its own. But it's a LATER sibling than .sv-story-stage with the same
+   (auto) stacking level, so without pointer-events:none it paints/hit-tests ABOVE the pinned stage
+   for the entire 640svh scroll range, invisibly swallowing every tap meant for the stage's own
+   content underneath it (the corridor's Register button included) — confirmed by reproducing the
+   exact DOM/CSS in a headless browser and checking document.elementFromPoint() at the button's own
+   screen coordinates: it resolved to this div, not the button, even though the button was correctly
+   laid out and fully inside the visible viewport. */
+.sv-story{position:relative;height:640svh;pointer-events:none}
 /* height:100svh first for browsers without the newer units; 100lvh after it wins where supported.
    lvh (not dvh) is the deliberate choice: it's the LARGEST possible viewport (bar fully collapsed)
    but, unlike dvh, it's a fixed value that doesn't itself resize as Safari's address bar
