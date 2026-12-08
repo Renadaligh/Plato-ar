@@ -186,11 +186,11 @@
 .sv-stagep{display:grid;align-content:center;justify-items:center;gap:clamp(16px,3.5vh,30px);min-height:0}
 /* the carousel: a fixed card width (--cw), cards absolutely centered and offset in 3D by cardStyle() */
 .sv-cf{--cw:min(58vw,300px,42svh);position:relative;width:100%;height:calc(var(--cw) * 1.4333);perspective:1100px;touch-action:pan-y;user-select:none}
-.sv-cfc{position:absolute;left:50%;top:0;width:var(--cw);aspect-ratio:3/4.3;margin-left:calc(var(--cw) / -2);border:0;padding:0;border-radius:20px;overflow:hidden;cursor:pointer;color:#fff;background:#0e1430;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .55s;box-shadow:0 26px 60px rgba(0,0,0,.55)}
+.sv-cfc{position:absolute;left:50%;top:0;width:var(--cw);aspect-ratio:3/4.3;margin-left:calc(var(--cw) / -2);border:0;padding:0;border-radius:0;overflow:hidden;cursor:pointer;color:#fff;background:#0e1430;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .55s;box-shadow:0 26px 60px rgba(0,0,0,.55)}
 .sv-cfc:focus-visible{outline:3px solid #fff;outline-offset:4px}
 .sv-cfc .art{position:absolute;inset:0;background-size:cover;background-position:center}
 .sv-cfc .tint{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,7,15,.05) 35%,rgba(5,7,15,.88)),linear-gradient(160deg,color-mix(in srgb,var(--sc) 55%,transparent),transparent 60%)}
-.sv-cfc .hframe{position:absolute;inset:8px;border:1.5px solid rgba(255,255,255,.35);border-radius:14px}
+.sv-cfc .hframe{position:absolute;inset:8px;border:1.5px solid rgba(255,255,255,.35);border-radius:0}
 .sv-cfc .nm{position:absolute;left:12px;right:12px;bottom:22px;text-align:center;font:400 clamp(24px,6.4vw,32px)/1 Anton,Impact,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-shadow:0 2px 14px rgba(0,0,0,.6)}
 .sv-cfc.on{box-shadow:0 30px 70px rgba(0,0,0,.6),0 0 0 2px var(--c2),0 0 50px color-mix(in srgb,var(--sc) 60%,transparent)}
 .sv-cf-info{text-align:center;max-width:min(520px,90vw);min-height:74px}

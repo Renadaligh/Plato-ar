@@ -29,12 +29,12 @@ export type ServerInfo = {
 export const SERVERS: ServerInfo[] = [
   { id: 'ar', name: { ar: 'العربي', en: 'Arabic' }, desc: { ar: 'السعودية والخليج والشام', en: 'Saudi Arabia, the Gulf and the Levant' }, leader: 'HAT', color: '#2b3f9e', light: '#f2c97a', badge: { bg: '#ffffff', fg: '#0a0a0a', border: '#ffffff' }, cardArt: 'ar' },
   { id: 'en', name: { ar: 'الإنجليزي', en: 'English' }, desc: { ar: 'بريطانيا، أمريكا الشمالية وكل الناطقين بالإنجليزية', en: 'UK, North America and worldwide English' }, leader: 'Fear', color: '#a3263a', light: '#ffb3b8', badge: { bg: '#000000', fg: '#ffffff', border: '#ffffff' }, cardArt: 'en' },
-  { id: 'in', name: { ar: 'الهندي', en: 'Indian' }, desc: { ar: 'الهند وجنوب آسيا', en: 'India and South Asia' }, leader: 'Frequency', color: '#c46a1d', light: '#ffd08a', badge: { bg: '#90d24a', fg: '#ffffff', border: '#90d24a' }, cardArt: 'in' },
+  { id: 'in', name: { ar: 'الهندي', en: 'Desi' }, desc: { ar: 'الهند وجنوب آسيا', en: 'India and South Asia' }, leader: 'Frequency', color: '#c46a1d', light: '#ffd08a', badge: { bg: '#90d24a', fg: '#ffffff', border: '#90d24a' }, cardArt: 'in' },
   { id: 'fr', name: { ar: 'الفرنسي', en: 'French' }, desc: { ar: 'فرنسا، بلجيكا، كيبيك وشمال أفريقيا', en: 'France, Belgium, Quebec and North Africa' }, leader: 'To Be Assigned', color: '#1f7a62', light: '#a8f0d4', badge: { bg: '#c2a087', fg: '#ffffff', border: '#c2a087' }, cardArt: 'fr' },
   { id: 'es', name: { ar: 'الإسباني', en: 'Spanish' }, desc: { ar: 'إسبانيا وأمريكا اللاتينية', en: 'Spain and Latin America' }, leader: 'To Be Assigned', color: '#c9a21d', light: '#ffe08a', badge: { bg: '#49597d', fg: '#ffffff', border: '#49597d' }, cardArt: 'es' },
   { id: 'tr', name: { ar: 'التركي', en: 'Turkish' }, desc: { ar: 'تركيا وشمال قبرص', en: 'Turkey and Northern Cyprus' }, leader: 'To Be Assigned', color: '#7a3fa0', light: '#d6b8ff', badge: { bg: '#0b2266', fg: '#ffffff', border: '#0b2266' }, cardArt: 'tr' },
   { id: 'my', name: { ar: 'الماليزي', en: 'Malaysian' }, desc: { ar: 'ماليزيا وجنوب شرق آسيا', en: 'Malaysia and Southeast Asia' }, leader: 'To Be Assigned', color: '#1a8aa6', light: '#a8e2ff', badge: { bg: '#ec9ab1', fg: '#ffffff', border: '#ec9ab1' }, cardArt: 'ma' },
-  { id: 'ir', name: { ar: 'الإيراني', en: 'Iranian' }, desc: { ar: 'إيران', en: 'Iran' }, leader: 'To Be Assigned', color: '#6a9a2a', light: '#d2f0a0', badge: { bg: '#cb2e1f', fg: '#ffffff', border: '#cb2e1f' }, cardArt: 'pe' },
+  { id: 'ir', name: { ar: 'الإيراني', en: 'Persian' }, desc: { ar: 'إيران', en: 'Iran' }, leader: 'To Be Assigned', color: '#6a9a2a', light: '#d2f0a0', badge: { bg: '#cb2e1f', fg: '#ffffff', border: '#cb2e1f' }, cardArt: 'pe' },
 ];
 
 /** Sponsor name + contribution amount, no logos or tiers. `amount` is left blank until the admin dashboard
