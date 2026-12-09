@@ -374,7 +374,7 @@ html, body { max-width: 100%; overflow-x: clip; }
   .st-login { grid-template-columns: 1fr; }
   .st-hero { position: absolute; inset: 0; z-index: 0; opacity: .35; } .st-hero .st-cap, .st-hero .st-stage { display: none; }
   .st-panel { background: var(--s-panel-a); border: 0; min-height: 100svh; }
-  .st-app { grid-template-columns: 1fr; }
+  .st-app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-content: start; }
   .st-side { position: static; height: auto; flex-direction: column; padding: 14px 14px 10px; border-inline-end: 0; border-bottom: 1px solid var(--s-line); }
   .st-side-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; } .st-side-top .st-logo { padding: 0; }
   .st-side-top .st-nav { display: flex; width: 100%; overflow-x: auto; } .st-side-top .st-nav a { flex: none; padding: 9px 14px; }
