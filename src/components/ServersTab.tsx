@@ -12,12 +12,10 @@ const SERVERS: { id: string; ar: string; en: string }[] = [
   { id: 'en', ar: 'الإنجليزي', en: 'English' },
   { id: 'in', ar: 'الهندي', en: 'Indian' },
   { id: 'fr', ar: 'الفرنسي', en: 'French' },
-  { id: 'es', ar: 'الإسباني', en: 'Spain' },
-  { id: 'tr', ar: 'التركي', en: 'Turkey' },
+  { id: 'es', ar: 'الإسباني', en: 'Spanish' },
+  { id: 'tr', ar: 'التركي', en: 'Turkish' },
   { id: 'my', ar: 'الماليزي', en: 'Malay' },
   { id: 'ir', ar: 'الإيراني', en: 'Iranian' },
-  { id: 'br', ar: 'البرازيلي', en: 'Brazil' },
-  { id: 'th', ar: 'التايلندي', en: 'Thai' },
 ];
 const serverLabel = (id: string, ar: boolean) => SERVERS.find((s) => s.id === id)?.[ar ? 'ar' : 'en'] ?? id;
 
