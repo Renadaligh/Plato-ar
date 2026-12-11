@@ -4,6 +4,8 @@ import { ASSETS, BASE, CURSED_TRIES } from '../config';
 import { previewing, useBirthday } from '../hooks';
 import { ArrowDown, ArrowUpRight, BoardGrid, ChannelLink, ChevronLeft, ChevronRight, Countdown, DiscSpine, PixelArt, SignalPiece } from '../ui';
 
+import { canvasBlob, CropControls, CropSurface, loadImage, usePhotoCrop } from '../PhotoCrop';
+
 import redFramePreview from '../assets/fear-birthday-red.webp';
 import blackFramePreview from '../assets/fear-birthday-black.webp';
 import redFrameDownload from '../assets/fear-birthday-red.png';
@@ -270,13 +272,35 @@ function SharedScreenSection({ piece }: { piece: ReactNode }) {
 // ── 4. Frame ────────────────────────────────────────────────
 function FrameSection({ piece }: { piece: ReactNode }) {
   const [black, setBlack] = useState(false);
+  const crop = usePhotoCrop(1);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState('');
+  const download = async (isBlack: boolean) => {
+    if (exporting || !crop.image) return;
+    setExporting(true); setExportError('');
+    try {
+      const frame = await loadImage(isBlack ? blackFrameDownload : redFrameDownload);
+      const size = 2048, inset = size * .11, diameter = size - inset * 2;
+      const canvas = document.createElement('canvas'); canvas.width = canvas.height = size;
+      const ctx = canvas.getContext('2d')!;
+      ctx.save(); ctx.beginPath(); ctx.arc(size / 2, size / 2, diameter / 2, 0, Math.PI * 2); ctx.clip();
+      crop.draw(ctx, inset, inset, diameter, diameter); ctx.restore();
+      ctx.drawImage(frame, 0, 0, size, size);
+      const blob = await canvasBlob(canvas, 'image/png');
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `fear-birthday-${isBlack ? 'black' : 'red'}-profile.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch { setExportError('Could not download the framed photo. Please try again.'); }
+    finally { setExporting(false); }
+  };
   return (
     <section className="section section--alt">
       {piece}
       <div className="container split split--center">
         <div className="frame-gallery">
           <div className="frame-gallery__preview">
-            <div className="frame-gallery__placeholder" aria-hidden="true">[your pfp]</div>
+            {crop.image ? <CropSurface crop={crop} className="frame-crop" /> : <div className="frame-gallery__placeholder" aria-hidden="true">[your pfp]</div>}
             <img className={!black ? 'is-visible' : ''} src={redFramePreview} onError={e => { if (e.currentTarget.src !== new URL(redFrameDownload, document.baseURI).href) e.currentTarget.src = redFrameDownload; }} alt={!black ? 'Red birthday frame' : ''} aria-hidden={black} width="2048" height="2048" loading="lazy" />
             <img className={black ? 'is-visible' : ''} src={blackFramePreview} onError={e => { if (e.currentTarget.src !== new URL(blackFrameDownload, document.baseURI).href) e.currentTarget.src = blackFrameDownload; }} alt={black ? 'Black birthday frame' : ''} aria-hidden={!black} width="2048" height="2048" loading="lazy" />
           </div>
@@ -285,15 +309,22 @@ function FrameSection({ piece }: { piece: ReactNode }) {
             <button type="button" role="switch" aria-checked={black} aria-label="Show Black frame" className={`frame-switch ${black ? 'is-glitch' : ''}`} onClick={() => setBlack(v => !v)}><span /></button>
             <span className={black ? 'is-active' : ''}>BLACK</span>
           </div>
+          <CropControls crop={crop} />
         </div>
         <div className="split__text">
           <div className="eyebrow">04 · The frame</div>
           <h2 className="h2">Glitch your profile picture</h2>
-          <p className="lead">Two frames, one broadcast. Pick your signal — or download both. Sized for Plato's round profile picture.</p>
+          <p className="lead">Two frames, one broadcast. Add your photo and adjust its crop, or download either transparent frame. Sized for Plato's round profile picture.</p>
           <div className="frame-gallery__downloads">
-            <a href={redFrameDownload} download="fear-birthday-red.png" className="btn btn--outline-red">Download Red<ArrowDown /></a>
-            <a href={blackFrameDownload} download="fear-birthday-black.png" className="btn btn--ghost">Download Black<ArrowDown /></a>
+            {crop.image ? <>
+              <button type="button" disabled={exporting || crop.loading} onClick={() => void download(false)} className="btn btn--outline-red">Download Red<ArrowDown /></button>
+              <button type="button" disabled={exporting || crop.loading} onClick={() => void download(true)} className="btn btn--ghost">Download Black<ArrowDown /></button>
+            </> : <>
+              <a href={redFrameDownload} download="fear-birthday-red.png" className="btn btn--outline-red">Download Red<ArrowDown /></a>
+              <a href={blackFrameDownload} download="fear-birthday-black.png" className="btn btn--ghost">Download Black<ArrowDown /></a>
+            </>}
           </div>
+          {exportError && <div className="form-error" role="alert">{exportError}</div>}
         </div>
       </div>
     </section>

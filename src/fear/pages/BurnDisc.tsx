@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ApiError, getMe, shrinkPhoto, submitDisc } from '../api';
+import { ApiError, getMe, submitDisc } from '../api';
 import { BASE, DISC_GRID, DRAW_PALETTE, LABEL_COLORS } from '../config';
-import { ChannelLink, DiscSpine, PixelArt, RoundDisc } from '../ui';
+import { ChannelLink, DiscSpine, PixelArt } from '../ui';
 
 const EMPTY = (): number[] => Array(DISC_GRID * DISC_GRID).fill(0);
-const PHOTO_MAX = 3 * 1024 * 1024;
+import { canvasBlob, CropControls, CropSurface, usePhotoCrop } from '../PhotoCrop';
 
 export default function BurnDisc() {
   const [mode, setMode] = useState<'draw' | 'photo'>('draw');
@@ -17,22 +17,11 @@ export default function BurnDisc() {
   const [state, setState] = useState<'edit' | 'sending' | 'done' | 'already'>('edit');
   const [err, setErr] = useState('');
   const [drawing, setDrawing] = useState(false);
-  const [photoBlob, setPhotoBlob] = useState<Blob | null>(null);
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const crop = usePhotoCrop(2);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const lastCell = useRef<number | null>(null);
 
   useEffect(() => { getMe().then((m) => m.disc && setState('already')).catch(() => undefined); }, []);
-  useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl); }, [photoUrl]);
-
-  const pickPhoto = async (file: File | undefined) => {
-    if (!file) return;
-    if (file.size > PHOTO_MAX * 4) { setErr('That photo is too large.'); return; } // shrinkPhoto handles the rest; this just stops something absurd
-    setErr('');
-    const blob = await shrinkPhoto(file);
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
-    setPhotoBlob(blob); setPhotoUrl(URL.createObjectURL(blob));
-  };
   useEffect(() => {
     const up = () => { setDrawing(false); lastCell.current = null; };
     window.addEventListener('pointerup', up);
@@ -63,12 +52,21 @@ export default function BurnDisc() {
   }, []);
 
   const burn = async () => {
+    if (crop.loading || state === 'sending') return;
     if (!name.trim()) { setErr('Add your name first.'); return; }
-    const hasArt = mode === 'draw' ? grid.some(Boolean) : !!photoBlob;
+    const hasArt = mode === 'draw' ? grid.some(Boolean) : !!crop.image;
     if (!hasArt && !message.trim()) { setErr('Add a drawing or photo, or write a message.'); return; }
     setErr(''); setState('sending');
     try {
-      await submitDisc({ name, message, label, cursed, pixels: mode === 'draw' && grid.some(Boolean) ? grid : null, photo: mode === 'photo' ? photoBlob : null });
+      let photo: Blob | null = null;
+      if (mode === 'photo' && crop.image) {
+        const canvas = document.createElement('canvas'); canvas.width = 1280; canvas.height = 640;
+        const ctx = canvas.getContext('2d')!;
+        ctx.fillStyle = '#0a0505'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        crop.draw(ctx, 0, 0, canvas.width, canvas.height);
+        photo = await canvasBlob(canvas, 'image/jpeg', .88);
+      }
+      await submitDisc({ name, message, label, cursed, pixels: mode === 'draw' && grid.some(Boolean) ? grid : null, photo });
       setState('done');
     } catch (e) {
       const code = e instanceof ApiError ? e.code : '';
@@ -147,11 +145,8 @@ export default function BurnDisc() {
                 </>
               ) : (
                 <>
-                  <label className="photo-drop">
-                    {photoUrl ? <img src={photoUrl} alt="" /> : <span className="muted small">Tap to choose a photo<br />Shown cropped to a wide rectangle (2:1) — the middle of your photo is kept, the edges may be trimmed</span>}
-                    <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => void pickPhoto(e.target.files?.[0])} />
-                  </label>
-                  {photoUrl && <button type="button" className="btn btn--outline-red btn--block vt" onClick={() => { if (photoUrl) URL.revokeObjectURL(photoUrl); setPhotoBlob(null); setPhotoUrl(null); }}>↺ REMOVE PHOTO</button>}
+                  {crop.image ? <CropSurface crop={crop} className="disc-crop" /> : <div className="photo-drop crop-empty"><span className="muted small">Add a photo to choose your 2:1 crop.</span></div>}
+                  <CropControls crop={crop} />
                 </>
               )}
             </div>
@@ -171,19 +166,18 @@ export default function BurnDisc() {
 
             <div className="studio__preview">
               <div className="eyebrow text-green">3 · Preview</div>
-              <RoundDisc label={label} pixels={grid} photo={mode === 'photo' ? photoUrl : null} name={name || 'your name'} className="preview-disc" />
               <div className="preview-shelf">
-                <DiscSpine disc={{ name, label, cursed: false }} preview />
+                <DiscSpine disc={{ name, label, cursed }} preview />
                 <div className="vt muted">← how it sits on the rack</div>
               </div>
               <div className="preview-card">
                 <div className="eyebrow text-green">When Fear plays it</div>
-                {mode === 'photo' && photoUrl ? <img src={photoUrl} alt="" className="preview-card__photo" /> : <PixelArt pixels={grid} className="preview-card__art" />}
+                {mode === 'photo' ? (crop.image && <CropSurface crop={crop} editable={false} className="preview-card__photo" />) : (grid.some(Boolean) && <PixelArt pixels={grid} className="preview-card__art" />)}
                 <div className={`tv__msg ${message ? '' : 'is-dim'}`}>{message || 'Your message shows up here…'}</div>
                 <div className="muted small">— {name || 'your name'}</div>
               </div>
               {err && <div className="form-error">{err}</div>}
-              <button type="button" className="btn btn--red btn--block" onClick={burn} disabled={state === 'sending'}>{state === 'sending' ? 'Burning…' : 'Burn disc ●'}</button>
+              <button type="button" className="btn btn--red btn--block" onClick={burn} disabled={state === 'sending' || crop.loading}>{state === 'sending' ? 'Burning…' : 'Burn disc ●'}</button>
             </div>
           </div>
         )}
