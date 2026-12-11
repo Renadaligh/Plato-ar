@@ -4,6 +4,11 @@ import { ASSETS, BASE, CURSED_TRIES } from '../config';
 import { previewing, useBirthday } from '../hooks';
 import { ArrowDown, ArrowUpRight, BoardGrid, ChannelLink, ChevronLeft, ChevronRight, Countdown, DiscSpine, PixelArt, SignalPiece } from '../ui';
 
+import redFramePreview from '../assets/fear-birthday-red.webp';
+import blackFramePreview from '../assets/fear-birthday-black.webp';
+import redFrameDownload from '../assets/fear-birthday-red.png';
+import blackFrameDownload from '../assets/fear-birthday-black.png';
+
 const PIECES = ['hero', 'discs', 'screen', 'frame'];
 const BIO = ['Take', 'the pain,', 'ignite', 'it.'];
 
@@ -264,7 +269,7 @@ function SharedScreenSection({ piece }: { piece: ReactNode }) {
 
 // ── 4. Frame ────────────────────────────────────────────────
 function FrameSection({ piece }: { piece: ReactNode }) {
-  const [glitch, setGlitch] = useState(false);
+  const [black, setBlack] = useState(false);
   return (
     <section className="section section--alt">
       {piece}
@@ -272,13 +277,13 @@ function FrameSection({ piece }: { piece: ReactNode }) {
         <div className="frame-gallery">
           <div className="frame-gallery__preview">
             <div className="frame-gallery__placeholder" aria-hidden="true">[your pfp]</div>
-            <img className={!glitch ? 'is-visible' : ''} src={`${ASSETS}/Redbdayframe.webp`} alt={!glitch ? 'Red birthday frame' : ''} aria-hidden={glitch} width="2048" height="2048" loading="lazy" />
-            <img className={glitch ? 'is-visible' : ''} src={`${ASSETS}/Blackbdayframe.webp`} alt={glitch ? 'Glitch birthday frame' : ''} aria-hidden={!glitch} width="2048" height="2048" loading="lazy" />
+            <img className={!black ? 'is-visible' : ''} src={redFramePreview} onError={e => { if (e.currentTarget.src !== new URL(redFrameDownload, document.baseURI).href) e.currentTarget.src = redFrameDownload; }} alt={!black ? 'Red birthday frame' : ''} aria-hidden={black} width="2048" height="2048" loading="lazy" />
+            <img className={black ? 'is-visible' : ''} src={blackFramePreview} onError={e => { if (e.currentTarget.src !== new URL(blackFrameDownload, document.baseURI).href) e.currentTarget.src = blackFrameDownload; }} alt={black ? 'Black birthday frame' : ''} aria-hidden={!black} width="2048" height="2048" loading="lazy" />
           </div>
           <div className="frame-gallery__toggle">
-            <span className={!glitch ? 'is-active' : ''}>RED</span>
-            <button type="button" role="switch" aria-checked={glitch} aria-label="Show Glitch frame" className={`frame-switch ${glitch ? 'is-glitch' : ''}`} onClick={() => setGlitch(v => !v)}><span /></button>
-            <span className={glitch ? 'is-active' : ''}>GLITCH</span>
+            <span className={!black ? 'is-active' : ''}>RED</span>
+            <button type="button" role="switch" aria-checked={black} aria-label="Show Black frame" className={`frame-switch ${black ? 'is-glitch' : ''}`} onClick={() => setBlack(v => !v)}><span /></button>
+            <span className={black ? 'is-active' : ''}>BLACK</span>
           </div>
         </div>
         <div className="split__text">
@@ -286,8 +291,8 @@ function FrameSection({ piece }: { piece: ReactNode }) {
           <h2 className="h2">Glitch your profile picture</h2>
           <p className="lead">Two frames, one broadcast. Pick your signal — or download both. Sized for Plato's round profile picture.</p>
           <div className="frame-gallery__downloads">
-            <a href={`${ASSETS}/Redbdayframe.png`} download="fear-birthday-red.png" className="btn btn--outline-red">Download Red<ArrowDown /></a>
-            <a href={`${ASSETS}/Blackbdayframe.png`} download="fear-birthday-glitch.png" className="btn btn--ghost">Download Glitch<ArrowDown /></a>
+            <a href={redFrameDownload} download="fear-birthday-red.png" className="btn btn--outline-red">Download Red<ArrowDown /></a>
+            <a href={blackFrameDownload} download="fear-birthday-black.png" className="btn btn--ghost">Download Black<ArrowDown /></a>
           </div>
         </div>
       </div>
@@ -324,7 +329,7 @@ function SponsorsSection() {
               ))}
             </ol>
             <div className="sponsors__total"><span>Total loot</span><span className="sponsors__total-num">{fmt(data.total)} <small>{data.unit}</small></span></div>
-            <div className="sponsors__bye">Couldn't have aired without you lot ♡</div>
+            <div className="sponsors__bye">Couldn't have aired without you ♡</div>
           </div>
         </div>
       </div>
