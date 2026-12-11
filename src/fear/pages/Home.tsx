@@ -68,6 +68,62 @@ function Hero({ piece }: { piece: ReactNode }) {
 // ── 2. Discs: rack + Watcher broadcast ──────────────────────
 type Phase = 'idle' | 'tuning' | 'static' | 'error' | 'play';
 type WatcherSpot = 'antenna' | 'knob' | 'tie' | 'body';
+// iOS hides native scrollbars until a swipe. Keep an independent, visible
+// indicator inside the tilted CRT, without taking space away from the message.
+function WatcherDiscContent({ disc, hasArt, hasMsg }: { disc: Disc; hasArt: boolean; hasMsg: boolean }) {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [metrics, setMetrics] = useState({ overflow: false, more: false, thumb: 100, position: 0 });
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    let active = true;
+    const measure = () => {
+      if (!active) return;
+      const max = Math.max(0, el.scrollHeight - el.clientHeight);
+      const overflow = max > 2;
+      const offset = Math.min(max, Math.max(0, el.scrollTop));
+      const thumb = overflow ? Math.max(12, Math.min(100, el.clientHeight / el.scrollHeight * 100)) : 100;
+      const position = overflow ? offset / max * (100 - thumb) : 0;
+      const next = { overflow, more: overflow && max - offset > 2, thumb, position };
+      setMetrics(old => old.overflow === next.overflow && old.more === next.more && Math.abs(old.thumb - next.thumb) < .05 && Math.abs(old.position - next.position) < .05 ? old : next);
+    };
+    el.scrollTop = 0;
+    measure();
+    el.addEventListener('scroll', measure, { passive: true });
+    el.addEventListener('load', measure, true);
+    el.addEventListener('error', measure, true);
+    window.addEventListener('resize', measure);
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    observer?.observe(el);
+    Array.from(el.children).forEach(child => observer?.observe(child));
+    document.fonts?.ready.then(measure);
+    return () => {
+      active = false;
+      observer?.disconnect();
+      el.removeEventListener('scroll', measure);
+      el.removeEventListener('load', measure, true);
+      el.removeEventListener('error', measure, true);
+      window.removeEventListener('resize', measure);
+    };
+  }, [disc]);
+  const scrollMore = () => {
+    const el = contentRef.current;
+    if (el) el.scrollBy({ top: el.clientHeight * .7, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  return <>
+    <div ref={contentRef} className={`watcher-content ${hasArt ? 'has-art' : ''} ${hasMsg ? 'has-message' : ''}`} tabIndex={0} aria-label={`Message from ${disc.name}`}>
+      {disc.photo ? <img src={disc.photo} className="watcher-photo" alt={`Photo from ${disc.name}`} /> : hasArt ? <PixelArt pixels={disc.pixels} className="watcher-pixels" /> : null}
+      {hasMsg && <div className="watcher-message">{disc.message}</div>}
+      <div className="watcher-author">— {disc.name}</div>
+    </div>
+    {metrics.overflow && <div className="watcher-scroll-track" aria-hidden="true"><span style={{ height: `${metrics.thumb}%`, top: `${metrics.position}%` }} /></div>}
+    {metrics.more && <>
+      <div className="watcher-scroll-fade" aria-hidden="true" />
+      <button type="button" className="watcher-scroll-more" onClick={scrollMore} aria-label="Scroll to read more"><svg viewBox="0 0 16 10" fill="none" aria-hidden="true"><path d="M2 2l6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+    </>}
+  </>;
+}
+
 function DiscSection({ piece }: { piece: ReactNode }) {
   const [discs, setDiscs] = useState<Disc[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -191,11 +247,7 @@ function DiscSection({ piece }: { piece: ReactNode }) {
                   {phase === 'tuning' && <div className="watcher-center watcher-tuning"><div className="watcher-hint">SEARCHING THE AIRWAVES</div><div className="watcher-standby">{frequency || '88.0'} <small>MHz</small></div><div className="watcher-hint">{sel?.name || 'Scanning…'}</div><div className="watcher-wave" /></div>}
                   {phase === 'static' && <div className="watcher-tuned"><span>SIGNAL INTERCEPTED</span></div>}
                   {phase === 'error' && <div className="watcher-center"><div className="watcher-error">DISC READ ERROR</div><div className="watcher-hint">Something doesn't want this played. ({hits}/{CURSED_TRIES})</div><button type="button" className="watcher-force" onClick={forcePlay}>FORCE PLAY</button></div>}
-                  {phase === 'play' && sel && <div key={sel.id} className={`watcher-content ${hasArt ? 'has-art' : ''} ${hasMsg ? 'has-message' : ''}`} tabIndex={0} aria-label={`Message from ${sel.name}`}>
-                    {sel.photo ? <img src={sel.photo} className="watcher-photo" alt={`Photo from ${sel.name}`} /> : hasArt ? <PixelArt pixels={sel.pixels} className="watcher-pixels" /> : null}
-                    {hasMsg && <div className="watcher-message">{sel.message}</div>}
-                    <div className="watcher-author">— {sel.name}</div>
-                  </div>}
+                  {phase === 'play' && sel && <WatcherDiscContent key={sel.id} disc={sel} hasArt={hasArt} hasMsg={hasMsg} />}
                 </div>
                 <div className="watcher-scanlines" aria-hidden="true" />
                 {(phase === 'static' || secret === 'antenna') && <div className="watcher-interference" aria-hidden="true" />}

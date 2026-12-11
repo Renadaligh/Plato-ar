@@ -675,3 +675,16 @@
   -webkit-user-drag: none;
   -webkit-tap-highlight-color: transparent;
 }
+
+
+/* Persistent CRT scroll affordance; native iOS bars fade out between gestures. */
+.fear .watcher-content { scrollbar-width: none; }
+.fear .watcher-content::-webkit-scrollbar { display: none; }
+.fear .watcher-scroll-track { position: absolute; z-index: 2; top: 6%; bottom: 6%; right: 1.5%; width: clamp(2px, .55cqw, 4px); border-radius: 5px; background: #ff797933; pointer-events: none; }
+.fear .watcher-scroll-track > span { position: absolute; left: 0; right: 0; border-radius: inherit; background: #fa6969; box-shadow: 0 0 4px #ff444455; }
+.fear .watcher-scroll-fade { position: absolute; z-index: 1; left: 2%; right: 4%; bottom: 0; height: clamp(12px, 4.5cqw, 28px); background: linear-gradient(transparent, #100506e6); pointer-events: none; }
+.fear .watcher-scroll-more { position: absolute; z-index: 2; left: 50%; bottom: 0; transform: translateX(-50%); display: grid; place-items: center; width: clamp(24px, 6cqw, 38px); height: clamp(18px, 4.6cqw, 28px); min-height: 0; padding: 0; border: 0; border-radius: 3px; background: transparent; color: #ff7777; cursor: pointer; touch-action: manipulation; }
+.fear .watcher-scroll-more svg { display: block; width: clamp(11px, 2.8cqw, 19px); height: auto; filter: drop-shadow(0 0 2px #100505); animation: watcher-scroll-nudge 1.7s ease-in-out infinite; pointer-events: none; }
+.fear .watcher-scroll-more:focus-visible { outline: 1px solid #ff7777; outline-offset: -2px; }
+@keyframes watcher-scroll-nudge { 0%, 100% { transform: translateY(-1px); opacity: .75; } 50% { transform: translateY(2px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fear .watcher-scroll-more svg { animation: none; } }
