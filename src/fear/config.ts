@@ -16,7 +16,8 @@ export const BOARD_H = 30;
 export const DEFAULT_PIXELS_PER_DAY = 30;
 
 // Disc drawing grid.
-export const DISC_GRID = 16;
+export const LEGACY_DISC_GRID = 16;
+export const DISC_GRID = 32;
 // Shared by the disc studio and the submission API (UTF-16 code units, as in textarea maxLength).
 export const DISC_MESSAGE_LIMIT = 500;
 

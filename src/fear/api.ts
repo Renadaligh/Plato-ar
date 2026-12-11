@@ -44,7 +44,7 @@ export function submitDisc(d: { name: string; message: string; label: string; cu
   const f = new FormData();
   f.set('name', d.name); f.set('message', d.message); f.set('label', d.label); f.set('cursed', d.cursed ? '1' : '0');
   if (d.pixels) f.set('pixels', JSON.stringify(d.pixels));
-  if (d.photo) f.set('photo', d.photo, 'photo.jpg');
+  if (d.photo) f.set('photo', d.photo, d.photo.type === 'image/png' ? 'drawing.png' : 'photo.jpg');
   return call<{ ok: true }>('POST', 'disc', f);
 }
 export const paintPixel = (index: number, colour: number) => call<PaintResult>('POST', 'paint', { index, colour });

@@ -641,3 +641,20 @@
 .fear .watcher-content > :first-child { margin-top: auto; }
 .fear .watcher-content > :last-child { margin-bottom: auto; }
 .fear .preview-card .tv__msg { max-width: 100%; overflow-wrap: anywhere; }
+
+/* Disc studio: drawing modes (independent from the shared paint-by-numbers board). */
+.fear .studio__draw .chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 2px; }
+.fear .studio__draw .chips .chip { padding: 5px 4px; font-size: clamp(16px, 2.5vw, 20px); line-height: 1; }
+.fear .draw-grid { border: 0; outline: 2px solid var(--line-2); cursor: crosshair; }
+.fear .draw-grid__cell { min-width: 0; min-height: 0; touch-action: none; }
+.fear .art-tools { display: flex; flex-wrap: wrap; gap: 7px; }
+.fear .art-tools .chip { flex: 1 0 auto; font-size: 19px; padding: 0 10px; }
+.fear .art-tools .chip:disabled { opacity: .4; cursor: not-allowed; }
+.fear .freehand-canvas, .fear .freehand-preview { display: block; width: 100%; aspect-ratio: 2 / 1; background: #0a0505; }
+.fear .freehand-canvas { outline: 2px solid var(--line-2); touch-action: none; cursor: crosshair; }
+.fear .freehand-preview { max-width: 100%; }
+.fear .art-size { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
+.fear .art-size input { flex: 1; min-width: 0; accent-color: var(--red); }
+.fear .art-size span { min-width: 40px; text-align: right; }
+.fear .art-custom-colour { display: inline-flex; align-items: center; }
+.fear .art-custom-colour input { width: 36px; height: 36px; padding: 2px; border: 1px solid var(--line-2); background: transparent; cursor: pointer; }

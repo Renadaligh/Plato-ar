@@ -3,11 +3,14 @@ import { ApiError, getMe, submitDisc } from '../api';
 import { BASE, DISC_GRID, DISC_MESSAGE_LIMIT, DRAW_PALETTE, LABEL_COLORS } from '../config';
 import { ChannelLink, DiscSpine, PixelArt } from '../ui';
 
-const EMPTY = (): number[] => Array(DISC_GRID * DISC_GRID).fill(0);
 import { canvasBlob, CropControls, CropSurface, usePhotoCrop } from '../PhotoCrop';
+import { Freehand, freehandImage } from '../Freehand';
+import type { Stroke } from '../Freehand';
+
+const EMPTY = (): number[] => Array(DISC_GRID * DISC_GRID).fill(0);
 
 export default function BurnDisc() {
-  const [mode, setMode] = useState<'draw' | 'photo'>('draw');
+  const [mode, setMode] = useState<'draw' | 'pen' | 'photo'>('draw');
   const [grid, setGrid] = useState(EMPTY);
   const [col, setCol] = useState(1);
   const [label, setLabel] = useState(LABEL_COLORS[0]);
@@ -16,30 +19,42 @@ export default function BurnDisc() {
   const [cursed, setCursed] = useState(false);
   const [state, setState] = useState<'edit' | 'sending' | 'done' | 'already'>('edit');
   const [err, setErr] = useState('');
-  const [drawing, setDrawing] = useState(false);
+  const [gridHistory, setGridHistory] = useState<number[][]>([]);
+  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [penColour, setPenColour] = useState(DRAW_PALETTE[0]);
+  const [penSize, setPenSize] = useState(8);
+  const [penErase, setPenErase] = useState(false);
+  const activePointer = useRef<number | null>(null);
   const crop = usePhotoCrop(2);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const lastCell = useRef<number | null>(null);
 
   useEffect(() => { getMe().then((m) => m.disc && setState('already')).catch(() => undefined); }, []);
-  useEffect(() => {
-    const up = () => { setDrawing(false); lastCell.current = null; };
-    window.addEventListener('pointerup', up);
-    return () => window.removeEventListener('pointerup', up);
-  }, []);
-
-  const paint = (i: number, toggle: boolean) => setGrid((g) => {
+  const stopPixel = (id: number) => {
+    if (activePointer.current === id) { activePointer.current = null; lastCell.current = null; }
+  };
+  const paint = (from: number, to: number) => setGrid(g => {
     const n = g.slice();
-    n[i] = toggle && n[i] === col ? 0 : col;
+    let x = from % DISC_GRID, y = Math.floor(from / DISC_GRID);
+    const tx = to % DISC_GRID, ty = Math.floor(to / DISC_GRID);
+    const dx = Math.abs(tx - x), dy = -Math.abs(ty - y), sx = x < tx ? 1 : -1, sy = y < ty ? 1 : -1;
+    let error = dx + dy;
+    // Fill the cells between pointer events so even a fast swipe stays continuous.
+    for (;;) {
+      n[y * DISC_GRID + x] = col;
+      if (x === tx && y === ty) break;
+      const e = 2 * error;
+      if (e >= dy) { error += dy; x += sx; }
+      if (e <= dx) { error += dx; y += sy; }
+    }
     return n;
   });
+  const rememberGrid = () => setGridHistory(h => [...h.slice(-49), grid]);
+  const undoGrid = () => {
+    if (!gridHistory.length) return;
+    setGrid(gridHistory[gridHistory.length - 1]); setGridHistory(h => h.slice(0, -1));
+  };
 
-  // Where in the 16x16 grid a pointer currently is, from its raw screen position rather than which
-  // button it happens to be "over": on touch, the browser implicitly keeps delivering pointermove to
-  // whichever cell received the initial pointerdown, so a per-cell onPointerEnter (the previous
-  // approach) never fires while dragging a finger across the grid — it only ever worked with a mouse.
-  // Reading real coordinates here and doing the hit-test ourselves is what makes a finger drag paint a
-  // continuous stroke, like a pen, instead of one pixel at a time.
   const cellFromPoint = useCallback((clientX: number, clientY: number): number | null => {
     const el = gridRef.current;
     if (!el) return null;
@@ -54,7 +69,8 @@ export default function BurnDisc() {
   const burn = async () => {
     if (crop.loading || state === 'sending') return;
     if (!name.trim()) { setErr('Add your name first.'); return; }
-    const hasArt = mode === 'draw' ? grid.some(Boolean) : !!crop.image;
+    const penCanvas = mode === 'pen' ? freehandImage(strokes) : null;
+    const hasArt = mode === 'draw' ? grid.some(Boolean) : mode === 'pen' ? !!penCanvas : !!crop.image;
     if (!hasArt && !message.trim()) { setErr('Add a drawing or photo, or write a message.'); return; }
     setErr(''); setState('sending');
     try {
@@ -66,6 +82,7 @@ export default function BurnDisc() {
         crop.draw(ctx, 0, 0, canvas.width, canvas.height);
         photo = await canvasBlob(canvas, 'image/jpeg', .88);
       }
+      if (penCanvas) photo = await canvasBlob(penCanvas, 'image/png');
       await submitDisc({ name, message, label, cursed, pixels: mode === 'draw' && grid.some(Boolean) ? grid : null, photo });
       setState('done');
     } catch (e) {
@@ -99,8 +116,9 @@ export default function BurnDisc() {
             <div className="studio__draw">
               <div className="eyebrow text-green">1 · Draw or add a photo</div>
               <div className="chips" role="tablist">
-                <button type="button" role="tab" aria-selected={mode === 'draw'} className={`chip ${mode === 'draw' ? 'is-on' : ''}`} onClick={() => setMode('draw')}>Draw</button>
-                <button type="button" role="tab" aria-selected={mode === 'photo'} className={`chip ${mode === 'photo' ? 'is-on' : ''}`} onClick={() => setMode('photo')}>Add a photo</button>
+                <button type="button" role="tab" aria-selected={mode === 'draw'} className={`chip ${mode === 'draw' ? 'is-on' : ''}`} onClick={() => setMode('draw')}>Pixel Art</button>
+                <button type="button" role="tab" aria-selected={mode === 'pen'} className={`chip ${mode === 'pen' ? 'is-on' : ''}`} onClick={() => setMode('pen')}>Freehand</button>
+                <button type="button" role="tab" aria-selected={mode === 'photo'} className={`chip ${mode === 'photo' ? 'is-on' : ''}`} onClick={() => setMode('photo')}>Upload Image</button>
               </div>
               {mode === 'draw' ? (
                 <>
@@ -109,21 +127,23 @@ export default function BurnDisc() {
                     className="draw-grid"
                     style={{ gridTemplateColumns: `repeat(${DISC_GRID}, minmax(0, 1fr))` }}
                     onPointerDown={(e) => {
-                      e.preventDefault();
+                      if (activePointer.current !== null || e.button !== 0) return;
                       const i = cellFromPoint(e.clientX, e.clientY);
                       if (i === null) return;
-                      setDrawing(true);
-                      lastCell.current = i;
-                      paint(i, true); // the very first touch of a stroke can still toggle a pixel off
+                      e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId);
+                      activePointer.current = e.pointerId; lastCell.current = i;
+                      rememberGrid(); paint(i, i);
                     }}
                     onPointerMove={(e) => {
-                      if (!drawing) return;
+                      if (activePointer.current !== e.pointerId) return;
                       const i = cellFromPoint(e.clientX, e.clientY);
-                      if (i === null || i === lastCell.current) return;
-                      lastCell.current = i;
-                      paint(i, false); // the rest of the stroke always paints, like a pen — never erases mid-drag
+                      if (i === null) { lastCell.current = null; return; }
+                      if (i === lastCell.current) return;
+                      paint(lastCell.current ?? i, i); lastCell.current = i;
                     }}
-                    onPointerLeave={() => setDrawing(false)}
+                    onPointerUp={e => stopPixel(e.pointerId)}
+                    onPointerCancel={e => stopPixel(e.pointerId)}
+                    onLostPointerCapture={e => stopPixel(e.pointerId)}
                   >
                     {grid.map((v, i) => (
                       <button
@@ -141,7 +161,27 @@ export default function BurnDisc() {
                       <button key={c} type="button" aria-label={`Colour ${i + 1}`} className={`swatch ${col === i + 1 ? 'is-on' : ''}`} style={{ background: c }} onClick={() => setCol(i + 1)} />
                     ))}
                   </div>
-                  <button type="button" className="btn btn--outline-red btn--block vt" onClick={() => setGrid(EMPTY())}>↺ RESET DRAWING</button>
+                  <div className="art-tools">
+                    <button type="button" className={`chip ${col === 0 ? 'is-on' : ''}`} onClick={() => setCol(0)} aria-pressed={col === 0}>Eraser</button>
+                    <button type="button" className="chip" disabled={!gridHistory.length} onClick={undoGrid}>Undo</button>
+                    <button type="button" className="chip" disabled={!grid.some(Boolean)} onClick={() => { rememberGrid(); setGrid(EMPTY()); }}>Reset</button>
+                  </div>
+                  <div className="muted small">{DISC_GRID} × {DISC_GRID} pixels · Drag to draw</div>
+                </>
+              ) : mode === 'pen' ? (
+                <>
+                  <Freehand strokes={strokes} setStrokes={setStrokes} colour={penColour} size={penSize} erase={penErase} />
+                  <div className="swatches">
+                    {DRAW_PALETTE.map((c, i) => <button key={c} type="button" aria-label={`Pen colour ${i + 1}`} className={`swatch ${!penErase && penColour === c ? 'is-on' : ''}`} style={{ background: c }} onClick={() => { setPenColour(c); setPenErase(false); }} />)}
+                    <label className="art-custom-colour" title="Custom colour"><input aria-label="Custom pen colour" type="color" value={penColour} onChange={e => { setPenColour(e.target.value); setPenErase(false); }} /></label>
+                  </div>
+                  <div className="art-tools">
+                    <button type="button" className={`chip ${!penErase ? 'is-on' : ''}`} aria-pressed={!penErase} onClick={() => setPenErase(false)}>Pen</button>
+                    <button type="button" className={`chip ${penErase ? 'is-on' : ''}`} aria-pressed={penErase} onClick={() => setPenErase(true)}>Eraser</button>
+                    <button type="button" className="chip" disabled={!strokes.length} onClick={() => setStrokes(s => s.slice(0, -1))}>Undo</button>
+                    <button type="button" className="chip" disabled={!strokes.length} onClick={() => setStrokes([])}>Reset</button>
+                  </div>
+                  <label className="art-size">Brush size <input type="range" min={2} max={48} value={penSize} onChange={e => setPenSize(Number(e.target.value))} /> <span>{penSize}px</span></label>
                 </>
               ) : (
                 <>
@@ -175,7 +215,7 @@ export default function BurnDisc() {
               </div>
               <div className="preview-card">
                 <div className="eyebrow text-green">When Fear plays it</div>
-                {mode === 'photo' ? (crop.image && <CropSurface crop={crop} editable={false} className="preview-card__photo" />) : (grid.some(Boolean) && <PixelArt pixels={grid} className="preview-card__art" />)}
+                {mode === 'photo' ? (crop.image && <CropSurface crop={crop} editable={false} className="preview-card__photo" />) : mode === 'pen' ? (strokes.length > 0 && <Freehand strokes={strokes} preview />) : (grid.some(Boolean) && <PixelArt pixels={grid} className="preview-card__art" />)}
                 <div className={`tv__msg ${message ? '' : 'is-dim'}`}>{message || 'Your message shows up here…'}</div>
                 <div className="muted small">— {name || 'your name'}</div>
               </div>
