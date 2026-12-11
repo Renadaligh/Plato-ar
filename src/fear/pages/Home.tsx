@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ApiError, getBoard, getDiscs, getMemories, shrinkPhoto, submitMemory, type Board, type Disc, type Memory } from '../api';
-import { ASSETS, BASE, CURSED_TRIES, MEMORY_SHOW_MS, MEMORY_STATIC_MS } from '../config';
+import { getBoard, getDiscs, type Board, type Disc } from '../api';
+import { ASSETS, BASE, CURSED_TRIES } from '../config';
 import { previewing, useBirthday } from '../hooks';
 import { ArrowDown, ArrowUpRight, BoardGrid, ChannelLink, ChevronLeft, ChevronRight, Countdown, DiscSpine, PixelArt, RoundDisc, SignalPiece } from '../ui';
 
@@ -26,7 +26,6 @@ export default function Home() {
       <Hero piece={piece('hero')} />
       <DiscSection piece={piece('discs')} />
       <SharedScreenSection piece={piece('screen')} />
-      <MemorySection />
       <FrameSection piece={piece('frame')} />
       <FinalBroadcast found={found} onRevealAll={() => setFound(PIECES)} />
 
@@ -49,7 +48,7 @@ function Hero({ piece }: { piece: ReactNode }) {
       <div className="hero__art flicker">
         <img src={`${ASSETS}/tvhead.webp`} alt="A figure in a dark suit with an old TV for a head and glowing red eyes" />
         <div className="glitch-bar glitch-bar--a" /><div className="glitch-bar glitch-bar--b" /><div className="glitch-bar glitch-bar--c" />
-        <div className="hero__name glitch">F̸EAR</div>
+        <div className="hero__name glitch">FEAR</div>
         <div className="hero__tag">SIGNAL ▮▮▮▯ CH15</div>
       </div>
     </section>
@@ -131,7 +130,7 @@ function DiscSection({ piece }: { piece: ReactNode }) {
       {piece}
       {fly && (
         <RoundDisc
-          label={flight.disc.label} pixels={flight.disc.pixels} name={flight.disc.name}
+          label={flight.disc.label} pixels={flight.disc.pixels} photo={flight.disc.photo} name={flight.disc.name}
           className="flying-disc"
           style={{
             width: flight.size, height: flight.size,
@@ -146,7 +145,7 @@ function DiscSection({ piece }: { piece: ReactNode }) {
           <div>
             <div className="eyebrow">01 · Broadcast discs</div>
             <h2 className="h2">Signals for Fear</h2>
-            <p className="lead">Every message is a disc. Pick one from the rack and put it in the player.</p>
+            <p className="lead">Every message, photo and memory is a disc. Pick one from the rack and put it in the player — he remembers everything.</p>
           </div>
           <ChannelLink to={`${BASE}/burn`} ch="02" label="DISC STUDIO" className="btn btn--red">Burn your disc<ArrowUpRight /></ChannelLink>
         </div>
@@ -189,12 +188,26 @@ function DiscSection({ piece }: { piece: ReactNode }) {
                   </div>
                 </>
               )}
-              {phase === 'play' && sel && (
-                <div className="tv__center tv__center--play">
-                  <PixelArt pixels={sel.pixels} className="tv__art" />
-                  <div className="tv__subtitle"><div className="tv__msg">{sel.message}</div><div className="muted small">— {sel.name}</div></div>
-                </div>
-              )}
+              {phase === 'play' && sel && (() => {
+                const hasArt = !!sel.photo || sel.pixels.some(Boolean);
+                const hasMsg = !!sel.message.trim();
+                // No message to make room for → the art fills the screen instead of leaving an empty
+                // gap where a caption would have sat.
+                return (
+                  <div className="tv__center tv__center--play">
+                    {sel.photo ? (
+                      <img src={sel.photo} alt="" className={hasMsg ? 'tv__photo' : 'tv__photo tv__photo--full'} />
+                    ) : hasArt ? (
+                      <PixelArt pixels={sel.pixels} className={hasMsg ? 'tv__art' : 'tv__art tv__art--full'} />
+                    ) : null}
+                    {hasMsg && (
+                      <div className={hasArt ? 'tv__subtitle' : 'tv__subtitle tv__subtitle--solo'}>
+                        <div className="tv__msg">{sel.message}</div><div className="muted small">— {sel.name}</div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
               <div className="scanlines scanlines--local" />
             </div>
             <div className="tv__controls">
@@ -207,7 +220,7 @@ function DiscSection({ piece }: { piece: ReactNode }) {
             <div className="deck__slot" ref={slotRef} />
             {flight?.stage === 'insert' && (
               <div className="deck__clip" aria-hidden="true">
-                <RoundDisc label={flight.disc.label} pixels={flight.disc.pixels} name={flight.disc.name} className="inserting-disc" />
+                <RoundDisc label={flight.disc.label} pixels={flight.disc.pixels} photo={flight.disc.photo} name={flight.disc.name} className="inserting-disc" />
               </div>
             )}
             <div className="deck__status">
@@ -260,127 +273,7 @@ function SharedScreenSection({ piece }: { piece: ReactNode }) {
   );
 }
 
-// ── 4. Memories on the TV head's screen ─────────────────────
-function MemorySection() {
-  const [memories, setMemories] = useState<Memory[]>([]);
-  const [idx, setIdx] = useState(0);
-  const [isStatic, setIsStatic] = useState(false);
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => { getMemories().then(setMemories).catch(() => undefined); }, []);
-  useEffect(() => {
-    if (memories.length < 2) return undefined;
-    let t2 = 0;
-    const t = setInterval(() => {
-      setIsStatic(true);
-      t2 = window.setTimeout(() => { setIdx((i) => (i + 1) % memories.length); setIsStatic(false); }, MEMORY_STATIC_MS);
-    }, MEMORY_SHOW_MS);
-    return () => { clearInterval(t); clearTimeout(t2); };
-  }, [memories.length]);
-
-  const mem = memories[idx];
-  const textOnly = mem && !mem.photo;
-
-  return (
-    <section className="section">
-      <div className="container split split--reverse">
-        <div className="memory">
-          <div className="memory__frame">
-            <img src={`${ASSETS}/memhead.webp`} alt="A figure in a dark suit with an old TV for a head, its screen showing a memory" />
-            <div className="memory__screen">
-              {isStatic && <div className="static tv__noise" />}
-              {!isStatic && mem && (textOnly ? (
-                <div className="memory__text"><span>{mem.text}</span><span className="memory__by">— {mem.name}</span></div>
-              ) : (
-                <img className="memory__photo" src={mem.photo ?? undefined} alt={`Memory from ${mem.name}`} />
-              ))}
-              {!isStatic && !mem && <div className="memory__text"><span>No memories yet</span></div>}
-              <div className="scanlines scanlines--local" />
-              <div className="memory__no"><span className="blink">●</span> MEM {String(idx + 1).padStart(2, '0')}</div>
-            </div>
-          </div>
-          <div className="memory__caption">
-            {isStatic && <div className="vt muted blink">searching for signal…</div>}
-            {!isStatic && mem && !textOnly && (<><div className="memory__cap-text">{mem.text}</div><div className="muted small">— {mem.name}</div></>)}
-          </div>
-        </div>
-        <div className="split__text">
-          <div className="eyebrow">03 · Lost footage</div>
-          <h2 className="h2">He remembers everything</h2>
-          <p className="lead">Memories and wishes, dropped off by everyone. They play on his screen one after another, between bursts of static.</p>
-          <button type="button" className="btn btn--outline-red" onClick={() => setOpen(true)}>Drop a memory<ArrowUpRight /></button>
-        </div>
-      </div>
-      {open && <DropMemoryModal onClose={() => setOpen(false)} />}
-    </section>
-  );
-}
-
-function DropMemoryModal({ onClose }: { onClose: () => void }) {
-  const [photo, setPhoto] = useState<string | null>(null);
-  const [blob, setBlob] = useState<Blob | null>(null);
-  const [text, setText] = useState('');
-  const [name, setName] = useState('');
-  const [sent, setSent] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
-  const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    if (!f.type.startsWith('image/')) { setErr('Please pick a picture.'); return; }
-    const small = await shrinkPhoto(f);
-    if (small.size > 3 * 1024 * 1024) { setErr('Photo is too big (max 3 MB).'); return; }
-    setBlob(small); setErr('');
-    const r = new FileReader();
-    r.onload = () => setPhoto(typeof r.result === 'string' ? r.result : null);
-    r.readAsDataURL(small);
-  };
-
-  const send = async () => {
-    if (!text.trim() || !name.trim()) { setErr('Write your memory and your name first.'); return; }
-    setBusy(true); setErr('');
-    try { await submitMemory({ name, text, photo: blob }); setSent(true); } catch (e) {
-      const code = e instanceof ApiError ? e.code : '';
-      setErr(code === 'limit' ? 'That is enough memories for today. Come back tomorrow.' : code === 'too-large' ? 'Photo is too big (max 3 MB).' : code === 'unsupported' ? 'That file is not a picture.' : 'Could not send it. Try again in a moment.');
-    }
-    setBusy(false);
-  };
-
-  return (
-    <div className="modal" role="dialog" aria-modal="true" aria-label="Drop a memory" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal__box">
-        <div className="modal__head"><span><span className="blink">●</span> REC · NEW MEMORY</span><button type="button" className="modal__x" onClick={onClose} aria-label="Close">✕</button></div>
-        {sent ? (
-          <div className="modal__done">
-            <div className="h3 glitch">Memory received</div>
-            <p className="vt muted">It will play on his screen soon. He's watching.</p>
-            <button type="button" className="btn btn--ghost-green" onClick={onClose}>BACK TO THE BROADCAST</button>
-          </div>
-        ) : (
-          <div className="modal__body">
-            <label className="photo-drop" style={photo ? { backgroundImage: `url(${photo})` } : undefined}>
-              {!photo && (<><span className="photo-drop__big">+ Add a photo</span><span>screenshot, picture, anything (optional)</span></>)}
-              <input type="file" accept="image/*" onChange={pick} hidden />
-            </label>
-            <label className="field">Your memory or wish<textarea rows={3} maxLength={200} placeholder="A moment you remember with him, or a wish" value={text} onChange={(e) => setText(e.target.value)} /></label>
-            <label className="field">Your name<input type="text" maxLength={20} placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} /></label>
-            {err && <div className="form-error">{err}</div>}
-            <button type="button" className="btn btn--red btn--block" onClick={send} disabled={busy}>{busy ? 'Sending…' : 'Send to his screen'}</button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ── 5. Frame ────────────────────────────────────────────────
+// ── 4. Frame ────────────────────────────────────────────────
 function FrameSection({ piece }: { piece: ReactNode }) {
   const [haveFrame, setHaveFrame] = useState<boolean | null>(null);
   useEffect(() => { fetch(`${ASSETS}/frame.png`, { method: 'HEAD' }).then((r) => setHaveFrame(r.ok && (r.headers.get('content-type') ?? '').startsWith('image/'))).catch(() => setHaveFrame(false)); }, []);
