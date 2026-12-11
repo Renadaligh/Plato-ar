@@ -7,6 +7,8 @@ import type { Env } from './_lib';
 export const CELLS = BOARD_W * BOARD_H;
 export const DEV_COOKIE = 'fear_dev';
 const TABLES = [
+  'CREATE TABLE IF NOT EXISTS fear_sponsors (id TEXT PRIMARY KEY, name TEXT NOT NULL, amount INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS fear_settings (k TEXT PRIMARY KEY, v TEXT NOT NULL)', 
   // `photo` is created here for a fresh install, but a table that already existed before this column
   // was added never gets it from IF NOT EXISTS — ensureDiscPhotoCol below self-heals that case, the
   // same way _join.ts's ensureNameCol does for its own added-later column.
@@ -79,3 +81,10 @@ export function cleanPixels(v: unknown): string | null {
 }
 export const validLabel = (v: unknown): v is string => typeof v === 'string' && LABEL_COLORS.includes(v);
 export const pixelsOut = (s: string) => [...s].map(Number);
+
+export async function readSponsors(env: Env) {
+  const unit = await env.DB.prepare("SELECT v FROM fear_settings WHERE k = 'sponsor_unit'").first<{ v: string }>();
+  const { results } = await env.DB.prepare('SELECT id, name, amount FROM fear_sponsors ORDER BY amount DESC, created_at ASC, id ASC').all<{ id: string; name: string; amount: number }>();
+  const list = results ?? [];
+  return { unit: unit?.v || 'Pips', list, total: list.reduce((sum, s) => sum + s.amount, 0) };
+}

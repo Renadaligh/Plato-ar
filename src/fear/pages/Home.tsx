@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { getBoard, getDiscs, type Board, type Disc } from '../api';
+import { getBoard, getDiscs, getSponsors, type SponsorsData, type Board, type Disc } from '../api';
 import { ASSETS, BASE, CURSED_TRIES } from '../config';
 import { previewing, useBirthday } from '../hooks';
 import { ArrowDown, ArrowUpRight, BoardGrid, ChannelLink, ChevronLeft, ChevronRight, Countdown, DiscSpine, PixelArt, RoundDisc, SignalPiece } from '../ui';
@@ -27,6 +27,7 @@ export default function Home() {
       <DiscSection piece={piece('discs')} />
       <SharedScreenSection piece={piece('screen')} />
       <FrameSection piece={piece('frame')} />
+      <SponsorsSection />
       <FinalBroadcast found={found} onRevealAll={() => setFound(PIECES)} />
 
       <footer className="footer">Broadcast made for Fear · 15.12.2026 · Do not adjust your set.</footer>
@@ -304,6 +305,43 @@ function FrameSection({ piece }: { piece: ReactNode }) {
   );
 }
 
+function SponsorsSection() {
+  const [data, setData] = useState<SponsorsData | null>(null);
+  useEffect(() => { getSponsors().then(setData).catch(() => undefined); }, []);
+  if (!data || data.list.length === 0) return null;
+  const fmt = (n: number) => n.toLocaleString('en-US');
+  const one = data.unit.toLowerCase().replace(/s$/, '');
+  return (
+    <section className="section section--alt">
+      <div className="container split">
+        <div className="split__text">
+          <div className="eyebrow">05 · Sponsors</div>
+          <h2 className="h2">Signal hijackers.</h2>
+          <p className="lead">Every {one} kept the signal on.</p>
+        </div>
+        <div className="sponsors">
+          <div className="sponsors__screen">
+            <div className="scanlines scanlines--local" />
+            <div className="sponsors__top"><span><span className="blink">●</span> COMMERCIAL BREAK</span><span className="text-green">CH 15</span></div>
+            <div className="sponsors__cols"><span>SPONSOR</span><span>{data.unit.toUpperCase()}</span></div>
+            <ol className="sponsors__list">
+              {data.list.map((s, i) => (
+                <li key={s.id} className="sponsors__row">
+                  <span className="sponsors__rank">#{String(i + 1).padStart(2, '0')}</span>
+                  <span className="sponsors__name">{s.name}</span>
+                  <span className="sponsors__amount">{fmt(s.amount)}</span>
+                </li>
+              ))}
+            </ol>
+            <div className="sponsors__total"><span>Total loot</span><span className="sponsors__total-num">{fmt(data.total)}</span></div>
+            <div className="sponsors__bye">Couldn't have aired without you lot ♡</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 // ── 6. Final broadcast (signal hunt) ────────────────────────
 function FinalBroadcast({ found, onRevealAll }: { found: string[]; onRevealAll: () => void }) {
   const [revealed, setRevealed] = useState(false);
@@ -311,7 +349,7 @@ function FinalBroadcast({ found, onRevealAll }: { found: string[]; onRevealAll: 
   return (
     <section className={`section final ${revealed ? 'final--on' : ''}`}>
       <div className="container center">
-        <div className="eyebrow">05 · Final broadcast</div>
+        <div className="eyebrow">06 · Final broadcast</div>
         {revealed ? (
           <>
             <h2 className="final__title">Signal<br /><span className="text-green">restored.</span></h2>

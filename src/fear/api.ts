@@ -90,3 +90,10 @@ export async function teamLogin(code: string): Promise<'ok' | 'invalid' | 'too-m
   } catch { return 'error'; }
 }
 export const adminTeamCode = (code: string) => call('POST', 'admin/team-code', { code }, true);
+
+export interface Sponsor { id: string; name: string; amount: number }
+export interface SponsorsData { unit: string; list: Sponsor[]; total: number }
+export const getSponsors = () => call<SponsorsData>('GET', 'sponsors');
+export const adminSaveSponsor = (s: { id?: string; name: string; amount: string }) => call<SponsorsData>('POST', 'admin/sponsors', s, true);
+export const adminDeleteSponsor = (id: string) => call<SponsorsData>('DELETE', 'admin/sponsors?id=' + encodeURIComponent(id), undefined, true);
+export const adminSetSponsorUnit = (unit: string) => call<SponsorsData>('PUT', 'admin/sponsors', { unit }, true);

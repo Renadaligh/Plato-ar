@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { adminBoard, adminClear, adminDelete, adminList, adminLogin, adminResetLimits, adminSetStatus, adminTeamCode, hasAccess, signOutAll, teamLogin, ApiError, type AdminItem, type AdminList, type Status } from '../api';
+import { getSponsors, adminSaveSponsor, adminDeleteSponsor, adminSetSponsorUnit, type SponsorsData, adminBoard, adminClear, adminDelete, adminList, adminLogin, adminResetLimits, adminSetStatus, adminTeamCode, hasAccess, signOutAll, teamLogin, ApiError, type AdminItem, type AdminList, type Status } from '../api';
 import { BASE } from '../config';
 import { BoardGrid, Expand, Lock, RoundDisc } from '../ui';
 
@@ -62,7 +62,7 @@ function Login({ onOk }: { onOk: () => void }) {
 
 function Dashboard({ onLogout }: { onLogout: () => void }) {
   const [data, setData] = useState<AdminList | null>(null);
-  const [tab, setTab] = useState<'queue' | 'screen' | 'tools'>('queue');
+  const [tab, setTab] = useState<'queue' | 'screen' | 'tools' | 'sponsors'>('queue');
   const [filter, setFilter] = useState<Status>('pending');
   const [zoomId, setZoomId] = useState<string | null>(null);
   const [note, setNote] = useState('');
@@ -106,7 +106,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
         </div>
 
         <div className="chips" role="tablist">
-          {([['queue', 'Discs'], ['screen', 'Shared screen'], ['tools', 'Testing & cleanup']] as const).map(([id, l]) => (
+          {([['queue', 'Discs'], ['screen', 'Shared screen'], ['sponsors', 'Sponsors'], ['tools', 'Testing & cleanup']] as const).map(([id, l]) => (
             <button key={id} type="button" role="tab" aria-selected={tab === id} className={`chip ${tab === id ? 'is-on' : ''}`} onClick={() => setTab(id)}>{l}</button>
           ))}
         </div>
@@ -126,6 +126,8 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
             )}
           </>
         )}
+
+        {tab === 'sponsors' && <SponsorEditor onLogout={onLogout} />}
 
         {tab === 'screen' && board && (
           <div className="cr-screen">
@@ -249,4 +251,45 @@ function Card({ it, onZoom, onStatus, onDelete }: { it: AdminItem; onZoom: () =>
       <Actions it={it} onStatus={onStatus} onDelete={onDelete} />
     </div>
   );
+}
+
+interface SponsorRow { id?: string; name: string; amount: string; dirty?: boolean; key: string }
+function SponsorEditor({ onLogout }: { onLogout: () => void }) {
+  const [data, setData] = useState<SponsorsData | null>(null);
+  const [rows, setRows] = useState<SponsorRow[]>([]);
+  const [unit, setUnit] = useState('');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const apply = (d: SponsorsData) => { setData(d); setUnit(d.unit); setRows(d.list.map(s => ({ ...s, key: s.id, amount: String(s.amount) }))); };
+  const load = useCallback(() => { getSponsors().then(apply).catch(() => setMsg('Could not load sponsors.')); }, []);
+  useEffect(load, [load]);
+  const edit = (key: string, field: 'name' | 'amount', value: string) => setRows(r => r.map(x => x.key === key ? { ...x, [field]: value, dirty: true } : x));
+  const run = async (fn: () => Promise<SponsorsData>, done: string) => {
+    setBusy(true); setMsg('');
+    try { apply(await fn()); setMsg(done); } catch (e) { if (e instanceof ApiError && [401, 403].includes(e.status)) onLogout(); else setMsg('Could not save changes. Check the name and amount.'); } finally { setBusy(false); }
+  };
+  if (!data) return <div className="panel">{msg || 'Loading…'} <button className="btn btn--ghost" onClick={load}>Retry</button></div>;
+  return <div className="sp-edit">
+    <div className="panel">
+      <div className="panel__label">Currency name</div>
+      <div className="sp-row" style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
+        <input disabled={busy} value={unit} maxLength={12} onChange={e => setUnit(e.target.value)} aria-label="Currency name" placeholder="Pips" />
+        <button className="btn btn--ghost-green" disabled={busy || rows.some(r => r.dirty)} onClick={() => void run(() => adminSetSponsorUnit(unit), 'Currency saved')}>SAVE</button>
+      </div>
+      <p className="small muted">Shown above the amounts, and in the line "Every pip kept the signal on."</p>
+    </div>
+    <div className="panel">
+      <div className="panel__label panel__label--split"><span>Name</span><span>{data.unit}</span></div>
+      {rows.map(r => <div key={r.key} className="sp-row">
+        <input disabled={busy || rows.some(x => x.key !== r.key && x.dirty)} value={r.name} maxLength={30} placeholder="Sponsor name" aria-label="Sponsor name" onChange={e => edit(r.key, 'name', e.target.value)} />
+        <input disabled={busy || rows.some(x => x.key !== r.key && x.dirty)} value={r.amount} inputMode="numeric" placeholder="0" aria-label="Amount" onChange={e => edit(r.key, 'amount', e.target.value.replace(/[^0-9]/g, ''))} />
+        <button className="btn btn--ghost-green" disabled={busy || !r.dirty || !r.name.trim() || !r.amount || Number(r.amount) > 1e12 || rows.some(x => x.key !== r.key && x.dirty)} onClick={() => void run(() => adminSaveSponsor(r), 'Saved')}>SAVE</button>
+        <button className="btn btn--ghost-red" disabled={busy || rows.some(x => x.key !== r.key && x.dirty)} aria-label={`Remove ${r.name || 'row'}`} onClick={() => { if (!r.id) setRows(xs => xs.filter(x => x.key !== r.key)); else if (window.confirm(`Remove ${r.name} from the sponsors?`)) void run(() => adminDeleteSponsor(r.id!), 'Removed'); }}>✕</button>
+      </div>)}
+      <button className="btn btn--ghost btn--block vt" disabled={busy || rows.some(r => r.dirty)} onClick={() => setRows(r => [...r, { key: crypto.randomUUID(), name: '', amount: '', dirty: true }])}>+ ADD SPONSOR</button>
+      <div className="sp-total">Total loot: {data.total.toLocaleString('en-US')} {data.unit}</div>
+      <div role="status" className="small muted">{msg}</div>
+    </div>
+    <p className="small muted">The site always shows them from highest to lowest. Edit one sponsor at a time.</p>
+  </div>;
 }

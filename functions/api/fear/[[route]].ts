@@ -4,7 +4,7 @@ import { sniff } from '../../_img';
 import { body, json, type Ctx, type Env } from '../../_lib';
 import { sameOrigin, sha256 } from '../../_auth';
 import { BOARD_COLORS } from '../../../src/fear/config';
-import { CELLS, IP_FACTOR, board, bump, cells, cleanName, cleanPixels, cleanText, closed, countDone, ensure, numbers, pixelsOut, usedToday, validLabel, visitor } from '../../_fear';
+import { CELLS, IP_FACTOR, board, bump, cells, cleanName, cleanPixels, cleanText, closed, countDone, ensure, numbers, pixelsOut, readSponsors, usedToday, validLabel, visitor } from '../../_fear';
 
 /** The birthday page API (/api/fear/…). Visitors have no account: a device cookie + a hashed address apply the limits. Admin routes need the admin dashboard login. */
 type V = Awaited<ReturnType<typeof visitor>>;
@@ -39,6 +39,7 @@ export const onRequest = async ({ request, env }: Ctx) => {
   const [a, b2] = parts;
 
   // ── public reads ───────────────────────────────────────────
+  if (method === 'GET' && a === 'sponsors') return reply(v, await readSponsors(env));
   if (method === 'GET' && a === 'discs') {
     const { results } = await env.DB.prepare('SELECT id, name, message, label, pixels, photo, cursed, created_at FROM fear_discs WHERE status = \'live\' ORDER BY created_at ASC LIMIT 300').all<{ id: string; name: string; message: string; label: string; pixels: string; photo: string; cursed: number; created_at: number }>();
     return reply(v, results.map((r) => ({ id: r.id, name: r.name, message: r.message, label: r.label, pixels: pixelsOut(r.pixels), photo: r.photo || null, cursed: !!r.cursed })));
@@ -137,6 +138,31 @@ export const onRequest = async ({ request, env }: Ctx) => {
     if (adm?.mustChange) return reply(v, { error: 'must_change' }, 403);
     const owner = !!adm; // true for a dashboard-account login; kept only for the activity log's actor name below — no action in this route is gated on it any more (dashboard admins and the team have identical permissions here, including the team code itself)
     const log = (act: string, d: string) => logAdmin(env, adm ? adm.username : 'fear-team', 'fear.' + act, d).catch(() => undefined);
+    if (b2 === 'sponsors') {
+      if (method === 'POST') {
+        const x = await body(request);
+        const name = typeof x.name === 'string' ? x.name.trim().slice(0, 30) : '';
+        const amount = typeof x.amount === 'string' && x.amount.trim() !== '' || typeof x.amount === 'number' ? Number(x.amount) : NaN;
+        if (!name || !Number.isSafeInteger(amount) || amount < 0 || amount > 1e12) return reply(v, { error: 'invalid sponsor' }, 400);
+        if (typeof x.id === 'string' && x.id) {
+          await env.DB.prepare('UPDATE fear_sponsors SET name = ?, amount = ? WHERE id = ?').bind(name, amount, x.id).run();
+        } else {
+          await env.DB.prepare('INSERT INTO fear_sponsors (id, name, amount, created_at) VALUES (?, ?, ?, ?)').bind(crypto.randomUUID(), name, amount, Date.now()).run();
+        }
+        await log('sponsor-save', name);
+      } else if (method === 'DELETE') {
+        const id = url.searchParams.get('id');
+        if (!id) return reply(v, { error: 'id required' }, 400);
+        await env.DB.prepare('DELETE FROM fear_sponsors WHERE id = ?').bind(id).run();
+        await log('sponsor-delete', id);
+      } else if (method === 'PUT') {
+        const x = await body(request);
+        const unit = (typeof x.unit === 'string' ? x.unit.trim().slice(0, 12) : '') || 'Pips';
+        await env.DB.prepare("INSERT INTO fear_settings (k, v) VALUES ('sponsor_unit', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(unit).run();
+        await log('sponsor-unit', unit);
+      } else return reply(v, { error: 'method not allowed' }, 405);
+      return reply(v, await readSponsors(env));
+    }
     if (method === 'GET' && b2 === 'list') {
       const d = await env.DB.prepare('SELECT id, name, message, label, pixels, photo, cursed, status, device, created_at FROM fear_discs ORDER BY created_at DESC LIMIT 500').all<{ id: string; name: string; message: string; label: string; pixels: string; photo: string; cursed: number; status: string; device: string; created_at: number }>();
       const items = d.results
