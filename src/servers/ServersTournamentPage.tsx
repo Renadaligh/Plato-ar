@@ -3,6 +3,7 @@ import Header from '../components/Header';
 import { ArrowIcon, DiscordIcon, GlobeIcon } from '../components/icons';
 import { SOCIALS } from '../config/site';
 import ScrollStory from './ScrollStory';
+import { revealTournamentReturn } from './explorerReturn';
 import { BASE, SERVERS, TOURNAMENT_DATE } from './config';
 import './servers.css';
 import './server-explorer.css';
@@ -92,6 +93,7 @@ export default function ServersTournamentPage() {
       if (!/^(?:#sv-servers|#servers(?::[a-z]+)?)$/.test(window.location.hash)) return;
       document.getElementById('sv-servers')?.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior });
       history.replaceState(null, '', window.location.pathname + window.location.search + '#sv-servers');
+      revealTournamentReturn();
     };
     follow();
     window.addEventListener('hashchange', follow);
@@ -107,7 +109,9 @@ export default function ServersTournamentPage() {
         <ScrollStory headerRef={headerWrapRef} onHeaderSolidChange={setHeaderSolid}
           copy={{ kicker: T.kicker, title: T.title, lead: T.lead, done: cd.done, days: cd.days, hours: cd.hours, mins: cd.mins, secs: cd.secs,
             d: T.d, h: T.h, m: T.m, s: T.s, started: T.started, arenaTitle: T.arenaTitle, arenaLead: T.arenaLead, roadTitle: T.roadTitle, roadHint: T.roadHint }} />
-        <div className="sv-zone">
+        <div className="sv-story-hold" aria-hidden="true" />
+      </div>
+      <div className="sv-zone">
           <section id="sv-servers" aria-label="Participating servers">
             <div className="sv-explore-entry">
               <p className="sv-explore-kicker">{SERVERS.length} SERVERS · ONE ARENA</p>
@@ -125,7 +129,6 @@ export default function ServersTournamentPage() {
             </div>
           </section>
           <TournamentFooter />
-        </div>
       </div>
     </div>
   );

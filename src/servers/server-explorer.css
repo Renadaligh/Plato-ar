@@ -1,5 +1,5 @@
 /* Independent full-bleed server explorer. No changes to the shared header or arena story. */
-.sv-explore-entry{position:relative;isolation:isolate;max-width:860px;margin:0 auto;text-align:center;padding:clamp(52px,8vh,96px) 24px;color:#fff;background:radial-gradient(ellipse at center,#111a35f5 0%,#11182bd9 45%,transparent 74%)}
+.sv-explore-entry{position:relative;isolation:isolate;max-width:860px;margin:0 auto;text-align:center;padding:clamp(52px,8vh,96px) 24px;color:#fff;background:none}
 .sv-explore-entry .sv-explore-kicker{font-size:.76rem;letter-spacing:.22em;color:#dfc59c;font-weight:700;margin:0 0 16px}
 .sv-explore-entry>p:not(.sv-explore-kicker){margin:16px auto 28px;color:#e1e4ef;font-size:1.02rem;text-shadow:0 2px 8px #000}
 .sv-explore-entry h2{text-shadow:0 3px 20px #000}
@@ -14,9 +14,11 @@
 .sv-explore-shade{inset:0;background:linear-gradient(90deg,#0c1228 0%,#0c1228ed 18%,#0c1228b0 36%,#0c12281a 72%),linear-gradient(0deg,#0e1430 0%,#0e143080 12%,transparent 42%,transparent 72%,#0e1430a6 100%)}
 .sv-explore-heading{position:relative;text-align:center;margin-bottom:clamp(30px,6vh,78px)}
 .sv-explore-heading h1{font-size:clamp(1.8rem,3.5vw,3rem);text-shadow:0 2px 16px #0009}
-.sv-explore-back{display:inline-flex;align-items:center;justify-content:center;gap:9px;max-width:100%;min-height:44px;padding:9px 18px;margin-bottom:18px;border:1px solid #ffffff85;border-radius:9px;background:#131a31e8;color:#fff;font-size:.95rem;font-weight:700;line-height:1.3;text-decoration:none;text-shadow:none;box-shadow:0 4px 16px #0004;touch-action:manipulation;transition:background .18s,border-color .18s}
-.sv-explore-back svg{width:18px;height:18px;flex:none}
-.sv-explore-back:hover{background:#293653;border-color:#fff;text-decoration:none}
+/* Compact ice-glass return button; darkened ice tint keeps white lettering readable on pale art. */
+.sv-explore-back{display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:100%;min-height:44px;padding:7px 16px;margin-bottom:18px;border:1px solid #ffffffad;border-radius:999px;background:linear-gradient(155deg,#e5efff50,#15213e78);-webkit-backdrop-filter:blur(12px) saturate(115%);backdrop-filter:blur(12px) saturate(115%);color:#fff;font-size:.85rem;font-weight:600;line-height:1.25;text-decoration:none;text-shadow:0 1px 4px #11182de0,0 1px 2px #11182d;box-shadow:inset 0 1px 1px #ffffff66,0 3px 14px #07122b38,0 0 12px #e2edff20;touch-action:manipulation;transition:background .24s,border-color .24s,box-shadow .24s,transform .18s}
+.sv-explore-back svg{width:16px;height:16px;flex:none;filter:drop-shadow(0 1px 2px #10182eaa)}
+@media(hover:hover){.sv-explore-back:hover{background:linear-gradient(155deg,#eff6ff78,#31456891);border-color:#fff;text-decoration:none;box-shadow:inset 0 1px 1px #ffffff88,0 0 18px #e4eeff45}}
+.sv-explore-back:active{transform:scale(.96);box-shadow:inset 0 1px 2px #ffffff70,0 0 18px #e4eeff60}
 .sv-explore-info{position:relative;width:min(100%,510px);margin-top:auto;animation:sv-explore-info-in .4s ease both;text-shadow:0 2px 12px #050817b0}
 .sv-explore-info h2{color:#fff;font-size:clamp(3.4rem,7vw,7rem);text-transform:uppercase;text-wrap:wrap;overflow-wrap:anywhere;margin:0 0 12px}
 .sv-explore-label{display:flex;align-items:center;gap:12px;font-size:.95rem;color:#f1f2f8;margin-bottom:5px}
@@ -63,7 +65,7 @@
  .sv-explore-shade{background:linear-gradient(180deg,#0e143077 0%,transparent 20%,transparent 26%,#0e143020 36%,#0e143088 54%,#0e1430 75%);height:clamp(630px,108svh,960px)}
  .sv-explore-heading{margin-bottom:clamp(190px,36svh,360px)}
  .sv-explore-heading h1{font-size:clamp(1.5rem,6.1vw,2.35rem)}
- .sv-explore-back{font-size:.9rem;margin-bottom:14px}
+ .sv-explore-back{font-size:.82rem;margin-bottom:14px}
  .sv-explore-info{margin-top:0;width:100%}
  .sv-explore-info h2{font-size:clamp(2.9rem,10.8vw,5.2rem)}
  .sv-explore-arrow{top:calc(var(--sv-hdr-h) + clamp(145px,26svh,245px));width:40px;height:40px}
@@ -74,3 +76,11 @@
 }
 @media(max-width:350px){.sv-explore-dots button{width:23px}.sv-explore-dots button[aria-current=true]{width:34px}.sv-explore-dots button[aria-current=true] span{width:24px}}
 @media(prefers-reduced-motion:reduce){.sv-explore-art img,.sv-explore-info{animation:none}.sv-explore-dots button span,.sv-explore-cta,.sv-explore-back,.sv-explore-copy{transition:none}.sv-explore-cta:hover{transform:none}}
+
+/* End the cinematic pin at Welcome to the Arena; subsequent sections scroll normally. */
+.sv-root > .sv-pin .sv-story-hold{height:22svh;pointer-events:none}
+.sv-root > .sv-pin .sv-story-dim{background:linear-gradient(180deg,transparent 52%,var(--night) 100%)}
+.sv-root > .sv-zone{position:relative;z-index:1;padding-top:0;background:var(--night)}
+.sv-root > .sv-zone .sv-explore-entry{padding-top:clamp(42px,7svh,82px)}
+
+@media(prefers-reduced-motion:reduce){.sv-explore-back:active{transform:none}}
