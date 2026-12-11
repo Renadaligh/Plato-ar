@@ -1,11 +1,10 @@
 // Calls to the birthday page's server (/api/fear/…). No login for visitors: the server tells browsers apart with a cookie.
-export interface Disc { id: string; name: string; message: string; label: string; pixels: number[]; cursed: boolean }
-export interface Memory { id: string; name: string; text: string; photo: string | null }
+// A disc carries a drawing, a photo, a message, or any combination of the three (burning a disc and
+// dropping a memory used to be two separate things; `photo` is what a "memory" used to be).
+export interface Disc { id: string; name: string; message: string; label: string; pixels: number[]; photo: string | null; cursed: boolean }
 export interface Board { cells: number[]; done: number; total: number; locked: boolean; closed: boolean; perDay: number; left: number; full: boolean }
 export type Status = 'pending' | 'live' | 'removed';
-export type AdminItem =
-  | { kind: 'disc'; id: string; name: string; message: string; label: string; pixels: number[]; cursed: boolean; status: Status; who: string; createdAt: number }
-  | { kind: 'memory'; id: string; name: string; text: string; photo: string | null; status: Status; who: string; createdAt: number };
+export interface AdminItem { kind: 'disc'; id: string; name: string; message: string; label: string; pixels: number[]; photo: string | null; cursed: boolean; status: Status; who: string; createdAt: number }
 export interface AdminList { role: 'admin' | 'team'; teamOn: boolean; items: AdminItem[]; board: { cells: number[]; full: number[]; done: number; total: number; locked: boolean; perDay: number } }
 export type PaintResult = { ok: true } | { ok: false; reason: 'locked' | 'done' | 'wrong' | 'limit' | 'invalid'; needs?: number };
 
@@ -34,15 +33,19 @@ async function call<T>(method: string, path: string, body?: unknown, admin = fal
 }
 
 export const getDiscs = () => call<Disc[]>('GET', 'discs');
-export const getMemories = () => call<Memory[]>('GET', 'memories');
 /** `preview` asks for the finished picture; the server only gives it to a signed-in admin. */
 export const getBoard = (preview = false) => call<Board>('GET', preview ? 'board?preview=1' : 'board', undefined, preview);
 export const getNumbers = () => call<{ numbers: number[] }>('GET', 'picture').then((r) => r.numbers);
 export const getMe = () => call<{ disc: boolean; left: number; perDay: number }>('GET', 'me');
-export const submitDisc = (d: { name: string; message: string; label: string; pixels: number[]; cursed: boolean }) => call<{ ok: true }>('POST', 'disc', d);
-export function submitMemory(m: { name: string; text: string; photo: Blob | null }) {
-  const f = new FormData(); f.set('name', m.name); f.set('text', m.text); if (m.photo) f.set('photo', m.photo, 'photo.jpg');
-  return call<{ ok: true }>('POST', 'memory', f);
+/** `pixels` and `photo` are each independently optional — a disc needs a drawing, a photo or a
+ *  message, any one of the three (or more than one). Sent as multipart form data, not JSON, since a
+ *  photo is a binary file. */
+export function submitDisc(d: { name: string; message: string; label: string; cursed: boolean; pixels: number[] | null; photo: Blob | null }) {
+  const f = new FormData();
+  f.set('name', d.name); f.set('message', d.message); f.set('label', d.label); f.set('cursed', d.cursed ? '1' : '0');
+  if (d.pixels) f.set('pixels', JSON.stringify(d.pixels));
+  if (d.photo) f.set('photo', d.photo, 'photo.jpg');
+  return call<{ ok: true }>('POST', 'disc', f);
 }
 export const paintPixel = (index: number, colour: number) => call<PaintResult>('POST', 'paint', { index, colour });
 
@@ -71,9 +74,9 @@ export async function adminLogin(username: string, password: string): Promise<'o
   } catch { return 'error'; }
 }
 export const adminList = () => call<AdminList>('GET', 'admin/list', undefined, true);
-export const adminSetStatus = (kind: 'disc' | 'memory', id: string, status: Status) => call('POST', 'admin/status', { kind, id, status }, true);
-export const adminDelete = (kind: 'disc' | 'memory', id: string) => call('POST', 'admin/delete', { kind, id }, true);
-export const adminClear = (scope: 'discs' | 'memories' | 'all', only: 'removed' | 'everything') => call('POST', 'admin/clear', { scope, only }, true);
+export const adminSetStatus = (kind: 'disc', id: string, status: Status) => call('POST', 'admin/status', { kind, id, status }, true);
+export const adminDelete = (kind: 'disc', id: string) => call('POST', 'admin/delete', { kind, id }, true);
+export const adminClear = (only: 'removed' | 'everything') => call('POST', 'admin/clear', { only }, true);
 export const adminBoard = (changes: { locked?: boolean; perDay?: number; complete?: boolean; reset?: boolean }) => call('POST', 'admin/board', changes, true);
 export const adminResetLimits = (discs: boolean) => call('POST', 'admin/reset-limits', { discs }, true);
 

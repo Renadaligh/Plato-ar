@@ -133,10 +133,12 @@ export function PixelArt({ pixels, className = '' }: { pixels: number[]; classNa
     </div>
   );
 }
-export function RoundDisc({ label, pixels, name, className = '', style }: { label: string; pixels: number[]; name?: string; className?: string; style?: CSSProperties }) {
+export function RoundDisc({ label, pixels, photo, name, className = '', style }: { label: string; pixels: number[]; photo?: string | null; name?: string; className?: string; style?: CSSProperties }) {
   return (
     <div className={`round-disc ${className}`} style={style}>
-      <div className="round-disc__label" style={{ background: label }}><PixelArt pixels={pixels} className="round-disc__art" /></div>
+      <div className="round-disc__label" style={{ background: label }}>
+        {photo ? <img src={photo} alt="" className="round-disc__art round-disc__photo" /> : <PixelArt pixels={pixels} className="round-disc__art" />}
+      </div>
       {name ? <div className="round-disc__name">{name}</div> : null}
       <div className="round-disc__hole" />
     </div>
