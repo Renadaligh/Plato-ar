@@ -11,51 +11,50 @@ const ago = (t: number) => {
   return h < 24 ? `${h} h ago` : `${Math.round(h / 24)} d ago`;
 };
 
-/** The team's room. It uses the same login as the site dashboard (/admin): nothing is stored in this page's code. */
+/** The team's room. One plain login screen for everyone — see the comment on `Login` below for why
+ *  there's no visible admin/team split here, unlike the site dashboard (/admin) this still shares its
+ *  admin accounts with. */
 export default function ControlRoom() {
   const [authed, setAuthed] = useState(() => hasAccess());
   return authed ? <Dashboard onLogout={() => { signOutAll(); setAuthed(false); }} /> : <Login onOk={() => setAuthed(true)} />;
 }
 
+/**
+ * A single field, no mode toggle: event staff see one plain "Access code" box and have no reason to
+ * suspect there's an admin tier at all. An admin's own sign-in still needs a username and a password
+ * (the same account as the site dashboard), so the one field doubles as both — typing `username:password`
+ * (with a colon) signs in as that admin; anything else is tried as a team code. Only someone who already
+ * knows this convention (i.e. the owner/admins themselves, who set it up) can use it; it's never hinted
+ * at on the page.
+ */
 function Login({ onOk }: { onOk: () => void }) {
-  const [mode, setMode] = useState<'team' | 'admin'>('team');
-  const [user, setUser] = useState('');
-  const [pw, setPw] = useState('');
-  const [code, setCode] = useState('');
+  const [value, setValue] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); setBusy(true); setErr('');
-    if (mode === 'team') {
-      const r = await teamLogin(code.trim());
+    e.preventDefault();
+    const v = value.trim();
+    const sep = v.indexOf(':');
+    setBusy(true); setErr('');
+    if (sep > 0) {
+      const r = await adminLogin(v.slice(0, sep).toLowerCase(), v.slice(sep + 1));
       setBusy(false);
-      if (r === 'ok') onOk(); else setErr(r === 'too-many' ? 'Too many wrong codes today. Try again tomorrow or ask the owner.' : r === 'error' ? 'Could not reach the server.' : 'Wrong team code');
+      if (r === 'ok') onOk();
+      else setErr(r === 'locked' ? 'This account is locked. Ask the owner.' : r === 'must_change' ? 'Sign in at the site dashboard (/admin) first and set a new password.' : r === 'error' ? 'Could not reach the server.' : 'Wrong code');
       return;
     }
-    const r = await adminLogin(user.trim().toLowerCase(), pw);
+    const r = await teamLogin(v);
     setBusy(false);
-    if (r === 'ok') onOk();
-    else setErr(r === 'locked' ? 'This account is locked. Ask the owner.' : r === 'must_change' ? 'Sign in at the site dashboard (/admin) first and set a new password.' : r === 'error' ? 'Could not reach the server.' : 'Wrong username or password');
+    if (r === 'ok') onOk(); else setErr(r === 'too-many' ? 'Too many wrong codes today. Try again tomorrow or ask the owner.' : r === 'error' ? 'Could not reach the server.' : 'Wrong code');
   };
   return (
     <main className="page page--padded">
       <form className="login" onSubmit={submit}>
         <div className="vt text-red"><span className="blink">●</span> CONTROL ROOM</div>
         <h1 className="h2">Team only</h1>
-        <div className="chips">
-          <button type="button" className={`chip ${mode === 'team' ? 'is-on' : ''}`} onClick={() => { setMode('team'); setErr(''); }}>Team code</button>
-          <button type="button" className={`chip ${mode === 'admin' ? 'is-on' : ''}`} onClick={() => { setMode('admin'); setErr(''); }}>Admin account</button>
-        </div>
-        {mode === 'team' ? (
-          <label className="field">Team code<input type="password" value={code} onChange={(e) => { setCode(e.target.value); setErr(''); }} autoComplete="off" autoCapitalize="off" /></label>
-        ) : (
-          <>
-            <label className="field">Username<input type="text" value={user} onChange={(e) => { setUser(e.target.value); setErr(''); }} autoComplete="username" autoCapitalize="off" /></label>
-            <label className="field">Password<input type="password" value={pw} onChange={(e) => { setPw(e.target.value); setErr(''); }} autoComplete="current-password" /></label>
-          </>
-        )}
+        <label className="field">Access code<input type="password" value={value} onChange={(e) => { setValue(e.target.value); setErr(''); }} autoComplete="off" autoCapitalize="off" /></label>
         {err && <div className="form-error">{err}</div>}
-        <button type="submit" className="btn btn--red btn--block" disabled={busy || (mode === 'team' ? !code.trim() : !user || !pw)}>{busy ? 'Checking…' : 'Enter'}</button>
+        <button type="submit" className="btn btn--red btn--block" disabled={busy || !value.trim()}>{busy ? 'Checking…' : 'Enter'}</button>
       </form>
     </main>
   );
@@ -68,8 +67,6 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   const [zoomId, setZoomId] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [newCode, setNewCode] = useState('');
-  const isAdmin = data?.role !== 'team'; // event staff (team code) can do everything here except change the team code
-
   const load = useCallback(async () => {
     try { setData(await adminList()); } catch (e) { if (e instanceof ApiError && (e.status === 401 || e.status === 403)) onLogout(); else setNote('Could not load. Try again.'); }
   }, [onLogout]);
@@ -97,7 +94,9 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
             <div className="vt text-red"><span className="blink">●</span> CONTROL ROOM · {BASE}/control-room</div>
             <h1 className="h2">Behind the broadcast</h1>
           </div>
-          <div className="cr-head__right"><Lock /> {isAdmin ? 'Admin' : 'Team'} · signed in <a href={BASE} className="vt text-green">VIEW SITE</a><button type="button" className="link-btn" onClick={onLogout}>Sign out</button></div>
+          {/* No "Admin"/"Team" label here on purpose — one login, one set of permissions for anyone
+             *  who's signed in (see the Team access panel in Tools, and functions/api/fear). */}
+          <div className="cr-head__right"><Lock /> Signed in <a href={BASE} className="vt text-green">VIEW SITE</a><button type="button" className="link-btn" onClick={onLogout}>Sign out</button></div>
         </div>
 
         <div className="stats">
@@ -161,13 +160,16 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
 
         {tab === 'tools' && (
           <div className="tools">
-            {isAdmin && <div className="panel">
+            {/* Shown only until a code exists at all — once it's set the first time, this panel is
+             *  gone for good (for everyone, admin included) so nobody can rotate or switch it off by
+             *  mistake afterward. Not gated to a role: whoever sets it first, the resulting code works
+             *  identically for anyone who signs in with it — see functions/api/fear/[[route]].ts. */}
+            {!data?.teamOn && <div className="panel">
               <div className="panel__label">Team access</div>
-              <p className="small">Event staff sign in at this page with a team code. They get full access to this control room (moderation, shared screen, tests and cleanup). Only an admin can change the code. They never see the site dashboard. {data?.teamOn ? 'A code is ON.' : 'No code yet: nobody but admins can enter.'}</p>
-              <label className="field">New team code (6 to 40 characters)<input type="text" value={newCode} onChange={(e) => setNewCode(e.target.value)} autoComplete="off" autoCapitalize="off" /></label>
-              <button type="button" className="btn btn--green btn--block vt" disabled={newCode.trim().length < 6} onClick={() => { void run(() => adminTeamCode(newCode.trim()), 'Team code saved. Share it only with the staff.'); setNewCode(''); }}>SAVE TEAM CODE</button>
+              <p className="small">Set the one code everyone on the team signs in with. Once saved, this panel disappears — there is no changing or switching it off afterward, by design.</p>
+              <label className="field">Team code (6 to 40 characters)<input type="text" value={newCode} onChange={(e) => setNewCode(e.target.value)} autoComplete="off" autoCapitalize="off" /></label>
+              <button type="button" className="btn btn--green btn--block vt" disabled={newCode.trim().length < 6} onClick={() => { void run(() => adminTeamCode(newCode.trim()), 'Team code saved. Share it with the team.'); setNewCode(''); }}>SAVE TEAM CODE</button>
               <button type="button" className="btn btn--ghost btn--block vt" onClick={() => setNewCode(Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('') + '-fear')}>MAKE ME A RANDOM CODE</button>
-              {data?.teamOn && <button type="button" className="btn btn--outline-red btn--block vt" onClick={() => { if (window.confirm('Switch the team code off? Staff will be signed out.')) void run(() => adminTeamCode(''), 'Team code is off'); }}>SWITCH TEAM CODE OFF</button>}
             </div>}
             <div className="panel">
               <div className="panel__label">Let me test again</div>

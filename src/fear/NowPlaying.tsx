@@ -1,9 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { TRACKS } from './config';
 import { useNowPlaying } from './player';
 import { Back10Icon, Close, Fwd10Icon, PauseIcon, PlayIcon } from './ui';
-
-const YT_MOUNT_ID = 'fear-yt-mount';
 
 const fmt = (seconds: number) => {
   const s = Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
@@ -24,7 +22,8 @@ const fmt = (seconds: number) => {
  */
 export default function NowPlaying() {
   const [open, setOpen] = useState(false);
-  const { track, status, elapsed, duration, toggle, seekBy, seekToFraction } = useNowPlaying(TRACKS, YT_MOUNT_ID);
+  const ytHostRef = useRef<HTMLDivElement | null>(null);
+  const { track, status, elapsed, duration, toggle, seekBy, seekToFraction } = useNowPlaying(TRACKS, ytHostRef);
 
   if (!track) return null;
 
@@ -33,9 +32,12 @@ export default function NowPlaying() {
 
   return (
     <>
-      {/* YouTube replaces this node with its iframe. Kept as a real, tiny, on-screen element rather
-         than display:none — the IFrame API doesn't reliably keep playing a player it can't measure. */}
-      <div id={YT_MOUNT_ID} className="now-playing__yt" aria-hidden="true" />
+      {/* A plain host, never given JSX children of its own: the actual YouTube target div is created
+         and appended into it imperatively (see player.ts), so React never has a virtual-DOM record of
+         anything inside it and can't be upset by YouTube replacing that element with its iframe. Sized
+         real and tiny rather than display:none — the IFrame API doesn't reliably keep playing a player
+         it can't measure. */}
+      <div ref={ytHostRef} className="now-playing__yt" aria-hidden="true" />
 
       {!open ? (
         <button type="button" className="now-playing-fab" onClick={() => setOpen(true)} aria-label={`Open now playing — ${track.title}`}>

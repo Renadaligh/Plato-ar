@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Minimal surface of the YouTube IFrame Player API that this file touches — the real thing is much
@@ -47,7 +48,7 @@ export interface Track { title: string; artist: string; youtubeId: string }
  * same player to a different video with `loadVideoById`/`cueVideoById` rather than tearing it down and
  * rebuilding it, so there's no visible reload between tracks.
  */
-export function useNowPlaying(tracks: Track[], elementId: string) {
+export function useNowPlaying(tracks: Track[], hostRef: React.RefObject<HTMLElement | null>) {
   const [index, setIndex] = useState(0);
   const [status, setStatus] = useState<NowPlayingStatus>(tracks.length ? 'loading' : 'unavailable');
   const [elapsed, setElapsed] = useState(0);
@@ -61,13 +62,30 @@ export function useNowPlaying(tracks: Track[], elementId: string) {
   const hasTracks = tracks.length > 0;
 
   // created once, for the first track; later tracks are swapped into this same player (see the index
-  // effect below), so this effect intentionally does not depend on `index`
+  // effect below), so this effect intentionally does not depend on `index`.
+  //
+  // The target element is created here with plain DOM calls and appended into `hostRef.current`
+  // rather than rendered as JSX: the YouTube IFrame API replaces whatever element it's given with its
+  // own <iframe>, outside React's knowledge. If that element were instead one React rendered (e.g. a
+  // `<div id={elementId} />` in NowPlaying's JSX), React would still believe it owns that node, and the
+  // next time NowPlaying re-renders — which happens continuously while a track plays, via the
+  // elapsed-time effect below — React's reconciler tries to diff against a node that's no longer there,
+  // throwing `NotFoundError: Failed to execute 'insertBefore' on 'Node'` and crashing the whole page
+  // (this is exactly what was happening: harmless until the first interaction started playback, fatal
+  // on the very next re-render after that, which is why it looked like "any button" crashed the site).
+  // `hostRef`'s own element has no JSX children, so React never looks inside it and never notices.
   useEffect(() => {
     if (!hasTracks) return undefined;
+    const host = hostRef.current;
+    if (!host) return undefined;
     let cancelled = false;
+    const mount = document.createElement('div');
+    host.appendChild(mount);
     loadYouTubeApi().then((YT) => {
       if (cancelled) return;
-      player.current = new YT.Player(elementId, {
+      player.current = new YT.Player(mount, {
+        width: '2',
+        height: '2',
         videoId: tracksRef.current[0].youtubeId,
         playerVars: { playsinline: 1, controls: 0, modestbranding: 1, rel: 0, fs: 0 },
         events: {
@@ -81,16 +99,22 @@ export function useNowPlaying(tracks: Track[], elementId: string) {
             else if (e.data === YT.PlayerState.PAUSED) setStatus('paused');
             else if (e.data === YT.PlayerState.CUED) { setDuration(e.target.getDuration()); setElapsed(0); setStatus('ready'); }
             else if (e.data === YT.PlayerState.ENDED) {
-              setStatus('ended');
-              setIndex((i) => (i + 1) % tracksRef.current.length); // auto-advance, wrapping to the start
+              const n = tracksRef.current.length;
+              if (n <= 1) { e.target.seekTo(0, true); e.target.playVideo(); setElapsed(0); } // loop the one track directly: setIndex to the SAME value below wouldn't re-run the track-switch effect, so nothing would restart it
+              else setIndex((i) => (i + 1) % n);
             }
           },
         },
       });
     });
-    return () => { cancelled = true; player.current?.destroy(); player.current = null; };
+    return () => {
+      cancelled = true;
+      player.current?.destroy();
+      player.current = null;
+      host.replaceChildren(); // clears whatever's there now, iframe included — safe regardless of what YouTube did to `mount`
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [elementId, hasTracks]);
+  }, [hasTracks]);
 
   // track switches (prev/next, or auto-advance on end) reuse the same player instead of recreating it
   const firstRender = useRef(true);

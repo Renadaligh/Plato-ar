@@ -143,7 +143,7 @@ export const onRequest = async ({ request, env }: Ctx) => {
     const team = adm ? false : await isTeam(request, env);
     if (!adm && !team) return reply(v, { error: 'unauthorized' }, 401);
     if (adm?.mustChange) return reply(v, { error: 'must_change' }, 403);
-    const owner = !!adm; // dashboard admins and the team can do everything in the control room; only changing the team code is admin-only
+    const owner = !!adm; // true for a dashboard-account login; kept only for the activity log's actor name below — no action in this route is gated on it any more (dashboard admins and the team have identical permissions here, including the team code itself)
     const log = (act: string, d: string) => logAdmin(env, adm ? adm.username : 'fear-team', 'fear.' + act, d).catch(() => undefined);
     if (method === 'GET' && b2 === 'list') {
       const [d, m] = await Promise.all([
@@ -155,7 +155,10 @@ export const onRequest = async ({ request, env }: Ctx) => {
         ...m.results.map((r) => ({ kind: 'memory' as const, id: r.id, name: r.name, text: r.body, photo: r.photo || null, status: r.status, who: r.device.slice(0, 6), createdAt: r.created_at })),
       ].sort((p, q) => q.createdAt - p.createdAt);
       const bd = await board(env);
-      return reply(v, { role: owner ? 'admin' : 'team', teamOn: owner ? !!(await env.DB.prepare('SELECT done FROM fear_board WHERE k = ?').bind(TEAM_ROW).first<{ done: string }>())?.done : false, items, board: { cells: cells(bd.done, true).map((n, i) => (bd.done[i] === '1' ? n : 0)), full: cells(bd.done, true), done: countDone(bd.done), total: CELLS, locked: !!bd.locked, perDay: bd.per_day } });
+      // teamOn is no longer admin-only to see: the Team access panel (code rotation included) is shown
+      // to everyone signed in here, so everyone needs the real current value, not a hidden one.
+      const teamRow = await env.DB.prepare('SELECT done FROM fear_board WHERE k = ?').bind(TEAM_ROW).first<{ done: string }>();
+      return reply(v, { role: owner ? 'admin' : 'team', teamOn: !!teamRow?.done, items, board: { cells: cells(bd.done, true).map((n, i) => (bd.done[i] === '1' ? n : 0)), full: cells(bd.done, true), done: countDone(bd.done), total: CELLS, locked: !!bd.locked, perDay: bd.per_day } });
     }
     if (method === 'POST') {
       const x = await body(request);
@@ -172,8 +175,7 @@ export const onRequest = async ({ request, env }: Ctx) => {
         await log('delete', `${x.kind} ${id}`);
         return reply(v, { ok: true });
       }
-      if (!owner && b2 === 'team-code') return reply(v, { error: 'admin-only' }, 403);
-      if (b2 === 'team-code') { // set, change or switch off the team code (admin only; stored only as a hash)
+      if (b2 === 'team-code') { // set, change or switch off the team code — anyone signed in here can, admin or team alike (stored only as a hash)
         const c = typeof x.code === 'string' ? x.code.trim() : '';
         if (c && (c.length < 6 || c.length > 40)) return reply(v, { error: 'invalid' }, 400);
         await env.DB.prepare('INSERT INTO fear_board (k, done, locked, per_day) VALUES (?, ?, 0, 0) ON CONFLICT(k) DO UPDATE SET done = excluded.done').bind(TEAM_ROW, c ? await codeHash(c) : '').run();

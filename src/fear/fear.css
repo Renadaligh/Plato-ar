@@ -346,7 +346,11 @@
    not here. */
 .fear .hdr { --link-on: var(--red-2); }
 .fear .hdr[data-solid='false'] { --text: #ece4da; --muted: #b8a8a0; --glass: rgba(18, 10, 10, .55); --glass-b: rgba(255, 42, 42, .22); --link-on: var(--red-2); }
-.fear .hdr[data-solid='true'] { --text: #ece4da; --muted: #b8a8a0; background: rgba(7, 4, 4, .92); border-bottom-color: rgba(255, 42, 42, .22); }
+/* --glass/--glass-b were missing here before: the Discord pill (`header .pill { background: var(--glass) }`,
+   index.css) and the mobile-menu button both read them in this state too, not just the two lines below, and
+   with forceSolid now keeping the header in this state permanently (see FearApp.tsx), the root site's navy
+   `--glass` was the only thing left showing through — on every pill, all the time. */
+.fear .hdr[data-solid='true'] { --text: #ece4da; --muted: #b8a8a0; --glass: rgba(255, 42, 42, .14); --glass-b: rgba(255, 42, 42, .22); background: rgba(7, 4, 4, .92); border-bottom-color: rgba(255, 42, 42, .22); }
 
 /* ── integration into plato-ar.com ───────────────────────────
    The site is Arabic first and runs Tailwind: keep this section left-to-right and undo the few Tailwind resets that matter here. */
