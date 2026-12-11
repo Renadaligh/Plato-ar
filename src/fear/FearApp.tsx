@@ -19,7 +19,7 @@ export default function FearApp({ sub }: { sub?: string }) {
       const l = document.createElement('link'); l.id = 'fear-fonts'; l.rel = 'stylesheet'; l.href = FONTS; document.head.appendChild(l);
     }
     const prev = document.title;
-    document.title = 'Mr. Watcher · 15.12';
+    document.title = 'Mr. Watcher · 14.12';
     const meta = document.querySelector('meta[name="theme-color"]'); const old = meta?.getAttribute('content') ?? null; meta?.setAttribute('content', '#070404');
     // index.html's own <style> paints <html>/<body> the main site's navy (#070a26) so there's never a
     // flash of white before the app mounts — but that's also what shows through on this page whenever
@@ -51,7 +51,7 @@ export default function FearApp({ sub }: { sub?: string }) {
        *  here (`hideControls`, `forceLang="en"`). `position="static"`: a plain normal-flow element
        *  that scrolls away with the rest of the page like everything else here — not `sticky` (which
        *  would pin it back to the viewport top once scrolled past) and not `fixed` (floating over the
-       *  page for the whole scroll), since this page already has its own in-page CH15/SIGNAL topbar
+       *  page for the whole scroll), since this page already has its own in-page CH14/SIGNAL topbar
        *  and shouldn't have the site header re-appearing/competing with it on every later screen.
        *  `forceSolid`: the header's "transparent, floating over a hero photo" look fades in a navy
        *  gradient (`.hdr::before`, meant to darken that photo) behind itself while not scrolled — fear

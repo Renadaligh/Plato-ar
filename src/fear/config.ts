@@ -1,10 +1,7 @@
 // Everything the team may want to tweak lives here.
 
-// The moment the countdown, the shared screen and the "birthday" state of the page all unlock at
-// (Riyadh time) — i.e. when the actual celebration happens. His real birthday is the 15th and every
-// piece of display TEXT that says "15" or "15.12" (page title, topbar, footer, the frame graphic, the
-// lead copy on the shared screen) is left exactly as-is on purpose; only this one date, which drives
-// behaviour rather than wording, moved to the 14th.
+// The countdown, shared screen and birthday state unlock at midnight on 14 December
+// 2026 (Riyadh time). The displayed celebration date and channel number match this day.
 export const BIRTHDAY = new Date('2026-12-14T00:00:00+03:00');
 
 // Base path of the birthday section inside the main site.

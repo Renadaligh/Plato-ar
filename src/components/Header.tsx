@@ -83,7 +83,7 @@ export default function Header({ page, forceLang, hideControls, position = 'fixe
     <header data-solid={solid} className={`hdr ${position} inset-x-0 top-0 z-50`}>
       <div dir="ltr" className="flex items-center justify-between gap-4 px-[clamp(1rem,4vw,3.5rem)] py-3 sm:py-4">
         <BrandLockup collapsed={!solid} />
-        <nav dir={dir} aria-label="Primary" className="hidden lg:absolute lg:left-1/2 lg:block lg:-translate-x-1/2">
+        {page !== 'fear' && <nav dir={dir} aria-label="Primary" className="hidden lg:absolute lg:left-1/2 lg:block lg:-translate-x-1/2">
           <ul className="flex items-center gap-[clamp(1rem,2.2vw,2.1rem)]">
             {NAV.map((n) => {
               const on = active === n.href;
@@ -96,7 +96,7 @@ export default function Header({ page, forceLang, hideControls, position = 'fixe
               );
             })}
           </ul>
-        </nav>
+        </nav>}
         <div className="flex items-center gap-2">
           <a href={SOCIALS.discord} target="_blank" rel="noopener noreferrer" className="pill hdr-discord" aria-label="Discord"><DiscordIcon className="h-5 w-5" /><span>Discord</span></a>
           {!hideControls && (
@@ -105,13 +105,21 @@ export default function Header({ page, forceLang, hideControls, position = 'fixe
               <LanguageSwitcher />
             </>
           )}
+          {page === 'fear' ? (
+            <a href="/" className="pill !px-0" aria-label="Platour home" title="Back to Platour home">
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z" />
+              </svg>
+            </a>
+          ) : <>
           <a href="/bracket" aria-current={active === '/bracket' ? 'page' : undefined} className="pill hidden !px-4 font-bold lg:inline-flex" style={{ background: accent ?? 'linear-gradient(135deg,#3d7bff,#5b5ff0)', borderColor: 'transparent', color: '#fff' }}>{t.navAccount}</a>
           <button ref={burger} type="button" className="pill !px-0 lg:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? t.closeMenu : t.menu}>
             {open ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
           </button>
+          </>}
         </div>
       </div>
-      {open && (
+      {page !== 'fear' && open && (
         <nav id="mobile-menu" aria-label="Mobile" className="border-t px-[clamp(1rem,4vw,3.5rem)] pb-4 pt-2 lg:hidden" style={{ borderColor: 'var(--glass-b)' }}>
           <ul className="flex flex-col">
             {NAV.map((n) => (

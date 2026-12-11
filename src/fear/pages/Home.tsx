@@ -25,10 +25,10 @@ export default function Home() {
     <main className="page">
       <div className="scanlines" aria-hidden="true" />
       <header className="topbar">
-        <div className="topbar__live"><span className="dot blink" /> CH 15 · Live</div>
+        <div className="topbar__live"><span className="dot blink" /> CH 14 · Live</div>
         <div className="topbar__right">
           <span className={found.length === 4 ? 'text-green' : ''}>SIGNAL {found.length}/4</span>
-          <span className="text-red">REC ● 15.12.2026</span>
+          <span className="text-red">REC ● 14.12.2026</span>
         </div>
       </header>
 
@@ -39,7 +39,7 @@ export default function Home() {
       <SponsorsSection />
       <FinalBroadcast found={found} onRevealAll={() => setFound(PIECES)} />
 
-      <footer className="footer">Broadcast made for Fear · 15.12.2026 · Do not adjust your set.</footer>
+      <footer className="footer">Broadcast made for Fear · 14.12.2026 · Do not adjust your set.</footer>
     </main>
   );
 }
@@ -59,7 +59,7 @@ function Hero({ piece }: { piece: ReactNode }) {
         <img src={`${ASSETS}/tvhead.webp`} alt="A figure in a dark suit with an old TV for a head and glowing red eyes" />
         <div className="glitch-bar glitch-bar--a" /><div className="glitch-bar glitch-bar--b" /><div className="glitch-bar glitch-bar--c" />
         <div className="hero__name glitch">FEAR</div>
-        <div className="hero__tag">SIGNAL ▮▮▮▯ CH15</div>
+        <div className="hero__tag">SIGNAL ▮▮▮▯ CH14</div>
       </div>
     </section>
   );
@@ -253,7 +253,7 @@ function SharedScreenSection({ piece }: { piece: ReactNode }) {
           ) : (
             <>
               <h2 className="h2">Paint it together</h2>
-              <p className="lead">Every pixel has a number, and every number is a colour. Restore the picture together before the 15th. Nobody knows what it is until it's done.</p>
+              <p className="lead">Every pixel has a number, and every number is a colour. Restore the picture together before the 14th. Nobody knows what it is until it's done.</p>
               <div className="vt text-green progress-line">{pct}% restored</div>
               <ChannelLink to={`${BASE}/paint`} ch="03" label="THE SHARED SCREEN" className="btn btn--green">Paint the screen<ArrowUpRight /></ChannelLink>
             </>
@@ -350,7 +350,7 @@ function SponsorsSection() {
         <div className="sponsors">
           <div className="sponsors__screen">
             <div className="scanlines scanlines--local" />
-            <div className="sponsors__top"><span><span className="blink">●</span> COMMERCIAL BREAK</span><span className="text-green">CH 15</span></div>
+            <div className="sponsors__top"><span><span className="blink">●</span> COMMERCIAL BREAK</span><span className="text-green">CH 14</span></div>
             <div className="sponsors__cols"><span>SPONSOR</span><span>{data.unit.toUpperCase()}</span></div>
             <ol className="sponsors__list">
               {data.list.map((s, i) => (
