@@ -247,14 +247,17 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
     const vv = window.visualViewport;
     vv?.addEventListener('resize', layout);
 
-    let cur = 0, tx = 0, ty = 0, raf = 0;
+    let cur = 0, tx = 0, ty = 0, raf = 0, firstFrame = true;
     const loop = () => {
       const story = storyRef.current;
       const zone = story?.nextElementSibling as HTMLElement | null;
       if (story && bgRef.current && fgRef.current) {
         const sr = story.getBoundingClientRect();
         const tgt = clamp(-sr.top / (story.offsetHeight - vh));
-        cur = reduce ? tgt : lerp(cur, tgt, 0.1);
+        // A remount at the participants anchor must not replay the corridor from p=0.
+        // Snap on first paint or when a discontinuous jump crosses most of the story.
+        cur = reduce || firstFrame || (tgt >= 0.999 && tgt - cur > 0.55) ? tgt : lerp(cur, tgt, 0.1);
+        firstFrame = false;
         const p = cur;
         const zr = zone?.getBoundingClientRect();
         const into = zr ? Math.max(0, vh - zr.top) : 0;
@@ -305,6 +308,7 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
             ? ease(seg(p, 0.61, 0.84)) * (1 - ease(seg(p, 0.86, 0.97)))
             : seg(p, 0.66, 0.84) - seg(p, 0.86, 0.97);
           flashRef.current.style.opacity = String(flash);
+          flashRef.current.style.visibility = flash > 0.001 ? 'visible' : 'hidden';
         }
         const ar = seg(p, 0.83, 0.9);
         if (arenaRef.current) {

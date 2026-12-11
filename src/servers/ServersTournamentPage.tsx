@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Header from '../components/Header';
 import { ArrowIcon, DiscordIcon, GlobeIcon } from '../components/icons';
 import { SOCIALS } from '../config/site';
@@ -86,16 +86,16 @@ export default function ServersTournamentPage() {
     document.title = 'Servers Tournament';
     return () => { document.title = prev; };
   }, []);
-  // Legacy #servers links now lead to the inline section, not the old full-screen picker.
-  useEffect(() => {
+  // Restore the participants anchor before painting the returning arena.
+  useLayoutEffect(() => {
     const follow = () => {
-      if (!/^#servers(?::[a-z]+)?$/.test(window.location.hash)) return;
-      document.getElementById('sv-servers')?.scrollIntoView({ block: 'start' });
+      if (!/^(?:#sv-servers|#servers(?::[a-z]+)?)$/.test(window.location.hash)) return;
+      document.getElementById('sv-servers')?.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior });
       history.replaceState(null, '', window.location.pathname + window.location.search + '#sv-servers');
     };
-    const raf = requestAnimationFrame(follow);
+    follow();
     window.addEventListener('hashchange', follow);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('hashchange', follow); };
+    return () => window.removeEventListener('hashchange', follow);
   }, []);
 
   return (
@@ -114,7 +114,6 @@ export default function ServersTournamentPage() {
               <h2>Participating Servers</h2>
               <p>Meet the servers and the teams representing them.</p>
               <a className="sv-explore-cta" href={`${BASE}/rosters`}>Explore Servers <span aria-hidden="true">↗</span></a>
-              <div className="sv-explore-entry-dots" aria-hidden="true">{SERVERS.map(s => <span key={s.id} style={{ background: s.badge.bg, borderColor: s.badge.border }}/>)}</div>
             </div>
           </section>
           <section className="sv-section sv-sponsors">

@@ -44,12 +44,17 @@ export function useRoute(): Route {
 
   useEffect(() => {
     // page switch: the browser cross-fades the old page into the new one (like the language switch); older browsers and "reduce motion" just switch
+    let previous = parse();
     const on = () => {
       const r = parse();
+      const sameTournament = previous.page === 'servers-tournament' && r.page === 'servers-tournament';
+      const unchanged = previous.key === r.key;
+      previous = r;
+      if (unchanged && sameTournament) return;
       const apply = () => setRoute((p) => (p.key === r.key ? p : r));
       const d = document as Document & { startViewTransition?: (cb: () => void) => unknown };
       const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      if (typeof d.startViewTransition === 'function' && !calm) d.startViewTransition(() => { flushSync(apply); });
+      if (typeof d.startViewTransition === 'function' && !calm && !sameTournament) d.startViewTransition(() => { flushSync(apply); });
       else apply();
     };
     window.addEventListener('popstate', on);
@@ -65,6 +70,8 @@ export function useRoute(): Route {
   // After a page switch: new page starts at the top, or jumps to the in-page target (#games, …) once it has rendered.
   useEffect(() => {
     const id = takeAnchor() || window.location.hash.slice(1);
+    // The tournament owns its anchor: its lazy page restores it before paint.
+    if (route.page === 'servers-tournament' && !route.id && /^(?:sv-servers|servers(?::[a-z]+)?)$/.test(id)) return;
     const target = id && id !== 'top' ? document.getElementById(id) : null;
     if (target) target.scrollIntoView({ behavior: 'instant' as ScrollBehavior });
     else window.scrollTo({ left: 0, top: 0, behavior: 'instant' as ScrollBehavior });
