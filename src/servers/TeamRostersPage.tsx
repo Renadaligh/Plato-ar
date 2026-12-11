@@ -45,11 +45,11 @@ export default function TeamRostersPage() {
       onTouchCancel={() => { drag.current = null; }}>
       <div className="sv-explore-art" aria-hidden="true"><img key={server.id} src={art(server.cardArt)} alt="" fetchPriority="high" /></div>
       <div className="sv-explore-shade" aria-hidden="true" />
-      <header className="sv-explore-heading"><a href={`${BASE}#sv-servers`} className="sv-explore-back" onClick={e => {
+      <header className="sv-explore-heading"><a href={`${BASE}#sv-servers`} className="sv-explore-back" aria-label="Back to Tournament" onClick={e => {
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
         startExplorerReturn(`${BASE}#sv-servers`);
-      }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>Back to Tournament</a><h1>Participating Servers</h1></header>
+      }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7M5 12h14"/></svg>Back</a><h1>Participating Servers</h1></header>
       <button className="sv-explore-arrow prev" type="button" aria-label="Previous server" onClick={() => select(active - 1)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
       <button className="sv-explore-arrow next" type="button" aria-label="Next server" onClick={() => select(active + 1)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
       <article className="sv-explore-info" key={server.id} aria-label={`${server.name.en} server`}>

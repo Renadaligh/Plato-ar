@@ -261,12 +261,13 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
         // Fade the fixed scene in place, before the following section can cover its copy.
         // Keep the scroll track and all of the corridor/zoom phases unchanged.
         const exitProgress = zr ? (vh - zr.top) / Math.max(1, vh) : -1;
-        const sceneExit = ease(seg(exitProgress, -0.06, 0.42));
-        const welcomeExit = ease(seg(exitProgress, -0.18, 0.04));
+        // Start after the arena has settled in the hold, finish just as the next section enters.
+        // One fade for the entire scene (including text and its scrim) avoids a brightness rebound.
+        const sceneExit = ease(seg(exitProgress, -0.24, 0.08));
         if (stageRef.current) {
           stageRef.current.style.opacity = String(1 - sceneExit);
-          stageRef.current.style.visibility = sceneExit >= 0.999 ? 'hidden' : 'visible';
-          stageRef.current.style.pointerEvents = sceneExit >= 0.999 ? 'none' : '';
+          stageRef.current.style.visibility = sceneExit === 1 ? 'hidden' : 'visible';
+          stageRef.current.style.pointerEvents = sceneExit === 1 ? 'none' : '';
         }
         // Settle pointer tilt as the arena reaches its final, stationary composition.
         const m = reduce || mode === 'm' ? 0 : 1 - ease(seg(p, 0.94, 1));
@@ -392,13 +393,15 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
         }
         // Keep the welcome copy anchored with the arena; fade before the zone reaches it.
         const welcomeIn = seg(p, 0.88, 0.92);
-        const welcomeO = welcomeIn * (1 - welcomeExit);
+        // Fade the title with the parent stage, not independently. Its backdrop must remain
+        // dark until the entire scene is gone; fading the scrim with the title exposed the bright art.
+        const welcomeO = welcomeIn;
         if (arenaCopyRef.current) {
           arenaCopyRef.current.style.opacity = String(welcomeO);
-          arenaCopyRef.current.classList.toggle('on', welcomeO > 0.5);
+          arenaCopyRef.current.classList.toggle('on', welcomeO * (1 - sceneExit) > 0.5);
           arenaCopyRef.current.style.transform = `translate3d(${tx * -6}px,${(1 - welcomeIn) * 24 + ty * -4}px,0)`;
         }
-        if (scrimBRef.current) scrimBRef.current.style.opacity = String(Math.max(roadO * (mode === 'm' ? 0.38 : 1), welcomeO));
+        if (scrimBRef.current) scrimBRef.current.style.opacity = String(Math.max(roadO * (mode === 'm' ? 0.38 : 1), welcomeIn));
 
         // Site header: stays fully visible through the hero's own pan (p up to ~0.3, still "just
         // scenery" — was fading out far too early, at p=0.16, while still clearly in the hero) and
