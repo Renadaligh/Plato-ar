@@ -362,3 +362,50 @@
 .fear .warn { color: var(--yellow); }
 .fear .tools { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .fear .tools .panel p { margin: 6px 0 12px; }
+
+/* ── now-playing widget (NowPlaying.tsx) ─────────────────────
+   Floats over every /fear screen, independent of scroll, below the memory-drop modal (z-index 50)
+   and the channel-flip overlay (100) but above everything else on the page. Both states share the
+   spinning-disc visual: `fear-spin`, paused via `animation-play-state` rather than toggled off and on,
+   so it never restarts mid-turn when playback pauses and resumes. */
+.now-playing__yt { position: fixed; left: -9999px; bottom: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+
+.now-playing-fab {
+  position: fixed; z-index: 40;
+  right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: 64px; height: 64px; border-radius: 50%; padding: 0; border: 1px solid var(--line-2);
+  background: var(--panel); box-shadow: 0 8px 24px rgba(0,0,0,.5);
+  display: flex; align-items: center; justify-content: center;
+}
+.now-playing-fab__disc {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: conic-gradient(var(--red) 0deg, #4a0e0e 90deg, var(--red) 180deg, #4a0e0e 270deg, var(--red) 360deg);
+  box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 4px var(--line-2);
+  animation: fear-spin 3s linear infinite; animation-play-state: paused;
+}
+.now-playing-fab__disc.is-spinning { animation-play-state: running; }
+.now-playing-fab__live { position: absolute; top: 4px; right: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--green); border: 2px solid var(--panel); animation: fear-blink 1.6s steps(2) infinite; }
+.now-playing-fab__tag { position: absolute; right: calc(100% + 10px); white-space: nowrap; font-size: 16px; color: var(--muted); background: rgba(7,4,4,.78); padding: 2px 8px; border: 1px solid var(--line); }
+
+.now-playing-bar {
+  position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: min(360px, calc(100vw - 32px));
+  background: var(--panel); border: 1px solid var(--line-2); box-shadow: 0 12px 32px rgba(0,0,0,.55);
+  padding: 16px; display: flex; flex-direction: column; gap: 10px;
+}
+.now-playing-bar__close { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; color: var(--dim); display: flex; align-items: center; justify-content: center; }
+.now-playing-bar__top { display: flex; align-items: center; gap: 12px; padding-right: 24px; }
+.now-playing-bar__disc { flex: none; width: 48px; height: 48px; border-radius: 50%; background: conic-gradient(var(--red) 0deg, #4a0e0e 90deg, var(--red) 180deg, #4a0e0e 270deg, var(--red) 360deg); box-shadow: inset 0 0 0 3px var(--bg), inset 0 0 0 4px var(--line-2); animation: fear-spin 3s linear infinite; animation-play-state: paused; }
+.now-playing-bar__disc.is-spinning { animation-play-state: running; }
+.now-playing-bar__meta { min-width: 0; }
+.now-playing-bar__eyebrow { font-size: 14px; color: var(--red-2); letter-spacing: .1em; }
+.now-playing-bar__title { font-family: var(--display); font-size: 18px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.now-playing-bar__artist { font-family: var(--mono); font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.now-playing-bar__progress { position: relative; height: 6px; background: var(--line); cursor: pointer; }
+.now-playing-bar__progress-fill { position: absolute; inset: 0 auto 0 0; background: var(--red); width: 0%; }
+.now-playing-bar__times { display: flex; justify-content: space-between; font-size: 14px; color: var(--dim); margin-top: -4px; }
+.now-playing-bar__controls { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.now-playing-bar__play { width: 52px; height: 52px; border-radius: 50%; background: var(--red); color: #070404; border: 0; display: flex; align-items: center; justify-content: center; }
+.now-playing-bar__play .icon { width: 20px; height: 20px; }
+.now-playing-bar .btn-square .icon { width: 18px; height: 18px; }

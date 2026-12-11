@@ -11,6 +11,13 @@ export const ChevronLeft = () => <svg className="icon" viewBox="0 0 24 24" strok
 export const ChevronRight = () => <svg className="icon" viewBox="0 0 24 24" strokeWidth="3" {...base}><path d="M9 5 L16 12 L9 19" /></svg>;
 export const Expand = () => <svg className="icon" viewBox="0 0 24 24" strokeWidth="2.4" {...base}><path d="M14 4 H20 V10 M20 4 L13 11 M10 20 H4 V14 M4 20 L11 13" /></svg>;
 export const Lock = () => <svg className="icon" viewBox="0 0 24 24" strokeWidth="2.4" {...base}><rect x="5" y="11" width="14" height="10" /><path d="M8 11 V7 a4 4 0 0 1 8 0 V11" /></svg>;
+export const PlayIcon = () => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 L19 12 L7 20 Z" fill="currentColor" /></svg>;
+export const PauseIcon = () => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" fill="currentColor" /><rect x="13.5" y="4" width="4.5" height="16" fill="currentColor" /></svg>;
+export const Back10Icon = () => <svg className="icon" viewBox="0 0 24 24" strokeWidth="2.2" {...base}><path d="M4 9 A9 9 0 1 1 3 15" /><path d="M2 6 V10 H6" /></svg>;
+export const Fwd10Icon = () => <svg className="icon" viewBox="0 0 24 24" strokeWidth="2.2" {...base}><path d="M20 9 A9 9 0 1 0 21 15" /><path d="M22 6 V10 H18" /></svg>;
+export const Close = () => <svg className="icon" viewBox="0 0 24 24" strokeWidth="2.6" {...base}><path d="M6 6 L18 18 M18 6 L6 18" /></svg>;
+export const PrevIcon = () => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" fill="currentColor" /><path d="M18 5 L9 12 L18 19 Z" fill="currentColor" /></svg>;
+export const NextIcon = () => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="16.4" y="5" width="2.6" height="14" fill="currentColor" /><path d="M6 5 L15 12 L6 19 Z" fill="currentColor" /></svg>;
 
 // ── channel flip: static, the channel number, then the new page tunes in ──
 type Change = (to: string, ch: string, label: string) => void;

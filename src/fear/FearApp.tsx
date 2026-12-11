@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import Header from '../components/Header';
 import { BASE } from './config';
+import NowPlaying from './NowPlaying';
 import BurnDisc from './pages/BurnDisc';
 import ControlRoom from './pages/ControlRoom';
 import Home from './pages/Home';
@@ -20,7 +21,18 @@ export default function FearApp({ sub }: { sub?: string }) {
     const prev = document.title;
     document.title = 'Mr. Watcher · 15.12';
     const meta = document.querySelector('meta[name="theme-color"]'); const old = meta?.getAttribute('content') ?? null; meta?.setAttribute('content', '#070404');
-    return () => { document.title = prev; if (meta && old !== null) meta.setAttribute('content', old); };
+    // index.html's own <style> paints <html>/<body> the main site's navy (#070a26) so there's never a
+    // flash of white before the app mounts — but that's also what shows through on this page whenever
+    // there's more viewport than content (a short page, or the browser's own overscroll/rubber-band at
+    // the very top or bottom), which is the navy sliver above the header and below the footer. An
+    // inline style beats that stylesheet rule without touching it for every other page.
+    const html = document.documentElement;
+    const prevHtmlBg = html.style.background; const prevBodyBg = document.body.style.background;
+    html.style.background = '#070404'; document.body.style.background = '#070404';
+    return () => {
+      document.title = prev; if (meta && old !== null) meta.setAttribute('content', old);
+      html.style.background = prevHtmlBg; document.body.style.background = prevBodyBg;
+    };
   }, []);
 
   // the home page can be opened at #discs (the back link of the disc studio)
@@ -40,9 +52,16 @@ export default function FearApp({ sub }: { sub?: string }) {
        *  that scrolls away with the rest of the page like everything else here — not `sticky` (which
        *  would pin it back to the viewport top once scrolled past) and not `fixed` (floating over the
        *  page for the whole scroll), since this page already has its own in-page CH15/SIGNAL topbar
-       *  and shouldn't have the site header re-appearing/competing with it on every later screen. */}
-      <Header page="fear" forceLang="en" hideControls position="static" accent="linear-gradient(135deg,#ff2a2a,#7a1414)" />
+       *  and shouldn't have the site header re-appearing/competing with it on every later screen.
+       *  `forceSolid`: the header's "transparent, floating over a hero photo" look fades in a navy
+       *  gradient (`.hdr::before`, meant to darken that photo) behind itself while not scrolled — fear
+       *  has no hero photo there, so that gradient just showed up as a stray navy band above the header.
+       *  Forcing the solid state skips that fade entirely and always shows the plain dark panel
+       *  background already set for it below (`.fear .hdr[data-solid='true']`), which matches the page. */}
+      <Header page="fear" forceLang="en" hideControls position="static" forceSolid accent="linear-gradient(135deg,#ff2a2a,#7a1414)" />
       <ChannelProvider>{page}</ChannelProvider>
+      {/* Floats over every /fear screen (not just Home), independent of scroll — see NowPlaying.tsx */}
+      <NowPlaying />
     </div>
   );
 }

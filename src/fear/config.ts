@@ -25,6 +25,14 @@ export const CURSED_TRIES = 3;
 export const MEMORY_SHOW_MS = 4500;
 export const MEMORY_STATIC_MS = 650;
 
+// Now-playing widget (floating button + expanded bar, see NowPlaying.tsx). Plays through an official
+// YouTube embed (IFrame Player API) rather than any self-hosted copy of a song. A short playlist, not
+// just one track — prev/next in the widget move through this list, wrapping at both ends. Add more
+// songs by appending another `{ title, artist, youtubeId }` entry; an empty list hides the widget.
+export const TRACKS: { title: string; artist: string; youtubeId: string }[] = [
+  { title: 'Holding on to You', artist: 'Twenty One Pilots', youtubeId: 'ktBMxkLUIwY' },
+];
+
 // Colours used by the disc drawing palette.
 export const DRAW_PALETTE = ['#ff2a2a', '#7cff3a', '#ece4da', '#ffcc33', '#3ad8ff'];
 export const LABEL_COLORS = ['#ff2a2a', '#7cff3a', '#ffcc33', '#3ad8ff', '#ece4da'];
