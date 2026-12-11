@@ -611,3 +611,22 @@
 .fear main.page .final .final__title { margin: var(--fear-eyebrow-gap) 0 var(--fear-copy-gap); }
 .fear main.page .final p.lead.center-block { margin: 0 auto var(--fear-action-gap); text-align: center; }
 .fear main.page .final .final__line { margin-bottom: var(--fear-action-gap); }
+
+/* Cinematic interlude: between the Final Broadcast heading and the signal hunt copy. */
+.fear main.page .final .final__film {
+  width: 100%;
+  max-width: 800px;
+  aspect-ratio: 16 / 9;
+  margin: 0 auto var(--fear-copy-gap, 24px);
+  position: relative;
+  overflow: hidden;
+}
+.fear .final__film video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 40%, rgba(0,0,0,.95) 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse at center, #000 40%, rgba(0,0,0,.95) 58%, transparent 100%);
+}

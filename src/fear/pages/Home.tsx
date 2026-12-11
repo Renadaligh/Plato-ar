@@ -10,6 +10,8 @@ import redFramePreview from '../assets/fear-birthday-red.webp';
 import blackFramePreview from '../assets/fear-birthday-black.webp';
 import redFrameDownload from '../assets/fear-birthday-red.png';
 import blackFrameDownload from '../assets/fear-birthday-black.png';
+import finalBroadcastVideo from '../assets/final-broadcast.mp4';
+import finalBroadcastPoster from '../assets/final-broadcast-poster.webp';
 
 const PIECES = ['hero', 'discs', 'screen', 'frame'];
 const BIO = ['Take', 'the pain,', 'ignite', 'it.'];
@@ -369,6 +371,43 @@ function SponsorsSection() {
 }
 
 // ── 6. Final broadcast (signal hunt) ────────────────────────
+function FinalBroadcastFilm() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let visible = false;
+    const syncPlayback = () => {
+      if (visible && !motion.matches && !document.hidden) {
+        video.muted = true;
+        void video.play().catch(() => undefined);
+      } else {
+        video.pause();
+      }
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      syncPlayback();
+    }, { threshold: 0.15 });
+    observer.observe(video);
+    motion.addEventListener('change', syncPlayback);
+    document.addEventListener('visibilitychange', syncPlayback);
+    return () => {
+      observer.disconnect();
+      motion.removeEventListener('change', syncPlayback);
+      document.removeEventListener('visibilitychange', syncPlayback);
+      video.pause();
+    };
+  }, []);
+  return (
+    <div className="final__film" aria-hidden="true">
+      <video ref={videoRef} src={finalBroadcastVideo} poster={finalBroadcastPoster}
+        muted loop playsInline preload="none" width={1280} height={720} disablePictureInPicture />
+    </div>
+  );
+}
+
 function FinalBroadcast({ found, onRevealAll }: { found: string[]; onRevealAll: () => void }) {
   const [revealed, setRevealed] = useState(false);
   const all = found.length >= 4;
@@ -384,6 +423,7 @@ function FinalBroadcast({ found, onRevealAll }: { found: string[]; onRevealAll: 
         ) : (
           <>
             <h2 className="final__title glitch text-red">He's<br />watching.</h2>
+            <FinalBroadcastFilm />
             <p className="lead center-block">The signal is broken. Four pieces are hidden somewhere on this page. Find them all to restore the broadcast.</p>
           </>
         )}
