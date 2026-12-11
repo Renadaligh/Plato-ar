@@ -591,3 +591,23 @@
 .fear .frame-gallery__preview > img { z-index:1; }
 .fear .frame-gallery .crop-controls { max-width:390px; }
 .fear .frame-gallery .crop-actions { justify-content:center; }
+
+/* Public Fear pages: restore a consistent vertical rhythm after the site's margin reset.
+   Keep spacing local to headings and introductory copy, not the CRT's message content. */
+.fear main.page {
+  --fear-eyebrow-gap: clamp(12px, 1.4vw, 20px);
+  --fear-copy-gap: clamp(20px, 2vw, 30px);
+  --fear-action-gap: clamp(24px, 2.5vw, 36px);
+}
+.fear main.page .hero__text > .hero__title { margin-top: var(--fear-eyebrow-gap); }
+.fear main.page .hero__text > .hero__lead { margin-top: var(--fear-copy-gap); }
+.fear main.page .hero__text > .countdown { margin-top: var(--fear-action-gap); }
+.fear main.page .section__head { row-gap: var(--fear-action-gap); margin-bottom: clamp(36px, 4vw, 56px); }
+.fear main.page .section__head .eyebrow + :is(.h1, .h2),
+.fear main.page .split__text > .eyebrow + .h2 { margin-top: var(--fear-eyebrow-gap); }
+.fear main.page .section__head .h2 + .lead,
+.fear main.page .split__text > .h2 + :is(.lead, .big-line) { margin-top: var(--fear-copy-gap); }
+.fear main.page .split__text > .lead + :is(.progress-line, .frame-gallery__downloads) { margin-top: var(--fear-action-gap); }
+.fear main.page .final .final__title { margin: var(--fear-eyebrow-gap) 0 var(--fear-copy-gap); }
+.fear main.page .final p.lead.center-block { margin: 0 auto var(--fear-action-gap); text-align: center; }
+.fear main.page .final .final__line { margin-bottom: var(--fear-action-gap); }
