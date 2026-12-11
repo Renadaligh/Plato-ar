@@ -7,16 +7,26 @@ import type { Env } from './_lib';
 export const CELLS = BOARD_W * BOARD_H;
 export const DEV_COOKIE = 'fear_dev';
 const TABLES = [
-  'CREATE TABLE IF NOT EXISTS fear_discs (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL, message TEXT NOT NULL, label TEXT NOT NULL, pixels TEXT NOT NULL, cursed INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT \'pending\', device TEXT NOT NULL DEFAULT \'\', ip TEXT NOT NULL DEFAULT \'\', created_at INTEGER NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS fear_memories (id TEXT PRIMARY KEY, name TEXT NOT NULL, body TEXT NOT NULL, photo TEXT NOT NULL DEFAULT \'\', status TEXT NOT NULL DEFAULT \'pending\', device TEXT NOT NULL DEFAULT \'\', ip TEXT NOT NULL DEFAULT \'\', created_at INTEGER NOT NULL)',
+  // `photo` is created here for a fresh install, but a table that already existed before this column
+  // was added never gets it from IF NOT EXISTS — ensureDiscPhotoCol below self-heals that case, the
+  // same way _join.ts's ensureNameCol does for its own added-later column.
+  'CREATE TABLE IF NOT EXISTS fear_discs (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL, message TEXT NOT NULL, label TEXT NOT NULL, pixels TEXT NOT NULL, photo TEXT NOT NULL DEFAULT \'\', cursed INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT \'pending\', device TEXT NOT NULL DEFAULT \'\', ip TEXT NOT NULL DEFAULT \'\', created_at INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS fear_board (k TEXT PRIMARY KEY, done TEXT NOT NULL, locked INTEGER NOT NULL DEFAULT 0, per_day INTEGER NOT NULL DEFAULT 30)',
   'CREATE TABLE IF NOT EXISTS fear_usage (day TEXT NOT NULL, who TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, who))',
 ];
 let ready = false;
-/** Creates the tables the first time they are needed (so no manual SQL is required). */
+async function ensureDiscPhotoCol(env: Env): Promise<void> {
+  try { await env.DB.prepare('SELECT photo FROM fear_discs LIMIT 1').first(); }
+  catch { await env.DB.prepare('ALTER TABLE fear_discs ADD COLUMN photo TEXT NOT NULL DEFAULT \'\'').run(); }
+}
+/** Creates the tables the first time they are needed (so no manual SQL is required). Burning a disc
+ *  and dropping a memory used to be two separate features; a disc now covers what a memory used to
+ *  (a photo with no drawing), so fear_memories is no longer created here — if it already existed from
+ *  before this merge, it is simply left alone and unused, not dropped. */
 export async function ensure(env: Env) {
   if (ready) return;
   for (const q of TABLES) await env.DB.prepare(q).run();
+  await ensureDiscPhotoCol(env);
   await env.DB.prepare('INSERT OR IGNORE INTO fear_board (k, done, locked, per_day) VALUES (\'main\', ?, 0, ?)').bind('0'.repeat(CELLS), DEFAULT_PIXELS_PER_DAY).run();
   ready = true;
 }

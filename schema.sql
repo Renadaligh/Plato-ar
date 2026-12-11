@@ -171,8 +171,10 @@ CREATE INDEX IF NOT EXISTS bracket_signups_b ON bracket_signups (bracket_id, id)
 CREATE TABLE IF NOT EXISTS page_views (day TEXT PRIMARY KEY, views INTEGER NOT NULL DEFAULT 0, visits INTEGER NOT NULL DEFAULT 0);
 
 -- Birthday page (/fear). These tables are also created automatically the first time the page's API is used, so running this is optional.
-CREATE TABLE IF NOT EXISTS fear_discs (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL, message TEXT NOT NULL, label TEXT NOT NULL, pixels TEXT NOT NULL, cursed INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending', device TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS fear_memories (id TEXT PRIMARY KEY, name TEXT NOT NULL, body TEXT NOT NULL, photo TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', device TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
+-- A disc's drawing, photo and message are all optional on their own (at least one of the three is
+-- required) — burning a disc and dropping a memory used to be two separate features/tables; now a
+-- disc can carry a photo instead of (or without) a drawing, which is what `photo` is for.
+CREATE TABLE IF NOT EXISTS fear_discs (id TEXT PRIMARY KEY, name TEXT NOT NULL, name_key TEXT NOT NULL, message TEXT NOT NULL, label TEXT NOT NULL, pixels TEXT NOT NULL, photo TEXT NOT NULL DEFAULT '', cursed INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'pending', device TEXT NOT NULL DEFAULT '', ip TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS fear_board (k TEXT PRIMARY KEY, done TEXT NOT NULL, locked INTEGER NOT NULL DEFAULT 0, per_day INTEGER NOT NULL DEFAULT 30);
 CREATE TABLE IF NOT EXISTS fear_usage (day TEXT NOT NULL, who TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, who));
 

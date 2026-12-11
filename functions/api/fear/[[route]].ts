@@ -4,7 +4,7 @@ import { sniff } from '../../_img';
 import { body, json, type Ctx, type Env } from '../../_lib';
 import { sameOrigin, sha256 } from '../../_auth';
 import { BOARD_COLORS } from '../../../src/fear/config';
-import { CELLS, IP_FACTOR, board, bump, cells, cleanName, cleanPixels, cleanText, closed, countDone, dayStart, ensure, numbers, pixelsOut, usedToday, validLabel, visitor } from '../../_fear';
+import { CELLS, IP_FACTOR, board, bump, cells, cleanName, cleanPixels, cleanText, closed, countDone, ensure, numbers, pixelsOut, usedToday, validLabel, visitor } from '../../_fear';
 
 /** The birthday page API (/api/fear/…). Visitors have no account: a device cookie + a hashed address apply the limits. Admin routes need the admin dashboard login. */
 type V = Awaited<ReturnType<typeof visitor>>;
@@ -40,12 +40,8 @@ export const onRequest = async ({ request, env }: Ctx) => {
 
   // ── public reads ───────────────────────────────────────────
   if (method === 'GET' && a === 'discs') {
-    const { results } = await env.DB.prepare('SELECT id, name, message, label, pixels, cursed, created_at FROM fear_discs WHERE status = \'live\' ORDER BY created_at ASC LIMIT 300').all<{ id: string; name: string; message: string; label: string; pixels: string; cursed: number; created_at: number }>();
-    return reply(v, results.map((r) => ({ id: r.id, name: r.name, message: r.message, label: r.label, pixels: pixelsOut(r.pixels), cursed: !!r.cursed })));
-  }
-  if (method === 'GET' && a === 'memories') {
-    const { results } = await env.DB.prepare('SELECT id, name, body, photo FROM fear_memories WHERE status = \'live\' ORDER BY created_at ASC LIMIT 200').all<{ id: string; name: string; body: string; photo: string }>();
-    return reply(v, results.map((r) => ({ id: r.id, name: r.name, text: r.body, photo: r.photo || null })));
+    const { results } = await env.DB.prepare('SELECT id, name, message, label, pixels, photo, cursed, created_at FROM fear_discs WHERE status = \'live\' ORDER BY created_at ASC LIMIT 300').all<{ id: string; name: string; message: string; label: string; pixels: string; photo: string; cursed: number; created_at: number }>();
+    return reply(v, results.map((r) => ({ id: r.id, name: r.name, message: r.message, label: r.label, pixels: pixelsOut(r.pixels), photo: r.photo || null, cursed: !!r.cursed })));
   }
   if (method === 'GET' && a === 'board') {
     const bd = await board(env);
@@ -66,33 +62,28 @@ export const onRequest = async ({ request, env }: Ctx) => {
   }
 
   // ── visitor writes ─────────────────────────────────────────
+  // A disc carries a drawing, a photo, a message, or any combination of the three — burning a disc
+  // and dropping a memory used to be two separate features/routes; a photo is what the old /memory
+  // route (now gone) used to be for, so it arrives the same way that did: multipart form data, not
+  // JSON, since it may carry a binary file.
   if (method === 'POST' && a === 'disc') {
-    const x = await body(request);
-    const name = cleanName(x.name, 14), message = cleanText(x.message, 160), pixels = cleanPixels(x.pixels);
-    if (!name || !message || !pixels || !validLabel(x.label)) return reply(v, { error: 'invalid' }, 400);
+    let name = '', message = '', label = '', cursed = false, pixels: string | null = null, file: Blob | null = null;
+    try {
+      const f = await request.formData();
+      name = cleanName(f.get('name'), 14); message = cleanText(f.get('message'), 160);
+      label = typeof f.get('label') === 'string' ? (f.get('label') as string) : '';
+      cursed = f.get('cursed') === '1';
+      const rawPixels = f.get('pixels');
+      if (typeof rawPixels === 'string' && rawPixels) { try { pixels = cleanPixels(JSON.parse(rawPixels)); } catch { return reply(v, { error: 'invalid' }, 400); } }
+      const p = f.get('photo'); if (p && typeof p !== 'string' && (p as Blob).size > 0) file = p as Blob;
+    } catch { return reply(v, { error: 'invalid' }, 400); }
+    if (!name || !validLabel(label)) return reply(v, { error: 'invalid' }, 400);
+    if (!pixels && !file && !message) return reply(v, { error: 'invalid' }, 400); // a disc needs a drawing, a photo or a message — at least one
     if (await env.DB.prepare('SELECT 1 AS x FROM fear_discs WHERE device = ? LIMIT 1').bind(v.dev).first()) return reply(v, { error: 'already' }, 409);
     const nk = name.toLowerCase();
     if (await env.DB.prepare('SELECT 1 AS x FROM fear_discs WHERE name_key = ? AND status != \'removed\' LIMIT 1').bind(nk).first()) return reply(v, { error: 'name_taken' }, 409);
     const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM fear_discs WHERE ip = ?').bind(v.ip).first<{ n: number }>();
     if ((n?.n ?? 0) >= 6) return reply(v, { error: 'ip_limit' }, 429);
-    await env.DB.prepare('INSERT INTO fear_discs (id, name, name_key, message, label, pixels, cursed, status, device, ip, created_at) VALUES (?,?,?,?,?,?,?,\'pending\',?,?,?)')
-      .bind(crypto.randomUUID().slice(0, 12), name, nk, message, x.label, pixels, x.cursed === true ? 1 : 0, v.dev, v.ip, Date.now()).run();
-    return reply(v, { ok: true });
-  }
-  if (method === 'POST' && a === 'memory') {
-    let name = '', text = '', file: Blob | null = null;
-    try {
-      const f = await request.formData();
-      name = cleanName(f.get('name'), 20); text = cleanText(f.get('text'), 200);
-      const p = f.get('photo'); if (p && typeof p !== 'string' && (p as Blob).size > 0) file = p as Blob;
-    } catch { return reply(v, { error: 'invalid' }, 400); }
-    if (!name || !text) return reply(v, { error: 'invalid' }, 400);
-    const t0 = dayStart();
-    const [dn, ipn] = await Promise.all([
-      env.DB.prepare('SELECT COUNT(*) AS n FROM fear_memories WHERE device = ? AND created_at >= ?').bind(v.dev, t0).first<{ n: number }>(),
-      env.DB.prepare('SELECT COUNT(*) AS n FROM fear_memories WHERE ip = ? AND created_at >= ?').bind(v.ip, t0).first<{ n: number }>(),
-    ]);
-    if ((dn?.n ?? 0) >= 3 || (ipn?.n ?? 0) >= 15) return reply(v, { error: 'limit' }, 429);
     let photo = '';
     if (file) {
       if (file.size > PHOTO_MAX) return reply(v, { error: 'too-large' }, 413);
@@ -104,7 +95,8 @@ export const onRequest = async ({ request, env }: Ctx) => {
       await env.IMAGES.put(key, bytes, { httpMetadata: { contentType: kind.type } });
       photo = `/api/img/${key}`;
     }
-    await env.DB.prepare('INSERT INTO fear_memories (id, name, body, photo, status, device, ip, created_at) VALUES (?,?,?,?,\'pending\',?,?,?)').bind(crypto.randomUUID().slice(0, 12), name, text, photo, v.dev, v.ip, Date.now()).run();
+    await env.DB.prepare('INSERT INTO fear_discs (id, name, name_key, message, label, pixels, photo, cursed, status, device, ip, created_at) VALUES (?,?,?,?,?,?,?,?,\'pending\',?,?,?)')
+      .bind(crypto.randomUUID().slice(0, 12), name, nk, message, label, pixels ?? '', photo, cursed ? 1 : 0, v.dev, v.ip, Date.now()).run();
     return reply(v, { ok: true });
   }
   if (method === 'POST' && a === 'paint') {
@@ -146,14 +138,10 @@ export const onRequest = async ({ request, env }: Ctx) => {
     const owner = !!adm; // true for a dashboard-account login; kept only for the activity log's actor name below — no action in this route is gated on it any more (dashboard admins and the team have identical permissions here, including the team code itself)
     const log = (act: string, d: string) => logAdmin(env, adm ? adm.username : 'fear-team', 'fear.' + act, d).catch(() => undefined);
     if (method === 'GET' && b2 === 'list') {
-      const [d, m] = await Promise.all([
-        env.DB.prepare('SELECT id, name, message, label, pixels, cursed, status, device, created_at FROM fear_discs ORDER BY created_at DESC LIMIT 500').all<{ id: string; name: string; message: string; label: string; pixels: string; cursed: number; status: string; device: string; created_at: number }>(),
-        env.DB.prepare('SELECT id, name, body, photo, status, device, created_at FROM fear_memories ORDER BY created_at DESC LIMIT 500').all<{ id: string; name: string; body: string; photo: string; status: string; device: string; created_at: number }>(),
-      ]);
-      const items = [
-        ...d.results.map((r) => ({ kind: 'disc' as const, id: r.id, name: r.name, message: r.message, label: r.label, pixels: pixelsOut(r.pixels), cursed: !!r.cursed, status: r.status, who: r.device.slice(0, 6), createdAt: r.created_at })),
-        ...m.results.map((r) => ({ kind: 'memory' as const, id: r.id, name: r.name, text: r.body, photo: r.photo || null, status: r.status, who: r.device.slice(0, 6), createdAt: r.created_at })),
-      ].sort((p, q) => q.createdAt - p.createdAt);
+      const d = await env.DB.prepare('SELECT id, name, message, label, pixels, photo, cursed, status, device, created_at FROM fear_discs ORDER BY created_at DESC LIMIT 500').all<{ id: string; name: string; message: string; label: string; pixels: string; photo: string; cursed: number; status: string; device: string; created_at: number }>();
+      const items = d.results
+        .map((r) => ({ kind: 'disc' as const, id: r.id, name: r.name, message: r.message, label: r.label, pixels: pixelsOut(r.pixels), photo: r.photo || null, cursed: !!r.cursed, status: r.status, who: r.device.slice(0, 6), createdAt: r.created_at }))
+        .sort((p, q) => q.createdAt - p.createdAt);
       const bd = await board(env);
       // teamOn is no longer admin-only to see: the Team access panel (code rotation included) is shown
       // to everyone signed in here, so everyone needs the real current value, not a hidden one.
@@ -162,7 +150,7 @@ export const onRequest = async ({ request, env }: Ctx) => {
     }
     if (method === 'POST') {
       const x = await body(request);
-      const kind = x.kind === 'disc' ? 'fear_discs' : x.kind === 'memory' ? 'fear_memories' : '';
+      const kind = x.kind === 'disc' ? 'fear_discs' : '';
       const id = typeof x.id === 'string' ? x.id.slice(0, 40) : '';
       if (b2 === 'status' && kind && id && (x.status === 'live' || x.status === 'pending' || x.status === 'removed')) {
         await env.DB.prepare(`UPDATE ${kind} SET status = ? WHERE id = ?`).bind(x.status, id).run();
@@ -170,7 +158,7 @@ export const onRequest = async ({ request, env }: Ctx) => {
         return reply(v, { ok: true });
       }
       if (b2 === 'delete' && kind && id) {
-        if (kind === 'fear_memories') { const r = await env.DB.prepare('SELECT photo FROM fear_memories WHERE id = ?').bind(id).first<{ photo: string }>(); const k = photoKey(r?.photo ?? ''); if (k && env.IMAGES) await env.IMAGES.delete(k).catch(() => undefined); }
+        const r = await env.DB.prepare('SELECT photo FROM fear_discs WHERE id = ?').bind(id).first<{ photo: string }>(); const k = photoKey(r?.photo ?? ''); if (k && env.IMAGES) await env.IMAGES.delete(k).catch(() => undefined);
         await env.DB.prepare(`DELETE FROM ${kind} WHERE id = ?`).bind(id).run();
         await log('delete', `${x.kind} ${id}`);
         return reply(v, { ok: true });
@@ -182,16 +170,13 @@ export const onRequest = async ({ request, env }: Ctx) => {
         await log('team-code', c ? 'set' : 'off');
         return reply(v, { ok: true });
       }
-      if (b2 === 'clear') { // bulk delete: scope = discs | memories | all, only = removed | everything
-        const scope = x.scope, onlyRemoved = x.only === 'removed';
+      if (b2 === 'clear') { // bulk delete of discs: only = removed | everything
+        const onlyRemoved = x.only === 'removed';
         const where = onlyRemoved ? ' WHERE status = \'removed\'' : '';
-        if (scope === 'memories' || scope === 'all') {
-          const { results } = await env.DB.prepare(`SELECT photo FROM fear_memories${where}`).all<{ photo: string }>();
-          for (const r of results) { const k = photoKey(r.photo); if (k && env.IMAGES) await env.IMAGES.delete(k).catch(() => undefined); }
-          await env.DB.prepare(`DELETE FROM fear_memories${where}`).run();
-        }
-        if (scope === 'discs' || scope === 'all') await env.DB.prepare(`DELETE FROM fear_discs${where}`).run();
-        await log('clear', `${String(scope)} ${onlyRemoved ? 'removed only' : 'everything'}`);
+        const { results } = await env.DB.prepare(`SELECT photo FROM fear_discs${where}`).all<{ photo: string }>();
+        for (const r of results) { const k = photoKey(r.photo); if (k && env.IMAGES) await env.IMAGES.delete(k).catch(() => undefined); }
+        await env.DB.prepare(`DELETE FROM fear_discs${where}`).run();
+        await log('clear', onlyRemoved ? 'removed only' : 'everything');
         return reply(v, { ok: true });
       }
       if (b2 === 'board') {

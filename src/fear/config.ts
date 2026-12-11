@@ -24,10 +24,6 @@ export const DISC_GRID = 16;
 // Cursed discs need this many "force play" taps before they play.
 export const CURSED_TRIES = 3;
 
-// Memory feed timing (ms).
-export const MEMORY_SHOW_MS = 4500;
-export const MEMORY_STATIC_MS = 650;
-
 // Now-playing widget (floating button + expanded bar, see NowPlaying.tsx). Plays through an official
 // YouTube embed (IFrame Player API) rather than any self-hosted copy of a song. A short playlist, not
 // just one track — prev/next in the widget move through this list, wrapping at both ends. Add more

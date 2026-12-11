@@ -84,7 +84,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
   const pct = board ? Math.round((board.done / board.total) * 100) : 0;
   const setStatus = (it: AdminItem, s: Status) => { setZoomId(null); void run(() => adminSetStatus(it.kind, it.id, s)); };
   const del = (it: AdminItem) => { if (!window.confirm(`Delete this ${it.kind} for good?`)) return; setZoomId(null); void run(() => adminDelete(it.kind, it.id), 'Deleted'); };
-  const clear = (scope: 'discs' | 'memories' | 'all', only: 'removed' | 'everything', label: string) => { if (!window.confirm(`${label}? This cannot be undone.`)) return; void run(() => adminClear(scope, only), 'Done'); };
+  const clear = (only: 'removed' | 'everything', label: string) => { if (!window.confirm(`${label}? This cannot be undone.`)) return; void run(() => adminClear(only), 'Done'); };
 
   return (
     <main className="page page--padded">
@@ -101,13 +101,12 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
 
         <div className="stats">
           <Stat label="Waiting for review" value={count('pending')} red />
-          <Stat label="Discs on the rack" value={items.filter((i) => i.kind === 'disc' && i.status === 'live').length} />
-          <Stat label="Memories playing" value={items.filter((i) => i.kind === 'memory' && i.status === 'live').length} />
+          <Stat label="Discs on the rack" value={items.filter((i) => i.status === 'live').length} />
           <Stat label="Removed" value={count('removed')} dim />
         </div>
 
         <div className="chips" role="tablist">
-          {([['queue', 'Discs & memories'], ['screen', 'Shared screen'], ['tools', 'Testing & cleanup']] as const).map(([id, l]) => (
+          {([['queue', 'Discs'], ['screen', 'Shared screen'], ['tools', 'Testing & cleanup']] as const).map(([id, l]) => (
             <button key={id} type="button" role="tab" aria-selected={tab === id} className={`chip ${tab === id ? 'is-on' : ''}`} onClick={() => setTab(id)}>{l}</button>
           ))}
         </div>
@@ -181,10 +180,8 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
             <div className="panel">
               <div className="panel__label">Delete my tests</div>
               <p className="small">Or delete single items with the red button on each card.</p>
-              <button type="button" className="btn btn--ghost btn--block vt" onClick={() => clear('all', 'removed', 'Delete everything marked REMOVED')}>DELETE ALL REMOVED</button>
-              <button type="button" className="btn btn--outline-red btn--block vt" onClick={() => clear('discs', 'everything', 'Delete ALL discs')}>DELETE ALL DISCS</button>
-              <button type="button" className="btn btn--outline-red btn--block vt" onClick={() => clear('memories', 'everything', 'Delete ALL memories (and their photos)')}>DELETE ALL MEMORIES</button>
-              <button type="button" className="btn btn--red btn--block vt" onClick={() => clear('all', 'everything', 'Delete ALL discs and memories')}>DELETE EVERYTHING</button>
+              <button type="button" className="btn btn--ghost btn--block vt" onClick={() => clear('removed', 'Delete everything marked REMOVED')}>DELETE ALL REMOVED</button>
+              <button type="button" className="btn btn--red btn--block vt" onClick={() => clear('everything', 'Delete ALL discs (and their photos)')}>DELETE ALL DISCS</button>
             </div>
             <div className="panel">
               <div className="panel__label">Shared screen</div>
@@ -200,7 +197,7 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
           <div className="modal__box modal__box--wide">
             <div className="modal__head" style={{ color: STATUS[zoom.status][1] }}><span>{zoom.kind.toUpperCase()} · {STATUS[zoom.status][0]}</span><button type="button" className="modal__x" onClick={() => setZoomId(null)} aria-label="Close">✕</button></div>
             <div className="cr-preview cr-preview--big"><Preview it={zoom} big /></div>
-            <div className="card__body"><div className="card__from">{zoom.name}</div><div className="card__text">{zoom.kind === 'disc' ? zoom.message : zoom.text}</div><div className="muted small">{ago(zoom.createdAt)} · from #{zoom.who}</div></div>
+            <div className="card__body"><div className="card__from">{zoom.name}</div><div className="card__text">{zoom.message}</div><div className="muted small">{ago(zoom.createdAt)} · from #{zoom.who}</div></div>
             <Actions it={zoom} onStatus={(s) => setStatus(zoom, s)} onDelete={() => del(zoom)} />
           </div>
         </div>
@@ -219,9 +216,8 @@ function Stat({ label, value, red, dim }: { label: string; value: number; red?: 
 }
 
 function Preview({ it, big }: { it: AdminItem; big?: boolean }) {
-  if (it.kind === 'disc') return <RoundDisc label={it.label} pixels={it.pixels} className={big ? 'cr-disc cr-disc--big' : 'cr-disc'} />;
-  if (it.photo) return <img src={it.photo} alt={`Photo from ${it.name}`} className="cr-photo" />;
-  return <div className="cr-text">{it.text}</div>;
+  if (it.photo || it.pixels.some(Boolean)) return <RoundDisc label={it.label} pixels={it.pixels} photo={it.photo} className={big ? 'cr-disc cr-disc--big' : 'cr-disc'} />;
+  return <div className="cr-text">{it.message}</div>;
 }
 
 function Actions({ it, onStatus, onDelete }: { it: AdminItem; onStatus: (s: Status) => void; onDelete: () => void }) {
@@ -247,7 +243,7 @@ function Card({ it, onZoom, onStatus, onDelete }: { it: AdminItem; onZoom: () =>
       </button>
       <div className="card__body">
         <div className="card__from">{it.name}</div>
-        <div className="card__text">{it.kind === 'disc' ? it.message : it.text}</div>
+        <div className="card__text">{it.message}</div>
         <div className="muted small">{ago(it.createdAt)} · #{it.who}</div>
       </div>
       <Actions it={it} onStatus={onStatus} onDelete={onDelete} />
