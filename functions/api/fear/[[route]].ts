@@ -157,7 +157,7 @@ export const onRequest = async ({ request, env }: Ctx) => {
         await log('sponsor-delete', id);
       } else if (method === 'PUT') {
         const x = await body(request);
-        const unit = (typeof x.unit === 'string' ? x.unit.trim().slice(0, 12) : '') || 'Pips';
+        const unit = (typeof x.unit === 'string' ? x.unit.trim().slice(0, 12) : '') || 'Coins';
         await env.DB.prepare("INSERT INTO fear_settings (k, v) VALUES ('sponsor_unit', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(unit).run();
         await log('sponsor-unit', unit);
       } else return reply(v, { error: 'method not allowed' }, 405);

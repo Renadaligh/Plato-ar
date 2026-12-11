@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { getBoard, getDiscs, getSponsors, type SponsorsData, type Board, type Disc } from '../api';
 import { ASSETS, BASE, CURSED_TRIES } from '../config';
 import { previewing, useBirthday } from '../hooks';
-import { ArrowDown, ArrowUpRight, BoardGrid, ChannelLink, ChevronLeft, ChevronRight, Countdown, DiscSpine, PixelArt, RoundDisc, SignalPiece } from '../ui';
+import { ArrowDown, ArrowUpRight, BoardGrid, ChannelLink, ChevronLeft, ChevronRight, Countdown, DiscSpine, PixelArt, SignalPiece } from '../ui';
 
 const PIECES = ['hero', 'discs', 'screen', 'frame'];
 const BIO = ['Take', 'the pain,', 'ignite', 'it.'];
@@ -56,9 +56,9 @@ function Hero({ piece }: { piece: ReactNode }) {
   );
 }
 
-// ── 2. Discs: rack + player ─────────────────────────────────
-type Phase = 'idle' | 'static' | 'error' | 'play';
-interface Flight { disc: Disc; size: number; l0: number; t0: number; l1: number; t1: number; stage: 'fly0' | 'fly1' | 'insert' }
+// ── 2. Discs: rack + Watcher broadcast ──────────────────────
+type Phase = 'idle' | 'tuning' | 'static' | 'error' | 'play';
+type WatcherSpot = 'antenna' | 'knob' | 'tie' | 'body';
 function DiscSection({ piece }: { piece: ReactNode }) {
   const [discs, setDiscs] = useState<Disc[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -66,167 +66,155 @@ function DiscSection({ piece }: { piece: ReactNode }) {
   const [sel, setSel] = useState<Disc | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
   const [hits, setHits] = useState(0);
-  const [flight, setFlight] = useState<Flight | null>(null);
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const slotRef = useRef<HTMLDivElement | null>(null);
+  const [burst, setBurst] = useState(0);
+  const [dial, setDial] = useState(0);
+  const [frequency, setFrequency] = useState('');
+  const [secret, setSecret] = useState<WatcherSpot | null>(null);
   const shelfRef = useRef<HTMLDivElement | null>(null);
+  const playerRef = useRef<HTMLDivElement | null>(null);
   const spineRefs = useRef<Record<string, HTMLElement | null>>({});
   const timers = useRef<number[]>([]);
+  const secretTimer = useRef<number | undefined>(undefined);
+  const bodyHits = useRef(0);
+  const busy = phase === 'tuning' || phase === 'static';
 
   useEffect(() => { getDiscs().then(setDiscs).catch(() => undefined).finally(() => setLoaded(true)); }, []);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
+  useEffect(() => () => { timers.current.forEach(clearTimeout); clearTimeout(secretTimer.current); }, []);
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
     return q ? discs.filter((d) => d.name.toLowerCase().includes(q)) : discs;
   }, [discs, query]);
-
+  const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, ms));
-
-  const play = useCallback((disc: Disc) => {
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
-    setSel(disc);
-    setHits(0);
-    setPhase('idle');
-    const from = spineRefs.current[disc.id];
-    const sec = sectionRef.current;
-    const slot = slotRef.current;
-    if (from && sec && slot) {
-      const sr = sec.getBoundingClientRect();
-      const a = from.getBoundingClientRect();
-      const s = slot.getBoundingClientRect();
-      const size = s.width;
-      setFlight({
-        disc, size, stage: 'fly0',
-        l0: a.left - sr.left + a.width / 2 - size / 2, t0: a.top - sr.top + a.height / 2 - size / 2,
-        l1: s.left - sr.left, t1: s.top - sr.top - size * 0.94,
-      });
-      requestAnimationFrame(() => requestAnimationFrame(() => setFlight((f) => (f ? { ...f, stage: 'fly1' } : f))));
-      later(() => { setFlight((f) => (f ? { ...f, stage: 'insert' } : f)); setPhase('static'); }, 800);
-      later(() => { setFlight(null); setPhase(disc.cursed ? 'error' : 'play'); }, 1400);
-    } else {
-      setPhase('static');
-      later(() => setPhase(disc.cursed ? 'error' : 'play'), 600);
-    }
-  }, []);
-
-  const forcePlay = () => {
-    const n = hits + 1;
-    setHits(n);
-    setPhase('static');
-    later(() => setPhase(n >= CURSED_TRIES ? 'play' : 'error'), 600);
+  const cancel = () => { timers.current.forEach(clearTimeout); timers.current = []; };
+  const clearSecret = () => { clearTimeout(secretTimer.current); setSecret(null); };
+  const reveal = (disc: Disc) => {
+    setSel(disc); setHits(0); setPhase('static');
+    later(() => setPhase(disc.cursed ? 'error' : 'play'), reduced() ? 60 : 480);
   };
-
+  const focusSpine = (disc: Disc) => {
+    const shelf = shelfRef.current, spine = spineRefs.current[disc.id];
+    if (!shelf || !spine) return;
+    const a = shelf.getBoundingClientRect(), b = spine.getBoundingClientRect();
+    if (b.left < a.left || b.right > a.right) shelf.scrollBy({ left: b.left - a.left - a.width / 2 + b.width / 2, behavior: reduced() ? 'auto' : 'smooth' });
+    if (b.top < a.top || b.bottom > a.bottom) shelf.scrollBy({ top: b.top - a.top - a.height / 2 + b.height / 2, behavior: reduced() ? 'auto' : 'smooth' });
+  };
+  const play = (disc: Disc, fromShelf = false) => {
+    cancel(); clearSecret(); reveal(disc); focusSpine(disc);
+    if (fromShelf && window.matchMedia('(max-width: 760px)').matches) {
+      const player = playerRef.current;
+      if (player && player.getBoundingClientRect().top < 60) player.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
+    }
+  };
+  const random = () => {
+    if (!discs.length || busy) return;
+    cancel(); clearSecret(); setQuery(''); setHits(0);
+    const pool = discs.length > 1 ? discs.filter(d => d.id !== sel?.id) : discs;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    setBurst(n => n + 1); setDial(n => n + 1);
+    if (reduced()) { reveal(pick); later(() => focusSpine(pick), 100); return; }
+    setPhase('tuning');
+    // Faster at first, then slow down as the tuner locks onto a real disc. Only show names
+    // during the search, so cursed discs still require their original FORCE PLAY sequence.
+    [0, 100, 220, 370, 560, 800].forEach((ms, i) => later(() => {
+      const candidate = i === 5 ? pick : discs[Math.floor(Math.random() * discs.length)];
+      setSel(candidate); setFrequency((88 + Math.random() * 20).toFixed(1));
+    }, ms));
+    later(() => { reveal(pick); focusSpine(pick); }, 1060);
+  };
+  const forcePlay = () => {
+    cancel(); clearSecret(); const n = hits + 1; setHits(n); setPhase('static');
+    later(() => setPhase(n >= CURSED_TRIES ? 'play' : 'error'), reduced() ? 60 : 480);
+  };
+  const interact = (spot: WatcherSpot) => {
+    if (busy) return;
+    if (spot === 'body') { bodyHits.current += 1; if (bodyHits.current < 3) return; bodyHits.current = 0; }
+    clearTimeout(secretTimer.current); setSecret(spot);
+    secretTimer.current = window.setTimeout(() => setSecret(null), spot === 'tie' || spot === 'body' ? 2400 : 850);
+  };
   const scrollShelf = (dir: number) => {
     const el = shelfRef.current;
-    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: 'smooth' });
+    if (el) el.scrollBy({ left: dir * el.clientWidth * .8, behavior: reduced() ? 'auto' : 'smooth' });
   };
-
-  const fly = flight && (flight.stage === 'fly0' || flight.stage === 'fly1');
-  const go = flight?.stage === 'fly1';
+  const step = (dir: number) => {
+    if (!discs.length || busy) return;
+    const i = discs.findIndex(d => d.id === sel?.id);
+    const next = i < 0 ? (dir > 0 ? 0 : discs.length - 1) : (i + dir + discs.length) % discs.length;
+    setQuery(''); play(discs[next]); later(() => focusSpine(discs[next]), 80);
+  };
+  const hasArt = !!sel && (!!sel.photo || sel.pixels.some(Boolean));
+  const hasMsg = !!sel?.message.trim();
+  const signal = phase === 'tuning' ? 'TUNING FREQUENCY' : phase === 'static' ? 'SIGNAL INTERCEPTED' : phase === 'error' ? 'READ ERROR' : phase === 'play' ? 'ON AIR' : 'STANDBY';
 
   return (
-    <section id="discs" className="section" ref={sectionRef}>
+    <section id="discs" className="section">
       {piece}
-      {fly && (
-        <RoundDisc
-          label={flight.disc.label} pixels={flight.disc.pixels} photo={flight.disc.photo} name={flight.disc.name}
-          className="flying-disc"
-          style={{
-            width: flight.size, height: flight.size,
-            left: go ? flight.l1 : flight.l0, top: go ? flight.t1 : flight.t0,
-            transform: `scale(${go ? 1 : 0.2}) rotate(${go ? 0 : -90}deg)`, opacity: go ? 1 : 0.4,
-            transition: go ? 'left .75s cubic-bezier(.3,.6,.3,1), top .75s cubic-bezier(.5,0,.4,1), transform .75s ease-out, opacity .3s' : 'none',
-          }}
-        />
-      )}
       <div className="container">
         <div className="section__head">
           <div>
             <div className="eyebrow">01 · Broadcast discs</div>
             <h2 className="h2">Signals for Fear</h2>
-            <p className="lead">Every message, photo and memory is a disc. Pick one from the rack and put it in the player — he remembers everything.</p>
+            <p className="lead">Every message, photo and memory is a disc. Select a signal from the rack — he remembers everything.</p>
           </div>
           <ChannelLink to={`${BASE}/burn`} ch="02" label="DISC STUDIO" className="btn btn--red">Burn your disc<ArrowUpRight /></ChannelLink>
         </div>
-
-        <div className="rack">
-          <div className="rack__head">
-            <div className="rack__count">The rack · <span className="text-green">{shown.length} / {discs.length} discs</span></div>
-            <label className="field-inline">
-              <span>FIND</span>
-              <input type="text" placeholder="a name" value={query} onChange={(e) => setQuery(e.target.value)} />
-            </label>
-          </div>
-          <div className="shelf" ref={shelfRef}>
-            {shown.map((d) => (
-              <DiscSpine key={d.id} disc={d} active={sel?.id === d.id} onClick={() => play(d)} refCb={(el) => { spineRefs.current[d.id] = el; }} />
-            ))}
-          </div>
-          {shown.length === 0 && loaded && <div className="empty">{discs.length === 0 ? 'The rack is empty. Burn the first disc!' : 'No disc with that name… yet.'}</div>}
-          <div className="shelf-arrows">
-            <button type="button" className="btn-square" onClick={() => scrollShelf(-1)} aria-label="Scroll shelf left"><ChevronLeft /></button>
-            <button type="button" className="btn-square" onClick={() => scrollShelf(1)} aria-label="Scroll shelf right"><ChevronRight /></button>
-          </div>
-        </div>
-
-        <div className="player">
-          <button type="button" className="btn btn--ghost-red" disabled={!discs.length} onClick={() => discs.length && play(discs[Math.floor(Math.random() * discs.length)])}>▶ Play a random disc</button>
-          <div className="tv">
-            <div className="tv__screen">
-              {phase === 'idle' && (
-                <div className="tv__center"><div className="tv__insert blink">INSERT DISC</div><div className="muted small">Choose a disc from the rack</div></div>
-              )}
-              {phase === 'static' && <div className="static tv__noise" />}
-              {phase === 'error' && (
-                <>
-                  <div className="static tv__noise tv__noise--dim" />
-                  <div className="tv__center">
-                    <div className="tv__error">Disc read error</div>
-                    <div className="tv__error-sub">Something doesn't want this played. ({hits}/{CURSED_TRIES})</div>
-                    <button type="button" className="btn btn--red btn--small" onClick={forcePlay}>FORCE PLAY</button>
-                  </div>
-                </>
-              )}
-              {phase === 'play' && sel && (() => {
-                const hasArt = !!sel.photo || sel.pixels.some(Boolean);
-                const hasMsg = !!sel.message.trim();
-                // No message to make room for → the art fills the screen instead of leaving an empty
-                // gap where a caption would have sat.
-                return (
-                  <div className="tv__center tv__center--play">
-                    {sel.photo ? (
-                      <img src={sel.photo} alt="" className={hasMsg ? 'tv__photo' : 'tv__photo tv__photo--full'} />
-                    ) : hasArt ? (
-                      <PixelArt pixels={sel.pixels} className={hasMsg ? 'tv__art' : 'tv__art tv__art--full'} />
-                    ) : null}
-                    {hasMsg && (
-                      <div className={hasArt ? 'tv__subtitle' : 'tv__subtitle tv__subtitle--solo'}>
-                        <div className="tv__msg">{sel.message}</div><div className="muted small">— {sel.name}</div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
-              <div className="scanlines scanlines--local" />
+        <div className="watcher-layout">
+          <div className="rack watcher-rack">
+            <div className="rack__head">
+              <div className="rack__count">The rack · <span className="text-green">{shown.length} / {discs.length} discs</span></div>
+              <label className="field-inline"><span>FIND</span><input type="text" placeholder="a name" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
             </div>
-            <div className="tv__controls">
-              <div className="tv__knobs"><span /><span /></div>
-              <div className="tv__grille" />
-              <div className="text-green vt">CH15</div>
+            <div className="shelf" ref={shelfRef}>
+              {shown.map(d => <DiscSpine key={d.id} disc={d} active={sel?.id === d.id} onClick={() => play(d, true)} refCb={el => { spineRefs.current[d.id] = el; }} />)}
+            </div>
+            {shown.length === 0 && loaded && <div className="empty">{discs.length === 0 ? 'The rack is empty. Burn the first disc!' : 'No disc with that name… yet.'}</div>}
+            <div className="shelf-arrows">
+              <button type="button" className="btn-square" onClick={() => scrollShelf(-1)} aria-label="Scroll shelf left"><ChevronLeft /></button>
+              <button type="button" className="btn-square" onClick={() => scrollShelf(1)} aria-label="Scroll shelf right"><ChevronRight /></button>
             </div>
           </div>
-          <div className="deck">
-            <div className="deck__slot" ref={slotRef} />
-            {flight?.stage === 'insert' && (
-              <div className="deck__clip" aria-hidden="true">
-                <RoundDisc label={flight.disc.label} pixels={flight.disc.pixels} photo={flight.disc.photo} name={flight.disc.name} className="inserting-disc" />
+          <div className="watcher-player" ref={playerRef}>
+            <div className="watcher-portrait">
+              <img className="watcher-portrait__image" src={`${ASSETS}/disc-watcher.webp`} width="1122" height="1402" alt="Mr. Watcher tuning an old red television" loading="lazy" />
+              <div className={`watcher-glass ${secret === 'knob' ? 'watcher-glass--shift' : ''}`}>
+                <div className="watcher-viewport">
+                  {phase === 'idle' && <div className="watcher-center"><div className="watcher-standby">AWAITING<br />TRANSMISSION<span className="blink">_</span></div><div className="watcher-hint">Select a disc</div></div>}
+                  {phase === 'tuning' && <div className="watcher-center watcher-tuning"><div className="watcher-hint">SEARCHING THE AIRWAVES</div><div className="watcher-standby">{frequency || '88.0'} <small>MHz</small></div><div className="watcher-hint">{sel?.name || 'Scanning…'}</div><div className="watcher-wave" /></div>}
+                  {phase === 'static' && <div className="watcher-tuned"><span>SIGNAL INTERCEPTED</span></div>}
+                  {phase === 'error' && <div className="watcher-center"><div className="watcher-error">DISC READ ERROR</div><div className="watcher-hint">Something doesn't want this played. ({hits}/{CURSED_TRIES})</div><button type="button" className="watcher-force" onClick={forcePlay}>FORCE PLAY</button></div>}
+                  {phase === 'play' && sel && <div key={sel.id} className={`watcher-content ${hasArt ? 'has-art' : ''} ${hasMsg ? 'has-message' : ''}`} tabIndex={0} aria-label={`Message from ${sel.name}`}>
+                    {sel.photo ? <img src={sel.photo} className="watcher-photo" alt={`Photo from ${sel.name}`} /> : hasArt ? <PixelArt pixels={sel.pixels} className="watcher-pixels" /> : null}
+                    {hasMsg && <div className="watcher-message">{sel.message}</div>}
+                    <div className="watcher-author">— {sel.name}</div>
+                  </div>}
+                </div>
+                <div className="watcher-scanlines" aria-hidden="true" />
+                {(phase === 'static' || secret === 'antenna') && <div className="watcher-interference" aria-hidden="true" />}
+                {(secret === 'tie' || secret === 'body') && <div className="watcher-secret" role="status">{secret === 'tie' ? 'CLASSIFIED // YOU FOUND IT.' : "I KNOW WHAT YOU’RE DOING."}</div>}
               </div>
-            )}
-            <div className="deck__status">
-              <span className={`deck__spin ${phase !== 'idle' ? 'spin' : ''}`} />
-              {phase === 'idle' ? 'EMPTY' : phase === 'play' ? 'PLAYING' : 'READING…'}
+              <button type="button" className="watcher-hotspot watcher-hotspot--antenna" aria-label="Adjust the antenna" onClick={() => interact('antenna')} />
+              <button type="button" className="watcher-hotspot watcher-hotspot--knob" aria-label="Turn the television knob" onClick={() => interact('knob')} />
+              <button type="button" className="watcher-hotspot watcher-hotspot--tie" aria-label="Inspect the tie" onClick={() => interact('tie')} />
+              <button type="button" className="watcher-hotspot watcher-hotspot--body" aria-label="Tap Mr. Watcher" onClick={() => interact('body')} />
+            </div>
+            <div className="watcher-console">
+              <div className="watcher-controls">
+                <button type="button" className="btn-square" aria-label="Previous disc" disabled={!discs.length || busy} onClick={() => step(-1)}><ChevronLeft /></button>
+                <div className="watcher-random-wrap">
+                  {burst > 0 && <div key={burst} className="watcher-burst" aria-hidden="true">
+                    <i className="watcher-pulse" /><i className="watcher-pulse watcher-pulse--second" />
+                    {Array.from({ length: 14 }, (_, i) => {
+                      const angle = (-170 + i * 23) * Math.PI / 180, distance = 44 + (i % 4) * 16;
+                      return <i key={i} className="watcher-fragment" style={{ '--dx': `${Math.cos(angle) * distance}px`, '--dy': `${Math.sin(angle) * distance}px`, '--turn': `${i * 39}deg`, '--delay': `${(i % 4) * 30}ms` } as CSSProperties} />;
+                    })}
+                  </div>}
+                  <button type="button" className="watcher-random" disabled={!discs.length || busy} onClick={random} aria-label="Play a random disc">
+                    <span className="watcher-dial-ring"><span className="watcher-dial" style={{ transform: `rotate(${dial * 765 - 35}deg)` }} /></span><span>RANDOM</span>
+                  </button>
+                </div>
+                <button type="button" className="btn-square" aria-label="Next disc" disabled={!discs.length || busy} onClick={() => step(1)}><ChevronRight /></button>
+              </div>
+              <div className="watcher-status" role="status"><span className="watcher-status-dot" />{signal}{sel && phase !== 'tuning' ? ` · ${discs.findIndex(d => d.id === sel.id) + 1}/${discs.length}` : ''}</div>
             </div>
           </div>
         </div>
@@ -276,29 +264,31 @@ function SharedScreenSection({ piece }: { piece: ReactNode }) {
 
 // ── 4. Frame ────────────────────────────────────────────────
 function FrameSection({ piece }: { piece: ReactNode }) {
-  const [haveFrame, setHaveFrame] = useState<boolean | null>(null);
-  useEffect(() => { fetch(`${ASSETS}/frame.png`, { method: 'HEAD' }).then((r) => setHaveFrame(r.ok && (r.headers.get('content-type') ?? '').startsWith('image/'))).catch(() => setHaveFrame(false)); }, []);
+  const [glitch, setGlitch] = useState(false);
   return (
     <section className="section section--alt">
       {piece}
       <div className="container split split--center">
-        <div className="frame-demo">
-          <div className="frame-demo__ring frame-demo__ring--red" />
-          <div className="frame-demo__ring frame-demo__ring--green" />
-          <div className="frame-demo__inner">[your pfp]</div>
-          <div className="frame-demo__bar glitch-shake" style={{ left: '-4%', top: '23%', width: '40%', height: 12, background: '#ff2a2a' }} />
-          <div className="frame-demo__bar glitch-shake" style={{ right: '-4%', top: '39%', width: '32%', height: 7, background: '#7cff3a' }} />
-          <div className="frame-demo__bar glitch-shake" style={{ left: '-2%', bottom: '27%', width: '24%', height: 18, background: '#ece4da', opacity: 0.85 }} />
-          <div className="frame-demo__top"><span>HAPPY BIRTHDAY <span className="text-red">FEAR</span></span></div>
-          <div className="frame-demo__bottom"><span>◉ REC 15.12</span></div>
+        <div className="frame-gallery">
+          <div className="frame-gallery__preview">
+            <div className="frame-gallery__placeholder" aria-hidden="true">[your pfp]</div>
+            <img className={!glitch ? 'is-visible' : ''} src={`${ASSETS}/Redbdayframe.webp`} alt={!glitch ? 'Red birthday frame' : ''} aria-hidden={glitch} width="2048" height="2048" loading="lazy" />
+            <img className={glitch ? 'is-visible' : ''} src={`${ASSETS}/Blackbdayframe.webp`} alt={glitch ? 'Glitch birthday frame' : ''} aria-hidden={!glitch} width="2048" height="2048" loading="lazy" />
+          </div>
+          <div className="frame-gallery__toggle">
+            <span className={!glitch ? 'is-active' : ''}>RED</span>
+            <button type="button" role="switch" aria-checked={glitch} aria-label="Show Glitch frame" className={`frame-switch ${glitch ? 'is-glitch' : ''}`} onClick={() => setGlitch(v => !v)}><span /></button>
+            <span className={glitch ? 'is-active' : ''}>GLITCH</span>
+          </div>
         </div>
         <div className="split__text">
           <div className="eyebrow">04 · The frame</div>
           <h2 className="h2">Glitch your profile picture</h2>
-          <p className="lead">A red-static frame for everyone to wear on the day. Sized for Plato's round profile picture.</p>
-          {haveFrame === false
-            ? <button type="button" className="btn btn--outline-green" disabled>Frame coming soon</button>
-            : <a href={`${ASSETS}/frame.png`} download="fear-birthday-frame.png" className="btn btn--outline-green">Download frame<ArrowDown /></a>}
+          <p className="lead">Two frames, one broadcast. Pick your signal — or download both. Sized for Plato's round profile picture.</p>
+          <div className="frame-gallery__downloads">
+            <a href={`${ASSETS}/Redbdayframe.png`} download="fear-birthday-red.png" className="btn btn--outline-red">Download Red<ArrowDown /></a>
+            <a href={`${ASSETS}/Blackbdayframe.png`} download="fear-birthday-glitch.png" className="btn btn--ghost">Download Glitch<ArrowDown /></a>
+          </div>
         </div>
       </div>
     </section>
@@ -329,11 +319,11 @@ function SponsorsSection() {
                 <li key={s.id} className="sponsors__row">
                   <span className="sponsors__rank">#{String(i + 1).padStart(2, '0')}</span>
                   <span className="sponsors__name">{s.name}</span>
-                  <span className="sponsors__amount">{fmt(s.amount)}</span>
+                  <span className="sponsors__amount">{fmt(s.amount)} <small>{data.unit}</small></span>
                 </li>
               ))}
             </ol>
-            <div className="sponsors__total"><span>Total loot</span><span className="sponsors__total-num">{fmt(data.total)}</span></div>
+            <div className="sponsors__total"><span>Total loot</span><span className="sponsors__total-num">{fmt(data.total)} <small>{data.unit}</small></span></div>
             <div className="sponsors__bye">Couldn't have aired without you lot ♡</div>
           </div>
         </div>

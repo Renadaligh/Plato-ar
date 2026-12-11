@@ -86,5 +86,5 @@ export async function readSponsors(env: Env) {
   const unit = await env.DB.prepare("SELECT v FROM fear_settings WHERE k = 'sponsor_unit'").first<{ v: string }>();
   const { results } = await env.DB.prepare('SELECT id, name, amount FROM fear_sponsors ORDER BY amount DESC, created_at ASC, id ASC').all<{ id: string; name: string; amount: number }>();
   const list = results ?? [];
-  return { unit: unit?.v || 'Pips', list, total: list.reduce((sum, s) => sum + s.amount, 0) };
+  return { unit: !unit?.v || unit.v.trim().toLowerCase() === 'pips' ? 'Coins' : unit.v, list, total: list.reduce((sum, s) => sum + s.amount, 0) };
 }
