@@ -208,7 +208,12 @@
 .modal__body { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
 .modal__done { padding: 40px 24px; text-align: center; }
 .modal__done p { font-size: 22px; margin: 12px 0 24px; }
-.photo-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; aspect-ratio: 16 / 9; border: 2px dashed #5a2a2a; background: repeating-linear-gradient(0deg, #120a0a 0 3px, #160c0c 3px 6px); background-size: cover; background-position: center; cursor: pointer; text-align: center; font-family: var(--vt); font-size: 17px; color: var(--muted); }
+/* Was aspect-ratio: 16/9 — but the photo actually lands in .memory__screen below at roughly 3/2 (its
+ * width/height are percentages of .memory__frame, which is itself 4/5), so a photo that looked
+ * perfectly framed in this 16:9 preview still got a visibly different crop once shown on the TV
+ * screen. Both already crop from the centre (object-fit: cover / background-position: center with no
+ * offset) — matching the ratio is what makes the preview honest about where the crop actually falls. */
+.photo-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; aspect-ratio: 3 / 2; border: 2px dashed #5a2a2a; background: repeating-linear-gradient(0deg, #120a0a 0 3px, #160c0c 3px 6px); background-size: cover; background-position: center; cursor: pointer; text-align: center; font-family: var(--vt); font-size: 17px; color: var(--muted); }
 .photo-drop__big { font-size: 26px; color: var(--text); }
 
 /* frame demo */

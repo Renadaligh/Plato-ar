@@ -60,8 +60,11 @@ export default function FearApp({ sub }: { sub?: string }) {
        *  background already set for it below (`.fear .hdr[data-solid='true']`), which matches the page. */}
       <Header page="fear" forceLang="en" hideControls position="static" forceSolid accent="linear-gradient(135deg,#ff2a2a,#7a1414)" />
       <ChannelProvider>{page}</ChannelProvider>
-      {/* Floats over every /fear screen (not just Home), independent of scroll — see NowPlaying.tsx */}
-      <NowPlaying />
+      {/* Floats over every public /fear screen, independent of scroll — see NowPlaying.tsx. Not on
+       *  control-room: that's the team's working dashboard, not part of the broadcast, so music has no
+       *  reason to follow them in there (and autoplaying over whatever they're already listening to
+       *  while moderating would just be annoying). */}
+      {sub !== 'control-room' && <NowPlaying />}
     </div>
   );
 }
