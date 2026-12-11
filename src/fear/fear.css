@@ -102,6 +102,11 @@
 /* Eased down twice now — clamp(64px, 9vw, 132px) → clamp(56px, 8vw, 108px) → this — still the largest
  * heading on the page by a clear margin (.h1 above tops out at 84px), just smaller each time. */
 .hero__title { font-family: var(--display); font-weight: 400; font-size: clamp(48px, 7vw, 92px); line-height: .9; margin: 18px 0 0; text-transform: uppercase; }
+/* The shared .glitch effect's 3px red/green offset was tuned for the heading's original, larger size.
+ * Now that it's smaller (two rounds of shrinking), that same fixed offset reads as too wide relative to
+ * the letterforms — the red/green copies separate enough to blur the word instead of reading as a
+ * glitch. A smaller offset keeps the effect without sacrificing legibility. */
+.hero__title.glitch { text-shadow: 1.5px 0 var(--red), -1.5px 0 var(--green); }
 .hero__lead { font-size: 17px; line-height: 1.7; color: #cfc3b8; margin: 36px 0 0; max-width: 460px; }
 .hero__art { position: relative; z-index: 6; flex: 1 1 320px; max-width: 600px; aspect-ratio: 1; overflow: hidden; }
 .hero__art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 66%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 66%, transparent 100%); }
