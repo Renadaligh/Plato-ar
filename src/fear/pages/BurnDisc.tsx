@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, getMe, submitDisc } from '../api';
 import { BASE, DISC_GRID, DRAW_PALETTE, LABEL_COLORS } from '../config';
 import { ChannelLink, DiscSpine, PixelArt, RoundDisc } from '../ui';
@@ -15,10 +15,12 @@ export default function BurnDisc() {
   const [state, setState] = useState<'edit' | 'sending' | 'done' | 'already'>('edit');
   const [err, setErr] = useState('');
   const [drawing, setDrawing] = useState(false);
+  const gridRef = useRef<HTMLDivElement | null>(null);
+  const lastCell = useRef<number | null>(null);
 
   useEffect(() => { getMe().then((m) => m.disc && setState('already')).catch(() => undefined); }, []);
   useEffect(() => {
-    const up = () => setDrawing(false);
+    const up = () => { setDrawing(false); lastCell.current = null; };
     window.addEventListener('pointerup', up);
     return () => window.removeEventListener('pointerup', up);
   }, []);
@@ -28,6 +30,23 @@ export default function BurnDisc() {
     n[i] = toggle && n[i] === col ? 0 : col;
     return n;
   });
+
+  // Where in the 16x16 grid a pointer currently is, from its raw screen position rather than which
+  // button it happens to be "over": on touch, the browser implicitly keeps delivering pointermove to
+  // whichever cell received the initial pointerdown, so a per-cell onPointerEnter (the previous
+  // approach) never fires while dragging a finger across the grid — it only ever worked with a mouse.
+  // Reading real coordinates here and doing the hit-test ourselves is what makes a finger drag paint a
+  // continuous stroke, like a pen, instead of one pixel at a time.
+  const cellFromPoint = useCallback((clientX: number, clientY: number): number | null => {
+    const el = gridRef.current;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (clientX < r.left || clientX >= r.right || clientY < r.top || clientY >= r.bottom) return null;
+    const colI = Math.floor(((clientX - r.left) / r.width) * DISC_GRID);
+    const rowI = Math.floor(((clientY - r.top) / r.height) * DISC_GRID);
+    if (colI < 0 || colI >= DISC_GRID || rowI < 0 || rowI >= DISC_GRID) return null;
+    return rowI * DISC_GRID + colI;
+  }, []);
 
   const burn = async () => {
     if (!name.trim() || !message.trim()) { setErr('Add your name and a message first.'); return; }
@@ -63,16 +82,35 @@ export default function BurnDisc() {
           <div className="studio">
             <div className="studio__draw">
               <div className="eyebrow text-green">1 · Draw</div>
-              <div className="draw-grid" style={{ gridTemplateColumns: `repeat(${DISC_GRID}, minmax(0, 1fr))` }} onPointerLeave={() => setDrawing(false)}>
+              <div
+                ref={gridRef}
+                className="draw-grid"
+                style={{ gridTemplateColumns: `repeat(${DISC_GRID}, minmax(0, 1fr))` }}
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  const i = cellFromPoint(e.clientX, e.clientY);
+                  if (i === null) return;
+                  setDrawing(true);
+                  lastCell.current = i;
+                  paint(i, true); // the very first touch of a stroke can still toggle a pixel off
+                }}
+                onPointerMove={(e) => {
+                  if (!drawing) return;
+                  const i = cellFromPoint(e.clientX, e.clientY);
+                  if (i === null || i === lastCell.current) return;
+                  lastCell.current = i;
+                  paint(i, false); // the rest of the stroke always paints, like a pen — never erases mid-drag
+                }}
+                onPointerLeave={() => setDrawing(false)}
+              >
                 {grid.map((v, i) => (
                   <button
                     key={i}
                     type="button"
+                    tabIndex={-1}
                     aria-label={`Pixel ${i + 1}`}
                     className={`draw-grid__cell ${(Math.floor(i / DISC_GRID) + i) % 2 ? 'is-alt' : ''}`}
                     style={v ? { background: DRAW_PALETTE[v - 1] } : undefined}
-                    onPointerDown={(e) => { e.preventDefault(); setDrawing(true); paint(i, true); }}
-                    onPointerEnter={() => drawing && paint(i, false)}
                   />
                 ))}
               </div>

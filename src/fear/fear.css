@@ -96,7 +96,9 @@
 /* hero */
 .hero { position: relative; padding: 72px 5% 96px; display: flex; flex-wrap: wrap; gap: 56px; align-items: center; justify-content: center; background: radial-gradient(ellipse at 70% 40%, #2a0707 0%, var(--bg) 60%); }
 .hero__text { flex: 1 1 520px; max-width: 640px; position: relative; z-index: 6; }
-.hero__title { font-family: var(--display); font-weight: 400; font-size: clamp(64px, 9vw, 132px); line-height: .9; margin: 18px 0 0; text-transform: uppercase; }
+/* Eased down from clamp(64px, 9vw, 132px) — still the largest heading on the page by a clear margin
+ * (.h1 above tops out at 84px), just not as oversized as before. */
+.hero__title { font-family: var(--display); font-weight: 400; font-size: clamp(56px, 8vw, 108px); line-height: .9; margin: 18px 0 0; text-transform: uppercase; }
 .hero__lead { font-size: 17px; line-height: 1.7; color: #cfc3b8; margin: 28px 0 0; max-width: 460px; }
 .hero__art { position: relative; z-index: 6; flex: 1 1 320px; max-width: 600px; aspect-ratio: 1; overflow: hidden; }
 .hero__art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 66%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 66%, transparent 100%); }
@@ -247,11 +249,15 @@
 /* burn page */
 .notice { max-width: 560px; border: 1px solid #3a1a1a; background: var(--panel); padding: 32px; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
 .studio { border-top: 1px dashed var(--line-2); padding-top: 40px; display: flex; flex-wrap: wrap; gap: 48px 56px; justify-content: center; }
-.studio__draw { flex: 0 1 336px; max-width: 100%; display: flex; flex-direction: column; gap: 14px; }
+.studio__draw { flex: 0 1 436px; max-width: 100%; display: flex; flex-direction: column; gap: 14px; }
 .studio__write { flex: 1 1 320px; max-width: 560px; display: flex; flex-direction: column; gap: 18px; }
 .studio__preview { flex: 0 1 300px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
 .studio__preview > .eyebrow { align-self: flex-start; }
-.draw-grid { display: grid; width: 100%; max-width: 336px; aspect-ratio: 1; border: 2px solid var(--line-2); touch-action: none; }
+/* Was capped at 336px (21px/cell at the 16x16 grid), well under a comfortable ~44px touch target and
+ * leaving unused space on most phones — the cap was tighter than the room most screens actually had.
+ * 436px (~27px/cell) uses that spare width; still falls back to `width: 100%` and shrinks further on
+ * anything narrower, same as before. */
+.draw-grid { display: grid; width: 100%; max-width: 436px; aspect-ratio: 1; border: 2px solid var(--line-2); touch-action: none; }
 .draw-grid__cell { border: 0; padding: 0; background: #1a1010; }
 .draw-grid__cell.is-alt { background: #140c0c; }
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
