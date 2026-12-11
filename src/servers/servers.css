@@ -377,10 +377,10 @@
 .sv-team-details{padding:16px 18px;border-bottom:1px solid #ffffff16;display:grid;gap:7px}
 .sv-team-details div{display:flex;justify-content:space-between;gap:10px;font-size:.9rem;align-items:baseline}
 .sv-team-details span{color:#a9afc4;flex:none}.sv-team-details b{overflow-wrap:anywhere;text-align:right}
-.sv-team-list-head{padding:14px 18px 4px;display:flex;justify-content:space-between;color:var(--team-accent);font-size:.8rem;letter-spacing:.08em}
+.sv-team-list-head{padding:14px 18px 4px;display:flex;justify-content:space-between;color:#fff;font-size:.8rem;letter-spacing:.08em}
 .sv-team-card ol{list-style:none;padding:8px 18px 18px;margin:0;display:grid;gap:0}
 .sv-team-card li{display:flex;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid #ffffff0d;min-width:0;font-size:.95rem}
-.sv-team-card li span{font-size:.75rem;color:var(--team-accent);font-variant-numeric:tabular-nums}.sv-team-card li b{overflow-wrap:anywhere}.sv-team-card li.empty{color:#a1a8bf}.sv-team-card li.empty b{font-weight:400}.sv-team-card li.empty span{opacity:.6}
+.sv-team-card li > span{font-size:.75rem;color:#d0d5e4;font-variant-numeric:tabular-nums}.sv-team-card li b{overflow-wrap:anywhere}.sv-team-card li.empty{color:#a1a8bf}.sv-team-card li.empty b{font-weight:400}.sv-team-card li.empty > span{color:#a1a8bf}
 .sv-team-unavailable{padding:18px;color:#a1a8bf}.sv-rosters-foot{text-align:center;color:#a1a8bf;margin-top:42px;font-size:.85rem}
 @media(max-width:900px){.sv-rosters-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.sv-rosters-grid{grid-template-columns:1fr;gap:16px}.sv-rosters-intro{margin:24px 0 28px}}
