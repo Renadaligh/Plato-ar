@@ -49,7 +49,10 @@
 .container { max-width: 1240px; margin: 0 auto; position: relative; z-index: 6; }
 .section { position: relative; padding: 96px 5%; border-top: 1px solid var(--line); }
 .section--alt { background: var(--bg-2); }
-.section__head { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; align-items: flex-end; margin: 16px 0 40px; }
+/* Was gap: 20px — on mobile this is the only space between the big display heading and the lead
+ * paragraph below it (.lead's own margin is zeroed right below), and 20px reads as cramped next to a
+ * heading this large. */
+.section__head { display: flex; flex-wrap: wrap; gap: 28px; justify-content: space-between; align-items: flex-end; margin: 16px 0 40px; }
 .section__head .lead { margin: 0; }
 .split { display: flex; flex-wrap: wrap; gap: 48px; align-items: center; }
 .split--reverse { flex-wrap: wrap-reverse; }
