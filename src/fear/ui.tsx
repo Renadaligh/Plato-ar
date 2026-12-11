@@ -1,6 +1,6 @@
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react';
 import { go } from '../hooks/nav';
-import { BIRTHDAY, BOARD_COLORS, BOARD_W, DISC_GRID, LEGACY_DISC_GRID, DRAW_PALETTE } from './config';
+import { BIRTHDAY, BOARD_COLORS, BOARD_W, DISC_GRID, LEGACY_DISC_GRID, pixelColour } from './config';
 import { useNow } from './hooks';
 
 // ── icons ──
@@ -130,7 +130,7 @@ export function PixelArt({ pixels, className = '' }: { pixels: number[]; classNa
   const size = pixels.length === LEGACY_DISC_GRID ** 2 ? LEGACY_DISC_GRID : DISC_GRID;
   return (
     <div className={`pixel-art ${className}`} style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}>
-      {pixels.map((v, i) => <span key={i} style={{ background: v ? DRAW_PALETTE[v - 1] : 'transparent' }} />)}
+      {pixels.map((v, i) => <span key={i} style={{ background: pixelColour(v) }} />)}
     </div>
   );
 }

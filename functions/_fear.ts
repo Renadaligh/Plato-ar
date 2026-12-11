@@ -1,6 +1,6 @@
 // Server side of the birthday page (/fear): tables, visitor identity (no login) and the shared-screen rules. Not a route: it exports no handlers.
 import { cookie, cookies, hex, sha256 } from './_auth';
-import { BIRTHDAY, BOARD_H, BOARD_W, DEFAULT_PIXELS_PER_DAY, DISC_GRID, LEGACY_DISC_GRID, DRAW_PALETTE, LABEL_COLORS } from '../src/fear/config';
+import { BIRTHDAY, BOARD_H, BOARD_W, DEFAULT_PIXELS_PER_DAY, DISC_GRID, LEGACY_DISC_GRID, CUSTOM_PIXEL_BASE, validPixel, LABEL_COLORS } from '../src/fear/config';
 import { PICTURE } from './_fearPicture';
 import type { Env } from './_lib';
 
@@ -75,12 +75,22 @@ export const cleanName = (v: unknown, max: number) => clean(v, max);
 export const cleanText = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, ' ').replace(/[ \t]+/g, ' ').trim().slice(0, max) : '');
 export function cleanPixels(v: unknown): string | null {
   if (!Array.isArray(v) || ![DISC_GRID ** 2, LEGACY_DISC_GRID ** 2].includes(v.length)) return null;
-  let s = '', any = false;
-  for (const x of v) { const n = Number(x); if (!Number.isInteger(n) || n < 0 || n > DRAW_PALETTE.length) return null; s += n; if (n) any = true; }
-  return any ? s : null;
+  if (!v.every(validPixel) || !v.some(Boolean)) return null;
+  // Keep the existing compact encoding for palette-only artwork. Custom
+  // colours are versioned JSON in the same TEXT column (no schema change).
+  return v.some(n => n >= CUSTOM_PIXEL_BASE) ? 'rgb:' + JSON.stringify(v) : v.join('');
 }
 export const validLabel = (v: unknown): v is string => typeof v === 'string' && LABEL_COLORS.includes(v);
-export const pixelsOut = (s: string) => [...s].map(Number);
+export function pixelsOut(s: string): number[] {
+  if (!s) return [];
+  if (s.startsWith('rgb:')) {
+    try {
+      const v: unknown = JSON.parse(s.slice(4));
+      return Array.isArray(v) && [DISC_GRID ** 2, LEGACY_DISC_GRID ** 2].includes(v.length) && v.every(validPixel) ? v : [];
+    } catch { return []; }
+  }
+  return [...s].map(Number);
+}
 
 export async function readSponsors(env: Env) {
   const unit = await env.DB.prepare("SELECT v FROM fear_settings WHERE k = 'sponsor_unit'").first<{ v: string }>();

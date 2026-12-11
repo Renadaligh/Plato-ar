@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, getMe, submitDisc } from '../api';
-import { BASE, DISC_GRID, DISC_MESSAGE_LIMIT, DRAW_PALETTE, LABEL_COLORS } from '../config';
+import { BASE, DISC_GRID, DISC_MESSAGE_LIMIT, DRAW_PALETTE, LABEL_COLORS, pixelValue, pixelColour } from '../config';
 import { ChannelLink, DiscSpine, PixelArt } from '../ui';
 
 import { canvasBlob, CropControls, CropSurface, usePhotoCrop } from '../PhotoCrop';
@@ -13,6 +13,7 @@ export default function BurnDisc() {
   const [mode, setMode] = useState<'draw' | 'pen' | 'photo'>('draw');
   const [grid, setGrid] = useState(EMPTY);
   const [col, setCol] = useState(1);
+  const [pixelPicker, setPixelPicker] = useState(DRAW_PALETTE[0]);
   const [label, setLabel] = useState(LABEL_COLORS[0]);
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
@@ -27,9 +28,35 @@ export default function BurnDisc() {
   const activePointer = useRef<number | null>(null);
   const crop = usePhotoCrop(2);
   const gridRef = useRef<HTMLDivElement | null>(null);
+  const drawRef = useRef<HTMLDivElement | null>(null);
   const lastCell = useRef<number | null>(null);
 
   useEffect(() => { getMe().then((m) => m.disc && setState('already')).catch(() => undefined); }, []);
+  // iOS Safari may start native text selection/callouts on a held finger,
+  // even when Pointer Events and touch-action are used for drawing.
+  // Cancel native touch defaults only on the editable art surfaces, not on
+  // tabs, colour pickers, sliders, upload controls or the message fields.
+  useEffect(() => {
+    const el = drawRef.current;
+    if (!el) return;
+    const blockDrawingTouch = (e: TouchEvent) => {
+      if (e.target instanceof Element && e.target.closest('.draw-grid, .freehand-canvas, .disc-crop.is-editable') && e.cancelable) {
+        e.preventDefault();
+      }
+    };
+    const blockSelection = (e: Event) => { if (e.cancelable) e.preventDefault(); };
+    el.addEventListener('touchstart', blockDrawingTouch, { passive: false });
+    el.addEventListener('touchmove', blockDrawingTouch, { passive: false });
+    el.addEventListener('selectstart', blockSelection);
+    el.addEventListener('contextmenu', blockSelection);
+    return () => {
+      el.removeEventListener('touchstart', blockDrawingTouch);
+      el.removeEventListener('touchmove', blockDrawingTouch);
+      el.removeEventListener('selectstart', blockSelection);
+      el.removeEventListener('contextmenu', blockSelection);
+    };
+  }, [state]);
+
   const stopPixel = (id: number) => {
     if (activePointer.current === id) { activePointer.current = null; lastCell.current = null; }
   };
@@ -113,7 +140,7 @@ export default function BurnDisc() {
           </div>
         ) : (
           <div className="studio">
-            <div className="studio__draw">
+            <div className="studio__draw" ref={drawRef}>
               <div className="eyebrow text-green">1 · Draw or add a photo</div>
               <div className="chips" role="tablist">
                 <button type="button" role="tab" aria-selected={mode === 'draw'} className={`chip ${mode === 'draw' ? 'is-on' : ''}`} onClick={() => setMode('draw')}>Pixel Art</button>
@@ -152,14 +179,15 @@ export default function BurnDisc() {
                         tabIndex={-1}
                         aria-label={`Pixel ${i + 1}`}
                         className={`draw-grid__cell ${(Math.floor(i / DISC_GRID) + i) % 2 ? 'is-alt' : ''}`}
-                        style={v ? { background: DRAW_PALETTE[v - 1] } : undefined}
+                        style={v ? { background: pixelColour(v) } : undefined}
                       />
                     ))}
                   </div>
                   <div className="swatches">
                     {DRAW_PALETTE.map((c, i) => (
-                      <button key={c} type="button" aria-label={`Colour ${i + 1}`} className={`swatch ${col === i + 1 ? 'is-on' : ''}`} style={{ background: c }} onClick={() => setCol(i + 1)} />
+                      <button key={c} type="button" aria-label={`Colour ${i + 1}`} className={`swatch ${col === i + 1 ? 'is-on' : ''}`} style={{ background: c }} onClick={() => { setCol(i + 1); setPixelPicker(c); }} />
                     ))}
+                    <label className="art-custom-colour" title="Custom colour"><input aria-label="Custom pixel colour" type="color" value={pixelPicker} onClick={() => setCol(pixelValue(pixelPicker))} onChange={e => { setPixelPicker(e.target.value); setCol(pixelValue(e.target.value)); }} /></label>
                   </div>
                   <div className="art-tools">
                     <button type="button" className={`chip ${col === 0 ? 'is-on' : ''}`} onClick={() => setCol(0)} aria-pressed={col === 0}>Eraser</button>

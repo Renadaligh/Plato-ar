@@ -658,3 +658,20 @@
 .fear .art-size span { min-width: 40px; text-align: right; }
 .fear .art-custom-colour { display: inline-flex; align-items: center; }
 .fear .art-custom-colour input { width: 36px; height: 36px; padding: 2px; border: 1px solid var(--line-2); background: transparent; cursor: pointer; }
+
+
+/* Keep iOS long presses in the disc art editor from invoking native text
+   selection, image dragging or the Copy / Look Up / Translate callout. */
+.fear .studio__draw, .fear .studio__draw * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.fear .studio__draw .draw-grid,
+.fear .studio__draw .draw-grid__cell,
+.fear .studio__draw .freehand-canvas,
+.fear .studio__draw .disc-crop.is-editable {
+  touch-action: none;
+  -webkit-user-drag: none;
+  -webkit-tap-highlight-color: transparent;
+}
