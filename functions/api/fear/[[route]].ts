@@ -3,7 +3,7 @@ import { logAdmin } from '../../_audit';
 import { sniff } from '../../_img';
 import { body, json, type Ctx, type Env } from '../../_lib';
 import { sameOrigin, sha256 } from '../../_auth';
-import { BOARD_COLORS } from '../../../src/fear/config';
+import { BOARD_COLORS, DISC_MESSAGE_LIMIT } from '../../../src/fear/config';
 import { CELLS, IP_FACTOR, board, bump, cells, cleanName, cleanPixels, cleanText, closed, countDone, ensure, numbers, pixelsOut, readSponsors, usedToday, validLabel, visitor } from '../../_fear';
 
 /** The birthday page API (/api/fear/…). Visitors have no account: a device cookie + a hashed address apply the limits. Admin routes need the admin dashboard login. */
@@ -71,7 +71,7 @@ export const onRequest = async ({ request, env }: Ctx) => {
     let name = '', message = '', label = '', cursed = false, pixels: string | null = null, file: Blob | null = null;
     try {
       const f = await request.formData();
-      name = cleanName(f.get('name'), 14); message = cleanText(f.get('message'), 160);
+      name = cleanName(f.get('name'), 14); message = cleanText(f.get('message'), DISC_MESSAGE_LIMIT);
       label = typeof f.get('label') === 'string' ? (f.get('label') as string) : '';
       cursed = f.get('cursed') === '1';
       const rawPixels = f.get('pixels');

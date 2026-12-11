@@ -338,14 +338,13 @@ function SponsorsSection() {
   useEffect(() => { getSponsors().then(setData).catch(() => undefined); }, []);
   if (!data || data.list.length === 0) return null;
   const fmt = (n: number) => n.toLocaleString('en-US');
-  const one = data.unit.toLowerCase().replace(/s$/, '');
   return (
     <section className="section section--alt">
       <div className="container split">
         <div className="split__text">
           <div className="eyebrow">05 · Sponsors</div>
           <h2 className="h2">Signal hijackers.</h2>
-          <p className="lead">Every {one} kept the signal on.</p>
+          <p className="lead">Pips amounts have been converted to Coins.</p>
         </div>
         <div className="sponsors">
           <div className="sponsors__screen">

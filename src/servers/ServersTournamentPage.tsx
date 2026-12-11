@@ -3,10 +3,10 @@ import { createPortal } from 'react-dom';
 import Header from '../components/Header';
 import { ArrowIcon, DiscordIcon, GlobeIcon } from '../components/icons';
 import { SOCIALS } from '../config/site';
-import RegisterDialog from './RegisterDialog';
 import ScrollStory from './ScrollStory';
 import ServersCoverflow from './ServersCoverflow';
-import { SERVERS, TOURNAMENT_DATE } from './config';
+import { BASE, SERVERS, TEAM_CAPTAINS, TOURNAMENT_DATE } from './config';
+import { useRosters } from './useRosters';
 import './servers.css';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&display=swap';
@@ -14,7 +14,7 @@ const FONTS = 'https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght
 const T = {
   kicker: 'Season 2', title: 'Servers Tournament', lead: 'Every server sends its best, and the arena decides who rules.',
   roadTitle: 'Enter the arena', roadHint: 'Continue scrolling', arenaTitle: 'Welcome to the arena', arenaLead: 'Where legends rise and rivalries begin.',
-  register: 'Register now', d: 'Days', h: 'Hours', m: 'Min', s: 'Sec', started: 'The tournament is live',
+  d: 'Days', h: 'Hours', m: 'Min', s: 'Sec', started: 'The tournament is live',
   sponsorsH: 'Sponsors',
 };
 
@@ -31,28 +31,28 @@ function useCountdown(target: Date) {
 
 type Sponsor = { id: number; name: string; amount: string };
 
-type Teams = Record<string, { player1: string; player2: string }[]>;
-
-function PlayersDialog({ serverId, teams, loading, failed, onClose }: { serverId: string; teams: Teams; loading: boolean; failed: boolean; onClose: () => void }) {
+function PlayersDialog({ serverId, onClose }: { serverId: string; onClose: () => void }) {
   const server = SERVERS.find(s => s.id === serverId)!;
-  const pairs = teams[serverId] ?? [];
+  const captain = TEAM_CAPTAINS[serverId];
   const dialog = useRef<HTMLDialogElement>(null);
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     const el = dialog.current;
     const prev = document.body.style.overflow;
+    const focus = document.activeElement as HTMLElement | null;
     document.body.style.overflow = 'hidden';
     el?.showModal();
-    return () => { el?.close(); document.body.style.overflow = prev; };
+    return () => { el?.close(); document.body.style.overflow = prev; focus?.focus({ preventScroll: true }); };
   }, []);
   return createPortal(
     <dialog ref={dialog} dir="ltr" lang="en" className="sv-dlg sv-players-dialog" aria-labelledby="sv-players-title" onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onClose(); } }}>
       <button type="button" className="x" onClick={onClose} aria-label="Close" autoFocus>×</button>
-      <div className="sv-roster-heading">
-        <h3 id="sv-players-title">{server.name.en}</h3>
-      </div>
-      <div className="sv-roster-body">
-        <div className="sv-roster-top"><strong>Participants</strong><span className="sub">{loading || failed ? 'Approved teams' : `${pairs.length} of 8 teams`}</span></div>
-        {loading ? <div className="sv-roster-empty" role="status"><strong>Loading players…</strong></div> : failed ? <div className="sv-roster-empty" role="alert"><strong>Stay tuned!</strong><p>We couldn't load the roster. Close and reopen to retry.</p></div> : pairs.length ? <ol>{pairs.map((p, i) => <li key={`${p.player1}-${p.player2}`}><b>{String(i + 1).padStart(2, '0')}</b><span dir="ltr">{p.player1} | {p.player2}</span></li>)}</ol> : <div className="sv-roster-empty" role="status"><strong>Stay tuned!</strong><p>Participants will be revealed here once teams are confirmed.</p></div>}
+      <h3 id="sv-players-title">{server.name.en} Server</h3>
+      <div className="sv-captain-contact" style={{ '--team-accent': server.badge.bg } as React.CSSProperties}>
+        <small>TEAM CAPTAIN</small>
+        <strong>{captain ?? 'To Be Assigned'}</strong>
+        {captain ? <><p>Add <b>{captain}</b> on Plato to register.</p><button type="button" className="sv-b p" onClick={async () => { try { await navigator.clipboard.writeText(captain); setCopied(true); } catch { setCopied(false); } }}>{copied ? 'Copied!' : 'Copy Username'}</button></> : <p>Registration details will be available once the captain is assigned.</p>}
+        <a href={`${BASE}/rosters`} onClick={onClose}>View Team Rosters</a>
       </div>
     </dialog>, document.body,
   );
@@ -104,29 +104,12 @@ export default function ServersTournamentPage() {
       .catch(() => { if (!controller.signal.aborted) setSponsorStatus('error'); });
     return () => controller.abort();
   }, []);
-  const [registerOpen, setRegisterOpen] = useState(false);
   const [playersServer, setPlayersServer] = useState<string | null>(null);
-  const [teams, setTeams] = useState<Teams>({});
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const { counts, load } = useRosters();
   const headerWrapRef = useRef<HTMLDivElement>(null);
   const [headerSolid, setHeaderSolid] = useState(false);
-  const closeRegister = useCallback(() => setRegisterOpen(false), []);
   const closePlayers = useCallback(() => setPlayersServer(null), []);
-  const loadSeq = useRef(0);
-  const loadPlayers = useCallback(async () => {
-    const seq = ++loadSeq.current;
-    setLoading(true); setFailed(false);
-    try {
-      const r = await fetch('/api/servers-tournament', { cache: 'no-store' });
-      if (!r.ok) throw new Error('Roster unavailable');
-      const j = await r.json() as { ok?: boolean; teams?: Teams };
-      if (!j.ok || !j.teams || typeof j.teams !== 'object' || Array.isArray(j.teams)) throw new Error('Invalid roster');
-      if (seq === loadSeq.current) setTeams(j.teams);
-    } catch { if (seq === loadSeq.current) setFailed(true); }
-    finally { if (seq === loadSeq.current) setLoading(false); }
-  }, []);
-  const openPlayers = (id: string) => { setPlayersServer(id); void loadPlayers(); };
+  const openPlayers = (id: string) => { setPlayersServer(id); void load(); };
 
   useEffect(() => {
     if (!document.getElementById('sv-fonts')) {
@@ -134,7 +117,7 @@ export default function ServersTournamentPage() {
     }
     const prev = document.title;
     document.title = 'Servers Tournament';
-    return () => { document.title = prev; ++loadSeq.current; };
+    return () => { document.title = prev; };
   }, []);
   // Legacy #servers links now lead to the inline section, not the old full-screen picker.
   useEffect(() => {
@@ -159,7 +142,7 @@ export default function ServersTournamentPage() {
             d: T.d, h: T.h, m: T.m, s: T.s, started: T.started, arenaTitle: T.arenaTitle, arenaLead: T.arenaLead, roadTitle: T.roadTitle, roadHint: T.roadHint }} />
         <div className="sv-zone">
           <section id="sv-servers" aria-label="Participating servers">
-            <ServersCoverflow lang="en" onPlayers={openPlayers} paused={registerOpen || !!playersServer} onRegister={() => setRegisterOpen(true)} />
+            <ServersCoverflow lang="en" onPlayers={openPlayers} paused={!!playersServer} counts={counts} />
           </section>
           <section className="sv-section sv-sponsors">
             <div className="sv-wrap">
@@ -172,8 +155,7 @@ export default function ServersTournamentPage() {
           <TournamentFooter />
         </div>
       </div>
-      {playersServer && <PlayersDialog serverId={playersServer} teams={teams} loading={loading} failed={failed} onClose={closePlayers} />}
-      {registerOpen && <RegisterDialog lang="en" onClose={closeRegister} />}
+      {playersServer && <PlayersDialog serverId={playersServer} onClose={closePlayers} />}
     </div>
   );
 }

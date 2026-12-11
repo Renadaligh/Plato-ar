@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SERVERS } from './config';
+import { BASE, SERVERS, TEAM_CAP, TEAM_CAPTAINS } from './config';
 import ServerBadge from './ServerBadge';
 
 /** Per-server full-bleed picker-card photo, one real unique image per server (no more cycling the scroll-hero
@@ -21,14 +21,13 @@ const CARD_ART: Record<string, string> = {
  *  different, asymmetric angles (not a mirror of each other) and are dimmed. */
 const SIDE = { L: { rot: 38, x: -0.8 }, R: { rot: -29, x: 0.84 } };
 
-const TEAM_CAPTAINS: Partial<Record<string, string>> = { ar: 'Wytie', in: 'FYX' };
 
 function prefersReducedMotion() {
   return matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 /** Inline coverflow: preserve the existing card art, geometry, order, and badges. */
-export default function ServersCoverflow({ lang, onPlayers, onRegister, paused }: { lang: 'ar' | 'en'; onPlayers: (serverId: string) => void; onRegister: () => void; paused: boolean }) {
+export default function ServersCoverflow({ lang, onPlayers, counts, paused }: { lang: 'ar' | 'en'; onPlayers: (serverId: string) => void; counts: Record<string, number> | null; paused: boolean }) {
   const ar = lang === 'ar';
   const n = SERVERS.length;
   const [active, setActive] = useState(0);
@@ -137,7 +136,7 @@ export default function ServersCoverflow({ lang, onPlayers, onRegister, paused }
                      + blurb baked into the card face), not as separate text below the carousel. */}
                   <div className="nm">
                     <span className="t">{ar ? srv.name.ar : srv.name.en}</span>
-                    <span className="d">Team Captain: {TEAM_CAPTAINS[srv.id] ?? 'To Be Assigned'}</span>
+                    <span className="d">Team Captain: {TEAM_CAPTAINS[srv.id] ?? 'To Be Assigned'}</span><span className="sv-card-count">{counts ? counts[srv.id] ?? 0 : '–'}/{TEAM_CAP} players</span>
                   </div>
                 </button>
               );
@@ -160,9 +159,9 @@ export default function ServersCoverflow({ lang, onPlayers, onRegister, paused }
               <button key={srv.id} type="button" className="sv-cf-dot" role="tab" aria-selected={i === active} aria-label={srv.name[lang]} style={{ '--pc': srv.color } as React.CSSProperties} onClick={() => select(i)} />
             ))}
           </div>
-          <div className="sv-swipe-hint">{ar ? 'اسحب البطاقات أو استخدم مفاتيح الأسهم، واضغط البطاقة لعرض اللاعبين' : 'Swipe the cards or use the arrow keys, tap a card to view players'}</div>
+          <div className="sv-swipe-hint">{ar ? 'اسحب البطاقات أو استخدم مفاتيح الأسهم، واضغط البطاقة لمعرفة طريقة التسجيل' : 'Swipe the cards or use the arrow keys, tap a card for registration details'}</div>
         </div>
-        <div className="sv-cta sv-inline-register"><button type="button" className="sv-b p" onClick={onRegister}>{ar ? 'سجّل الآن' : 'Register now'}</button></div>
+        <div className="sv-cta sv-inline-register"><a className="sv-b p" href={`${BASE}/rosters`}>{ar ? 'قوائم اللاعبين' : 'Team Rosters'}</a></div>
       </div>
     </div>
   );

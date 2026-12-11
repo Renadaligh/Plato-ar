@@ -17,6 +17,8 @@ export const DEFAULT_PIXELS_PER_DAY = 30;
 
 // Disc drawing grid.
 export const DISC_GRID = 16;
+// Shared by the disc studio and the submission API (UTF-16 code units, as in textarea maxLength).
+export const DISC_MESSAGE_LIMIT = 500;
 
 // Cursed discs need this many "force play" taps before they play.
 export const CURSED_TRIES = 3;

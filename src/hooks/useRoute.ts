@@ -15,7 +15,7 @@ function parse(): Route {
   switch (seg[0]) {
     case 'admin': return { page: 'admin', key: 'admin' };
     case 'fear': return { page: 'fear', id, key: `fear:${id ?? ''}` }; // the birthday page: /fear, /fear/burn, /fear/paint, /fear/control-room
-    case 'servers-tournament': return { page: 'servers-tournament', key: 'servers-tournament' };
+    case 'servers-tournament': return { page: 'servers-tournament', id, key: id ? `servers-tournament:${id}` : 'servers-tournament' };
     case 'news': return { page: 'news', key: 'news' };
     case 'games': if (id) return { page: 'game', id, key: `game:${id}` }; break;
     case 'view': case 'v': if (id) return { page: 'view', id, key: `view:${id}` }; break;

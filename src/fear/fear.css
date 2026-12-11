@@ -630,3 +630,14 @@
   -webkit-mask-image: radial-gradient(ellipse at center, #000 40%, rgba(0,0,0,.95) 58%, transparent 100%);
   mask-image: radial-gradient(ellipse at center, #000 40%, rgba(0,0,0,.95) 58%, transparent 100%);
 }
+
+
+/* Disc studio: the live count uses the same limit as the API. */
+.fear .disc-message-count { align-self: flex-end; font-family: var(--mono); font-size: 12px; letter-spacing: .04em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fear .disc-message-count.is-limit { color: #ff7777; }
+/* Keep every line reachable, including on narrow touch screens. Auto margins
+   center short content but collapse to zero when the content exceeds the CRT. */
+.fear .watcher-content { justify-content: flex-start; touch-action: pan-y; overscroll-behavior-y: contain; }
+.fear .watcher-content > :first-child { margin-top: auto; }
+.fear .watcher-content > :last-child { margin-bottom: auto; }
+.fear .preview-card .tv__msg { max-width: 100%; overflow-wrap: anywhere; }

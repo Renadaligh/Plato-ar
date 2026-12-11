@@ -190,8 +190,16 @@ CREATE TABLE IF NOT EXISTS server_regs (
 CREATE UNIQUE INDEX IF NOT EXISTS server_regs_plato ON server_regs (lower(plato_id));
 -- Existing databases that already added the 'regs' permission for admins: give existing admins the new 'approve' action by hand if you want them to decide sign-ups (owner always has it).
 
+-- Individual roster (public signup disabled). Existing approved names migrate once on first API use.
+CREATE TABLE IF NOT EXISTS server_roster_players (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  server_id TEXT NOT NULL,
+  plato_id TEXT NOT NULL COLLATE NOCASE UNIQUE
+);
+CREATE TABLE IF NOT EXISTS server_roster_migrations (name TEXT PRIMARY KEY);
+
 -- Per-server delegation: the owner assigns a bracket-tool member (by @handle) to manage one server's participants
--- (approve, delete, add all, remove all — same controls as a bracket's own registrants list). Also created
+-- (add, edit and delete players on the assigned server). Also created
 -- automatically the first time its API is used, so running this is optional.
 CREATE TABLE IF NOT EXISTS servers_editors (
   server_id TEXT NOT NULL, user_id TEXT NOT NULL,

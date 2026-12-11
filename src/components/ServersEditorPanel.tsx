@@ -1,69 +1,60 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../services/api';
+import { SERVERS, TEAM_CAP } from '../servers/config';
 
-type Row = { id: number; player1: string; player2: string; status: 'pending' | 'approved' | 'rejected'; created_at: string };
-const TEAM_CAP = 10; // must match functions/api/servers-tournament/index.ts
-
-const SERVER_NAME: Record<string, { ar: string; en: string }> = {
-  ar: { ar: 'العربي', en: 'Arabic' }, en: { ar: 'الإنجليزي', en: 'English' }, in: { ar: 'الهندي', en: 'Indian' },
-  fr: { ar: 'الفرنسي', en: 'French' }, es: { ar: 'الإسباني', en: 'Spanish' }, tr: { ar: 'التركي', en: 'Turkish' },
-  my: { ar: 'الماليزي', en: 'Malay' }, ir: { ar: 'الإيراني', en: 'Iranian' },
-};
+type Row = { id: number; plato_id: string };
 const T = {
-  ar: { none: 'لا توجد تسجيلات لهذا السيرفر بعد.', player: 'معرّف بلاتو', pending: 'معلّق', approved: 'مقبول', rejected: 'مرفوض', approve: 'قبول', del: 'حذف', addAll: 'إضافة الكل', removeAll: 'إزالة الكل', addAllAsk: 'قبول كل الطلبات المعلّقة لهذا السيرفر؟', removeAllAsk: 'إرجاع كل المقبولين «معلّقين»؟ تسجيلاتهم تبقى ويمكن قبولهم مرة أخرى.', delAsk: 'حذف هذا التسجيل نهائياً؟', refresh: 'تحديث', fail: 'تعذّر تنفيذ العملية' },
-  en: { none: 'No sign-ups for this server yet.', player: 'Plato ID', pending: 'Pending', approved: 'Approved', rejected: 'Rejected', approve: 'Approve', del: 'Delete', addAll: 'Add all', removeAll: 'Remove all', addAllAsk: 'Approve every pending sign-up for this server?', removeAllAsk: 'Take every approved player back to pending? Their sign-up stays and can be approved again.', delAsk: 'Delete this sign-up for good?', refresh: 'Refresh', fail: 'Action failed' },
-} as const;
-
-function ServerQueue({ serverId, lang }: { serverId: string; lang: 'ar' | 'en' }) {
-  const ar = lang !== 'en';
-  const t = T[ar ? 'ar' : 'en'];
+  ar: { none: 'لا يوجد لاعبون بعد.', player: 'معرّف بلاتو', add: 'إضافة', edit: 'تعديل', save: 'حفظ', cancel: 'إلغاء', del: 'حذف', delAsk: 'حذف هذا اللاعب؟', refresh: 'تحديث', fail: 'تعذّر تنفيذ العملية', load: 'جارٍ التحميل…', failLoad: 'تعذّر تحميل اللاعبين', full: 'اكتمل عدد اللاعبين لهذا السيرفر.', duplicate: 'هذا اللاعب موجود مسبقًا في أحد السيرفرات.', bad_id: 'استخدم أحرفًا إنجليزية أو أرقامًا أو _ فقط.', players: 'لاعبين', saved: 'تم تحديث القائمة.' },
+  en: { none: 'No players yet.', player: 'Plato username', add: 'Add', edit: 'Edit', save: 'Save', cancel: 'Cancel', del: 'Delete', delAsk: 'Delete this player?', refresh: 'Refresh', fail: 'Action failed', load: 'Loading…', failLoad: 'Could not load players', full: 'This server is full.', duplicate: 'This player is already on a server roster.', bad_id: 'Use English letters, numbers or _ only.', players: 'players', saved: 'Roster updated.' },
+};
+function ServerRoster({ serverId, lang }: { serverId: string; lang: 'ar' | 'en' }) {
+  const t = T[lang];
+  const path = `/servers-tournament/${serverId}`;
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [busy, setBusy] = useState<number | 'all' | null>(null);
+  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const load = useCallback(() => { api<Row[]>(`/servers-tournament/${serverId}`).then(setRows).catch(() => setRows([])); }, [serverId]);
-  useEffect(load, [load]);
-  const act = (body: Record<string, unknown>, id: number | 'all') => {
-    setBusy(id); setErr('');
-    api(`/servers-tournament/${serverId}`, { method: 'POST', body: JSON.stringify(body) }).then(load).catch(() => setErr(t.fail)).finally(() => setBusy(null));
-  };
-  const pending = rows?.filter((r) => r.status === 'pending').length ?? 0;
-  const approved = rows?.filter((r) => r.status === 'approved').length ?? 0;
-  const statusLabel = (s: Row['status']) => (s === 'pending' ? t.pending : s === 'approved' ? t.approved : t.rejected);
-  const statusColor = (s: Row['status']) => (s === 'pending' ? '#ffc93c' : s === 'approved' ? '#27c27a' : '#ff4d5e');
-  return (
-    <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--glass-b)', background: 'var(--glass)' }}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-extrabold">{SERVER_NAME[serverId]?.[ar ? 'ar' : 'en'] ?? serverId} <span className="font-normal opacity-60">· {approved}/{TEAM_CAP} {ar ? 'فرق' : 'teams'}</span></h3>
-        <div className="flex gap-2">
-          <button type="button" disabled={!pending || busy !== null} onClick={() => { if (window.confirm(t.addAllAsk)) act({ action: 'addAll' }, 'all'); }} className="rounded-lg px-3 py-1.5 text-[.82rem] font-bold text-white" style={{ background: '#2b3f9e' }}>{t.addAll}</button>
-          <button type="button" disabled={!approved || busy !== null} onClick={() => { if (window.confirm(t.removeAllAsk)) act({ action: 'removeAll' }, 'all'); }} className="rounded-lg border px-3 py-1.5 text-[.82rem] font-bold" style={{ borderColor: 'var(--glass-b)' }}>{t.removeAll}</button>
-        </div>
-      </div>
-      {err && <p className="mb-2 text-[.85rem]" style={{ color: '#ff6b7a' }}>{err}</p>}
-      <ul className="space-y-1.5">
-        {(rows ?? []).map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[.88rem]" style={{ borderColor: 'var(--glass-b)' }}>
-            <span className="flex items-center gap-2"><span dir="ltr" className="font-bold">{r.player1} & {r.player2}</span><span className="rounded-full px-2 py-0.5 text-[.76rem] font-bold" style={{ color: statusColor(r.status), background: `${statusColor(r.status)}1f` }}>{statusLabel(r.status)}</span></span>
-            <span className="flex gap-2">
-              {r.status !== 'approved' && <button type="button" disabled={busy !== null} onClick={() => act({ action: 'approve', id: r.id }, r.id)} className="rounded-lg px-2.5 py-1 text-[.8rem] font-bold text-white" style={{ background: '#27c27a' }}>{t.approve}</button>}
-              <button type="button" disabled={busy !== null} onClick={() => { if (window.confirm(t.delAsk)) act({ action: 'delete', id: r.id }, r.id); }} className="rounded-lg px-2.5 py-1 text-[.8rem] font-bold" style={{ color: '#ff6b7a' }}>{t.del}</button>
-            </span>
-          </li>
-        ))}
-        {rows && !rows.length && <li className="px-3 py-4 text-center text-[.85rem] opacity-60">{t.none}</li>}
-      </ul>
+  const [notice, setNotice] = useState('');
+  const [newName, setNewName] = useState('');
+  const [editing, setEditing] = useState<number | null>(null);
+  const [draft, setDraft] = useState('');
+  const load = useCallback(async () => { try { setRows(await api<Row[]>(path, { cache: 'no-store' })); } catch { setErr(t.failLoad); } }, [path, t.failLoad]);
+  useEffect(() => { void load(); }, [load]);
+  async function act(action: 'add' | 'edit' | 'delete', id?: number, username?: string) {
+    if (busy) return;
+    setErr(''); setNotice(''); setBusy(true);
+    try {
+      await api(path, { method: 'POST', body: JSON.stringify({ action, id, username }) });
+      if (action === 'add') setNewName('');
+      if (action === 'edit' || editing === id) setEditing(null);
+      setNotice(t.saved); await load();
+    } catch (e) {
+      const code = (e as Error & { detail?: string }).detail;
+      setErr(code === 'full' ? t.full : code === 'duplicate' ? t.duplicate : code === 'bad_id' ? t.bad_id : t.fail);
+    } finally { setBusy(false); }
+  }
+  const inputClass = 'h-10 min-w-0 flex-1 rounded-xl border bg-transparent px-3 text-[.9rem]';
+  const primary = 'rounded-lg px-3 py-2 text-[.85rem] font-bold text-white disabled:opacity-40';
+  return <div className="rounded-2xl border p-4" style={{ borderColor: 'var(--glass-b)', background: 'var(--glass)' }}>
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <h3 className="font-extrabold">{SERVERS.find(s => s.id === serverId)?.name[lang] ?? serverId} <span className="font-normal opacity-60">· {rows?.length ?? '–'}/{TEAM_CAP} {t.players}</span></h3>
+      <button type="button" disabled={busy} onClick={() => { setErr(''); void load(); }} className="rounded-lg border px-3 py-1.5 text-[.82rem] font-bold" style={{ borderColor: 'var(--glass-b)' }}>{t.refresh}</button>
     </div>
-  );
+    <form className="mb-4 flex gap-2" onSubmit={e => { e.preventDefault(); void act('add', undefined, newName.trim()); }}>
+      <input aria-label={t.player} placeholder={t.player} dir="ltr" value={newName} onChange={e => setNewName(e.target.value)} maxLength={80} required disabled={busy || !rows || rows.length >= TEAM_CAP} className={inputClass} style={{ borderColor: 'var(--glass-b)' }} />
+      <button type="submit" disabled={busy || !rows || rows.length >= TEAM_CAP || !newName.trim()} className={primary} style={{ background: '#2b3f9e' }}>{t.add}</button>
+    </form>
+    {err && <p role="alert" className="mb-2 text-[.85rem]" style={{ color: '#ff6b7a' }}>{err}</p>}
+    {notice && <p role="status" className="mb-2 text-[.85rem]" style={{ color: '#27c27a' }}>{notice}</p>}
+    <ul className="space-y-1.5">
+      {(rows ?? []).map(r => <li key={r.id} className="rounded-xl border px-3 py-2 text-[.88rem]" style={{ borderColor: 'var(--glass-b)' }}>
+        {editing === r.id ? <form className="flex flex-wrap items-center gap-2" onSubmit={e => { e.preventDefault(); void act('edit', r.id, draft.trim()); }}><input autoFocus aria-label={t.player} value={draft} onChange={e => setDraft(e.target.value)} maxLength={80} dir="ltr" required className={inputClass} style={{ borderColor: 'var(--glass-b)' }}/><button type="submit" className={primary} style={{ background: '#2b3f9e' }} disabled={busy || !draft.trim()}>{t.save}</button><button type="button" disabled={busy} onClick={() => setEditing(null)}>{t.cancel}</button></form> : <div className="flex flex-wrap items-center justify-between gap-2"><b dir="ltr" className="break-all">{r.plato_id}</b><span className="flex gap-3"><button type="button" disabled={busy} onClick={() => { setEditing(r.id); setDraft(r.plato_id); }} className="font-bold">{t.edit}</button><button type="button" disabled={busy} onClick={() => { if (window.confirm(t.delAsk)) void act('delete', r.id); }} className="font-bold" style={{ color: '#ff6b7a' }}>{t.del}</button></span></div>}
+      </li>)}
+      {rows && !rows.length && <li className="py-4 text-center text-[.85rem] opacity-60">{t.none}</li>}
+      {!rows && !err && <li className="py-4 text-center text-[.85rem] opacity-60">{t.load}</li>}
+    </ul>
+  </div>;
 }
-
-/** "بطولة السيرفرات" / "Servers Tournament" section of the bracket tool's own dashboard: shown only to a member the
- *  owner delegated (servers_editors), one queue per server they were given, with the same four controls as a
- *  bracket's own registrants list (approve, delete, add all, remove all). */
+/** Existing delegation only: no new role or assignment system. */
 export default function ServersEditorPanel({ servers, lang }: { servers: string[]; lang: 'ar' | 'en' }) {
-  if (!servers.length) return null;
-  return (
-    <div className="grid gap-4">
-      {servers.map((id) => <ServerQueue key={id} serverId={id} lang={lang} />)}
-    </div>
-  );
+  return <div className="grid gap-4">{servers.map(id => <ServerRoster key={id} serverId={id} lang={lang} />)}</div>;
 }

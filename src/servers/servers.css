@@ -352,3 +352,37 @@
 .sv-footer-brand img+img{height:25px}
 .sv-footer-bottom p{margin:12px 0 0;color:#969caf;font-size:.78rem;line-height:1.5}
 @media(prefers-reduced-motion:reduce){.sv-footer-actions a,.sv-footer-actions button{transition:none}}
+
+/* Captain-led registration and independent roster page. */
+.sv-card-count{display:block;margin-top:4px;font-size:clamp(10px,calc(var(--cw) * .043),14px);font-weight:700;color:#fff}
+.sv-inline-register a{text-decoration:none}
+.sv-captain-contact{display:grid;justify-items:center;text-align:center;gap:12px;padding:16px 4px;color:#eee}
+.sv-captain-contact small{font-size:.72rem;letter-spacing:.15em;color:#b6b9ca}
+.sv-captain-contact strong{font-size:1.65rem;line-height:1.15;overflow-wrap:anywhere}
+.sv-captain-contact p{margin:0;color:#d0d3df}
+.sv-captain-contact a{color:#f2c97a;text-decoration:underline;font-size:.9rem}
+.sv-rosters-page{min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#242c4b 0%,#090c17 45%);color:#f5f0e5}
+.sv-rosters-wrap{max-width:1200px;margin:auto;padding:clamp(100px,13vh,140px) clamp(16px,4vw,44px) 30px}
+.sv-rosters-back{display:inline-block;color:#e3bb83;text-decoration:none;font-weight:600}
+.sv-rosters-intro{text-align:center;margin:30px 0 40px}
+.sv-rosters-intro p{color:#e3bb83;font-size:.8rem;letter-spacing:.19em;margin:0 0 14px}
+.sv-root .sv-rosters-intro h1{font-family:Anton,Impact,sans-serif;font-size:clamp(2.7rem,7vw,5rem);text-transform:uppercase;line-height:1.1;margin:0 0 18px}
+.sv-rosters-intro div{color:#bbc1d4;font-size:1rem}
+.sv-rosters-status{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 20px;color:#bbc1d4}
+.sv-rosters-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.sv-team-card{overflow:hidden;border:1px solid color-mix(in srgb,var(--team-accent) 52%,#33384a);border-radius:16px;background:#101526;box-shadow:0 12px 30px #0004}
+.sv-team-banner{background-position:center;background-size:cover;min-height:116px;display:flex;align-items:flex-end;gap:10px;padding:18px}
+.sv-team-banner .sv-sbadge{flex:none;width:50px;height:30px}
+.sv-root .sv-team-banner h2{font-family:Anton,Impact,sans-serif;text-transform:uppercase;font-size:1.65rem;line-height:1.2;margin:0;color:#fff}
+.sv-team-details{padding:16px 18px;border-bottom:1px solid #ffffff16;display:grid;gap:7px}
+.sv-team-details div{display:flex;justify-content:space-between;gap:10px;font-size:.9rem;align-items:baseline}
+.sv-team-details span{color:#a9afc4;flex:none}.sv-team-details b{overflow-wrap:anywhere;text-align:right}
+.sv-team-list-head{padding:14px 18px 4px;display:flex;justify-content:space-between;color:var(--team-accent);font-size:.8rem;letter-spacing:.08em}
+.sv-team-card ol{list-style:none;padding:8px 18px 18px;margin:0;display:grid;gap:0}
+.sv-team-card li{display:flex;align-items:center;gap:14px;padding:9px 0;border-bottom:1px solid #ffffff0d;min-width:0;font-size:.95rem}
+.sv-team-card li span{font-size:.75rem;color:var(--team-accent);font-variant-numeric:tabular-nums}.sv-team-card li b{overflow-wrap:anywhere}.sv-team-card li.empty{color:#a1a8bf}.sv-team-card li.empty b{font-weight:400}.sv-team-card li.empty span{opacity:.6}
+.sv-team-unavailable{padding:18px;color:#a1a8bf}.sv-rosters-foot{text-align:center;color:#a1a8bf;margin-top:42px;font-size:.85rem}
+@media(max-width:900px){.sv-rosters-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.sv-rosters-grid{grid-template-columns:1fr;gap:16px}.sv-rosters-intro{margin:24px 0 28px}}
+
+.sv-rosters-status .sv-b{background:#ffffff0b;color:#f5f0e5;border:1px solid #ffffff35;min-height:38px;padding:0 16px;font-size:.78rem}

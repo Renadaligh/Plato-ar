@@ -276,7 +276,7 @@ function SponsorEditor({ onLogout }: { onLogout: () => void }) {
         <input disabled={busy} value={unit} maxLength={12} onChange={e => setUnit(e.target.value)} aria-label="Currency name" placeholder="Coins" />
         <button className="btn btn--ghost-green" disabled={busy || rows.some(r => r.dirty)} onClick={() => void run(() => adminSetSponsorUnit(unit), 'Currency saved')}>SAVE</button>
       </div>
-      <p className="small muted">Shown above the amounts, and in the line "Every coin kept the signal on."</p>
+      <p className="small muted">Shown above and alongside the sponsor amounts.</p>
     </div>
     <div className="panel">
       <div className="panel__label panel__label--split"><span>Name</span><span>{data.unit}</span></div>

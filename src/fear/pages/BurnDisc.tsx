@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, getMe, submitDisc } from '../api';
-import { BASE, DISC_GRID, DRAW_PALETTE, LABEL_COLORS } from '../config';
+import { BASE, DISC_GRID, DISC_MESSAGE_LIMIT, DRAW_PALETTE, LABEL_COLORS } from '../config';
 import { ChannelLink, DiscSpine, PixelArt } from '../ui';
 
 const EMPTY = (): number[] => Array(DISC_GRID * DISC_GRID).fill(0);
@@ -154,7 +154,10 @@ export default function BurnDisc() {
             <div className="studio__write">
               <div className="eyebrow text-green">2 · Write</div>
               <label className="field">Your name<input type="text" maxLength={14} placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} /></label>
-              <label className="field">Message on the disc<textarea rows={3} maxLength={160} placeholder="Your message for Fear" value={message} onChange={(e) => setMessage(e.target.value)} /></label>
+              <label className="field">Message on the disc
+                <textarea rows={4} maxLength={DISC_MESSAGE_LIMIT} aria-describedby="disc-message-count" placeholder="Your message for Fear" value={message} onChange={(e) => setMessage(e.target.value)} />
+                <span id="disc-message-count" className={`disc-message-count ${message.length >= DISC_MESSAGE_LIMIT ? 'is-limit' : ''}`}>{message.length}/{DISC_MESSAGE_LIMIT}</span>
+              </label>
               <div className="field-label">Disc label colour</div>
               <div className="swatches">
                 {LABEL_COLORS.map((c) => (
