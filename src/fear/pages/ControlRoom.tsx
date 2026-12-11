@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getSponsors, adminSaveSponsor, adminDeleteSponsor, adminSetSponsorUnit, type SponsorsData, adminBoard, adminClear, adminDelete, adminList, adminLogin, adminResetLimits, adminSetStatus, adminTeamCode, hasAccess, signOutAll, teamLogin, ApiError, type AdminItem, type AdminList, type Status } from '../api';
 import { BASE } from '../config';
-import { BoardGrid, Expand, Lock, RoundDisc } from '../ui';
+import { BoardGrid, Expand, Lock, PixelArt } from '../ui';
+import './control-room-artwork.css';
 
 const STATUS: Record<Status, [string, string]> = { pending: ['WAITING', '#ffcc33'], live: ['LIVE', '#7cff3a'], removed: ['REMOVED', '#9a8a84'] };
 const ago = (t: number) => {
@@ -198,8 +199,8 @@ function Dashboard({ onLogout }: { onLogout: () => void }) {
         <div className="modal" role="dialog" aria-modal="true" aria-label="Submission preview" onClick={(e) => e.target === e.currentTarget && setZoomId(null)}>
           <div className="modal__box modal__box--wide">
             <div className="modal__head" style={{ color: STATUS[zoom.status][1] }}><span>{zoom.kind.toUpperCase()} · {STATUS[zoom.status][0]}</span><button type="button" className="modal__x" onClick={() => setZoomId(null)} aria-label="Close">✕</button></div>
-            <div className="cr-preview cr-preview--big"><Preview it={zoom} big /></div>
-            <div className="card__body"><div className="card__from">{zoom.name}</div><div className="card__text">{zoom.message}</div><div className="muted small">{ago(zoom.createdAt)} · from #{zoom.who}</div></div>
+            <Preview it={zoom} big />
+            <div className="card__body"><div className="card__from">{zoom.name}</div><div className="card__text cr-submission-message" dir="auto">{zoom.message}</div><div className="muted small">{ago(zoom.createdAt)} · from #{zoom.who}</div></div>
             <Actions it={zoom} onStatus={(s) => setStatus(zoom, s)} onDelete={() => del(zoom)} />
           </div>
         </div>
@@ -217,9 +218,17 @@ function Stat({ label, value, red, dim }: { label: string; value: number; red?: 
   );
 }
 
-function Preview({ it, big }: { it: AdminItem; big?: boolean }) {
-  if (it.photo || it.pixels.some(Boolean)) return <RoundDisc label={it.label} pixels={it.pixels} photo={it.photo} className={big ? 'cr-disc cr-disc--big' : 'cr-disc'} />;
-  return <div className="cr-text">{it.message}</div>;
+/** Review the original artwork without the decorative disc, crop or centre hole. */
+function Preview({ it, big = false }: { it: AdminItem; big?: boolean }) {
+  const hasArt = Boolean(it.photo) || it.pixels.some(Boolean);
+  if (!hasArt) return big ? null : <div className="cr-artwork-empty">TEXT MESSAGE</div>;
+  return (
+    <div className={`cr-artwork ${big ? 'cr-artwork--large' : ''}`}>
+      {it.photo
+        ? <img className="cr-artwork__photo" src={it.photo} alt={`Artwork from ${it.name}`} loading={big ? 'eager' : 'lazy'} />
+        : <PixelArt pixels={it.pixels} className="cr-artwork__pixels" />}
+    </div>
+  );
 }
 
 function Actions({ it, onStatus, onDelete }: { it: AdminItem; onStatus: (s: Status) => void; onDelete: () => void }) {
@@ -238,14 +247,16 @@ function Card({ it, onZoom, onStatus, onDelete }: { it: AdminItem; onZoom: () =>
   const [label, color] = STATUS[it.status];
   return (
     <div className="card" style={{ borderColor: `${color}55` }}>
-      <button type="button" className="cr-preview" onClick={onZoom} aria-label="View larger">
+      <button type="button" className="cr-preview cr-preview--flat" onClick={onZoom} aria-label={`View submission from ${it.name}`}>
+        <span className="cr-submission-head">
+          <span className="cr-submission-status" style={{ color }}>{label}</span>
+          <span className="cr-submission-expand"><Expand /></span>
+        </span>
         <Preview it={it} />
-        <span className="cr-tag" style={{ color, borderColor: color }}>{it.kind.toUpperCase()} · {label}</span>
-        <span className="cr-zoom"><Expand /></span>
       </button>
       <div className="card__body">
         <div className="card__from">{it.name}</div>
-        <div className="card__text">{it.message}</div>
+        <div className="card__text cr-submission-message" dir="auto">{it.message}</div>
         <div className="muted small">{ago(it.createdAt)} · #{it.who}</div>
       </div>
       <Actions it={it} onStatus={onStatus} onDelete={onDelete} />
