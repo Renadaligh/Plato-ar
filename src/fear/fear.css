@@ -210,10 +210,16 @@
 
 /* frame demo */
 .frame-demo { position: relative; width: min(340px, 80vw); aspect-ratio: 1; }
-.frame-demo__ring { position: absolute; inset: 0; border-radius: 50%; border: 18px solid; }
-.frame-demo__ring--red { border-color: var(--red); transform: translate(-7px, 2px); opacity: .85; box-shadow: 0 0 40px rgba(255,42,42,.45); }
-.frame-demo__ring--green { border-color: var(--green); transform: translate(7px, -2px); opacity: .55; mix-blend-mode: screen; }
-.frame-demo__inner { position: absolute; inset: 0; border-radius: 50%; border: 18px solid #1a0a0a; background: repeating-linear-gradient(0deg, #141010 0 3px, #1c1616 3px 6px); display: flex; align-items: center; justify-content: center; font-family: var(--vt); font-size: 24px; color: var(--muted); }
+.frame-demo__ring { position: absolute; border-radius: 50%; border-style: solid; }
+/* Was two identically-sized rings (same inset, same 18px width) each nudged diagonally with
+ * transform: translate(±7px, ±2px) for a chromatic double-exposure look. With the dark inner ring
+ * drawn at the same unshifted size and painted on top (later in source order), that left only a thin
+ * crescent of each colour peeking out on one side — reading as a broken circle rather than the
+ * complete frame this previews. Concentric bands instead, sized like the real asset: a thick red band
+ * at the outer edge, a thin green line right at its inner edge, both unbroken full circles. */
+.frame-demo__ring--red { inset: 0; border-width: 16px; border-color: var(--red); opacity: .92; box-shadow: 0 0 40px rgba(255,42,42,.45); }
+.frame-demo__ring--green { inset: 16px; border-width: 4px; border-color: var(--green); opacity: .9; }
+.frame-demo__inner { position: absolute; inset: 20px; border-radius: 50%; background: repeating-linear-gradient(0deg, #141010 0 3px, #1c1616 3px 6px); display: flex; align-items: center; justify-content: center; font-family: var(--vt); font-size: 24px; color: var(--muted); }
 .frame-demo__bar { position: absolute; }
 .frame-demo__top, .frame-demo__bottom { position: absolute; left: 0; right: 0; display: flex; justify-content: center; }
 .frame-demo__top { top: -12px; }
