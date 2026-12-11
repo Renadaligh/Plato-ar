@@ -6,7 +6,7 @@ export const TOURNAMENT_DATE = new Date('2026-12-18T20:00:00+03:00');
 /** Base path of this page inside the main site. */
 export const BASE = '/servers-tournament';
 
-/** Individual roster capacity per server. */
+/** Two-player team capacity per server. */
 export const TEAM_CAP = 8;
 export const TEAM_CAPTAINS: Partial<Record<string, string>> = { ar: 'Wytie', in: 'FYX', th: 'flzu' };
 

@@ -386,3 +386,5 @@
 @media(max-width:520px){.sv-rosters-grid{grid-template-columns:1fr;gap:16px}.sv-rosters-intro{margin:24px 0 28px}}
 
 .sv-rosters-status .sv-b{background:#ffffff0b;color:#f5f0e5;border:1px solid #ffffff35;min-height:38px;padding:0 16px;font-size:.78rem}
+/* The two names belong to one team; retain the same card layout. */
+.sv-team-card li .sv-team-separator{color:#a1a8bf;font-size:inherit;opacity:.65;padding:0 .25em}

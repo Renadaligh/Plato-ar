@@ -1,16 +1,15 @@
 import { json, type Ctx } from '../../_lib';
-import { ensureRoster, PLAYER_CAP, type RosterPlayer } from '../../_serversRoster';
+import { ensureTeams, TEAM_CAP, type RosterTeam } from '../../_serversRoster';
 
-// Registration now happens through the captain; even old cached forms cannot submit.
 export const onRequestPost = async () => json({ ok: false, error: 'registration_closed' }, 405);
 export const onRequestGet = async ({ env }: Ctx) => {
-  await ensureRoster(env);
-  const { results } = await env.DB.prepare('SELECT id, server_id, plato_id FROM server_roster_players ORDER BY id').all<RosterPlayer>();
-  const players: Record<string, { id: number; username: string }[]> = {};
+  await ensureTeams(env);
+  const { results } = await env.DB.prepare('SELECT id, server_id, player1, player2 FROM server_roster_teams ORDER BY id').all<RosterTeam>();
+  const teams: Record<string, Omit<RosterTeam, 'server_id'>[]> = {};
   const counts: Record<string, number> = {};
   for (const r of results) {
-    (players[r.server_id] ??= []).push({ id: r.id, username: r.plato_id });
+    (teams[r.server_id] ??= []).push({ id: r.id, player1: r.player1, player2: r.player2 });
     counts[r.server_id] = (counts[r.server_id] ?? 0) + 1;
   }
-  return json({ ok: true, players, counts, cap: PLAYER_CAP });
+  return json({ ok: true, teams, counts, cap: TEAM_CAP });
 };

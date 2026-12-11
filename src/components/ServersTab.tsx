@@ -4,25 +4,25 @@ import { api } from '../services/api';
 import { SERVERS as SERVER_CONFIG } from '../servers/config';
 import { useI18n } from '../i18n/I18nProvider';
 
-type Row = { id: number; server_id: string; plato_id: string };
+type Row = { id: number; server_id: string; player1: string; player2: string };
 type Editor = { serverId: string; userId: string; label: string };
 const SERVERS = SERVER_CONFIG.map(s => ({ id: s.id, ...s.name }));
 const serverLabel = (id: string, ar: boolean) => SERVERS.find((s) => s.id === id)?.[ar ? 'ar' : 'en'] ?? id;
 
 const T = {
   ar: {
-    intro: 'قوائم اللاعبين لكل سيرفر وتعيين الأعضاء المسؤولين عن إدارتها.', refresh: 'تحديث', none: 'لا يوجد لاعبون بعد.',
-    server: 'السيرفر', player: 'معرّف بلاتو', status: 'الحالة', when: 'التاريخ', actions: 'إجراء',
+    intro: 'قوائم الفرق لكل سيرفر وتعيين الأعضاء المسؤولين عن إدارتها.', refresh: 'تحديث', none: 'لا توجد فرق بعد.',
+    server: 'السيرفر', player: 'الفريق', status: 'الحالة', when: 'التاريخ', actions: 'إجراء',
     pending: 'معلّق', approved: 'مقبول', rejected: 'مرفوض', approve: 'قبول', reject: 'رفض',
-    editors: 'مسؤولو السيرفرات', editorsNote: 'عضو من أداة البراكت يقدر يدير لاعبي السيرفر المعيّن له (إضافة، تعديل، حذف) من حسابه — بدون ما يحتاج دخول الداشبورد.',
+    editors: 'مسؤولو السيرفرات', editorsNote: 'عضو من أداة البراكت يقدر يدير فرق السيرفر المعيّن له (إضافة، تعديل، حذف) من حسابه — بدون ما يحتاج دخول الداشبورد.',
     addEditor: 'إضافة مسؤول', handlePh: '@اليوزرنيم', add: 'إضافة', remove: 'إزالة', noEditors: 'لا يوجد مسؤولون معيّنون بعد.',
     failLoad: 'تعذّر تحميل اللاعبين', failEditors: 'تعذّر تحميل المسؤولين', failAdd: 'تعذّر الإضافة (تأكد من اليوزرنيم)', failAction: 'تعذّر تنفيذ العملية',
   },
   en: {
-    intro: 'Server rosters and existing manager assignments.', refresh: 'Refresh', none: 'No players yet.',
-    server: 'Server', player: 'Plato username', status: 'Status', when: 'Date', actions: 'Action',
+    intro: 'Team rosters and existing manager assignments.', refresh: 'Refresh', none: 'No teams yet.',
+    server: 'Server', player: 'Team', status: 'Status', when: 'Date', actions: 'Action',
     pending: 'Pending', approved: 'Approved', rejected: 'Rejected', approve: 'Approve', reject: 'Reject',
-    editors: 'Server managers', editorsNote: 'A bracket-tool member can add, edit and delete players on their assigned server from their own account — no dashboard login needed.',
+    editors: 'Server managers', editorsNote: 'A bracket-tool member can add, edit and delete teams on their assigned server from their own account — no dashboard login needed.',
     addEditor: 'Add a manager', handlePh: '@username', add: 'Add', remove: 'Remove', noEditors: 'No managers assigned yet.',
     failLoad: 'Could not load the players', failEditors: 'Could not load the managers', failAdd: 'Could not add (check the username)', failAction: 'Action failed',
   },
@@ -76,7 +76,7 @@ export default function ServersTab({ k, isOwner, onAuthFail }: { k: string; isOw
             {rows.map((r) => (
               <tr key={r.id} className="border-t border-white/10 align-top">
                 <td className="px-3 py-2 font-bold">{serverLabel(r.server_id, ar)}</td>
-                <td className="px-3 py-2" dir="ltr">{r.plato_id}</td>
+                <td className="px-3 py-2" dir="ltr">{r.player1} | {r.player2 || '—'}</td>
               </tr>
             ))}
             {!rows.length && <tr><td colSpan={2} className="px-3 py-8 text-center opacity-60">{t.none}</td></tr>}

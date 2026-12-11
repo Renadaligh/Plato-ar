@@ -136,7 +136,7 @@ export default function ServersCoverflow({ lang, onPlayers, counts, paused }: { 
                      + blurb baked into the card face), not as separate text below the carousel. */}
                   <div className="nm">
                     <span className="t">{ar ? srv.name.ar : srv.name.en}</span>
-                    <span className="d">Team Captain: {TEAM_CAPTAINS[srv.id] ?? 'To Be Assigned'}</span><span className="sv-card-count">{counts ? counts[srv.id] ?? 0 : '–'}/{TEAM_CAP} players</span>
+                    <span className="d">Team Captain: {TEAM_CAPTAINS[srv.id] ?? 'To Be Assigned'}</span><span className="sv-card-count">{counts ? counts[srv.id] ?? 0 : '–'}/{TEAM_CAP} teams</span>
                   </div>
                 </button>
               );
