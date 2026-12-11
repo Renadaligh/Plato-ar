@@ -108,7 +108,7 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
 }) {
   // `.sv-story` is both the tall scroll track AND the pin container: its own height (set in CSS) is
   // the scroll distance the rAF loop reads progress from, and `.sv-story-stage` sticky-pins inside it.
-  // The story and the short welcome hold share a pin; normal page content follows the pin.
+  // The opaque content zone shares the sticky containing block so the arena never slides out.
   const lastHeaderSolidRef = useRef(false);
   const storyRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -247,7 +247,7 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
     let cur = 0, tx = 0, ty = 0, raf = 0, firstFrame = true;
     const loop = () => {
       const story = storyRef.current;
-      const zone = story?.parentElement?.nextElementSibling as HTMLElement | null;
+      const zone = story?.parentElement?.querySelector<HTMLElement>(':scope > .sv-zone');
       if (story && bgRef.current && fgRef.current) {
         const sr = story.getBoundingClientRect();
         const tgt = clamp(-sr.top / Math.max(1, story.offsetHeight - vh));
@@ -258,6 +258,16 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
         const p = cur;
         const zr = zone?.getBoundingClientRect();
         const into = zr ? Math.max(0, vh - zr.top) : 0;
+        // Fade the fixed scene in place, before the following section can cover its copy.
+        // Keep the scroll track and all of the corridor/zoom phases unchanged.
+        const exitProgress = zr ? (vh - zr.top) / Math.max(1, vh) : -1;
+        const sceneExit = ease(seg(exitProgress, -0.06, 0.42));
+        const welcomeExit = ease(seg(exitProgress, -0.18, 0.04));
+        if (stageRef.current) {
+          stageRef.current.style.opacity = String(1 - sceneExit);
+          stageRef.current.style.visibility = sceneExit >= 0.999 ? 'hidden' : 'visible';
+          stageRef.current.style.pointerEvents = sceneExit >= 0.999 ? 'none' : '';
+        }
         // Settle pointer tilt as the arena reaches its final, stationary composition.
         const m = reduce || mode === 'm' ? 0 : 1 - ease(seg(p, 0.94, 1));
         tx = lerp(tx, tiltState.x, 0.06) * m;
@@ -343,8 +353,7 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
           }
         }
         if (frameRef.current) frameRef.current.style.visibility = ar >= 1 ? 'hidden' : 'visible';
-        // The stage now unpins at the end of the welcome scene. Its bottom edge
-        // blends into the opaque navy content below rather than staying behind it.
+        // The arena stays pinned; the navy zone and scene opacity handle the exit.
         if (dimRef.current) dimRef.current.style.opacity = String(ease(seg(p, 0.89, 0.99)));
         if (raysRef.current) raysRef.current.style.transform = tf(tx * -30, ty * -20);
         if (hintRef.current) hintRef.current.style.opacity = String(1 - seg(p, 0, 0.05));
@@ -381,12 +390,13 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
         if (copyTextRef.current) {
           copyTextRef.current.style.transform = `translate3d(${tx * -6}px,${(1 - roadO) * 24 + ty * -4}px,0)`;
         }
-        // Welcome copy stays with the arena and leaves naturally as the stage scrolls out.
-        const welcomeO = seg(p, 0.88, 0.92);
+        // Keep the welcome copy anchored with the arena; fade before the zone reaches it.
+        const welcomeIn = seg(p, 0.88, 0.92);
+        const welcomeO = welcomeIn * (1 - welcomeExit);
         if (arenaCopyRef.current) {
           arenaCopyRef.current.style.opacity = String(welcomeO);
           arenaCopyRef.current.classList.toggle('on', welcomeO > 0.5);
-          arenaCopyRef.current.style.transform = `translate3d(${tx * -6}px,${(1 - welcomeO) * 24 + ty * -4}px,0)`;
+          arenaCopyRef.current.style.transform = `translate3d(${tx * -6}px,${(1 - welcomeIn) * 24 + ty * -4}px,0)`;
         }
         if (scrimBRef.current) scrimBRef.current.style.opacity = String(Math.max(roadO * (mode === 'm' ? 0.38 : 1), welcomeO));
 
@@ -435,7 +445,7 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
 
   return (
     <>
-      {/* The stage is sticky only within the story and its short final welcome hold. */}
+      {/* The stage stays sticky while the following navy content scrolls over it. */}
       <div className="sv-story-stage" ref={stageRef}>
         <div className="sv-story-frame" ref={frameRef}>
           <div className="sv-story-L" ref={bgRef}><img ref={bgImgRef} alt="" draggable={false} /></div>

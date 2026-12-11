@@ -110,8 +110,7 @@ export default function ServersTournamentPage() {
           copy={{ kicker: T.kicker, title: T.title, lead: T.lead, done: cd.done, days: cd.days, hours: cd.hours, mins: cd.mins, secs: cd.secs,
             d: T.d, h: T.h, m: T.m, s: T.s, started: T.started, arenaTitle: T.arenaTitle, arenaLead: T.arenaLead, roadTitle: T.roadTitle, roadHint: T.roadHint }} />
         <div className="sv-story-hold" aria-hidden="true" />
-      </div>
-      <div className="sv-zone">
+        <div className="sv-zone">
           <section id="sv-servers" aria-label="Participating servers">
             <div className="sv-explore-entry">
               <p className="sv-explore-kicker">{SERVERS.length} SERVERS · ONE ARENA</p>
@@ -129,6 +128,7 @@ export default function ServersTournamentPage() {
             </div>
           </section>
           <TournamentFooter />
+        </div>
       </div>
     </div>
   );
