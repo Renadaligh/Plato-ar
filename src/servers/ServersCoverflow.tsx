@@ -156,7 +156,7 @@ export default function ServersCoverflow({ lang, onPlayers, counts, paused }: { 
         <div>
           <div className="sv-cf-dots" role="tablist" aria-label="Servers">
             {SERVERS.map((srv, i) => (
-              <button key={srv.id} type="button" className="sv-cf-dot" role="tab" aria-selected={i === active} aria-label={srv.name[lang]} style={{ '--pc': srv.color } as React.CSSProperties} onClick={() => select(i)} />
+              <button key={srv.id} type="button" className="sv-cf-dot" role="tab" aria-selected={i === active} aria-label={srv.name[lang]} style={{ '--pc': srv.badge.bg, '--pc-edge': srv.badge.border } as React.CSSProperties} onClick={() => select(i)} />
             ))}
           </div>
           <div className="sv-swipe-hint">{ar ? 'اسحب البطاقات أو استخدم مفاتيح الأسهم، واضغط البطاقة لمعرفة طريقة التسجيل' : 'Swipe the cards or use the arrow keys, tap a card for registration details'}</div>
