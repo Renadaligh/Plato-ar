@@ -1,52 +1,64 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import Header from '../components/Header';
+import ServerBadge from './ServerBadge';
 import { BASE, SERVERS, TEAM_CAP, TEAM_CAPTAINS } from './config';
 import { useRosters } from './useRosters';
 import './servers.css';
+import './server-explorer.css';
 
-// Choose the higher-contrast foreground against the exact badge background.
-function bannerText(hex: string) {
-  const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
-    .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-  const luminance = rgb[0] * 0.2126 + rgb[1] * 0.7152 + rgb[2] * 0.0722;
-  return luminance > 0.179 ? '#000000' : '#ffffff';
-}
+const art = (key: string) => `${import.meta.env.BASE_URL}images/servers/cards/card-${key}.webp`;
+const n = SERVERS.length;
+const wrap = (i: number) => (i + n) % n;
 
 export default function TeamRostersPage() {
   const { teams, failed, load } = useRosters();
-  const [showTop, setShowTop] = useState(false);
+  const [active, setActive] = useState(0);
+  const [copyStatus, setCopyStatus] = useState('');
+  const drag = useRef<{ x: number; y: number } | null>(null);
+  const server = SERVERS[active];
+  const captain = TEAM_CAPTAINS[server.id];
+  const list = teams?.[server.id] ?? [];
+  const select = (i: number) => { setActive(wrap(i)); setCopyStatus(''); };
   useEffect(() => {
-    const update = () => setShowTop(window.scrollY > 400);
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    return () => window.removeEventListener('scroll', update);
-  }, []);
-  useEffect(() => {
-    const prev = document.title; document.title = 'Team Rosters | Servers Tournament';
+    const prev = document.title; document.title = 'Participating Servers | Servers Tournament';
     if (!document.getElementById('sv-fonts')) { const l = document.createElement('link'); l.id = 'sv-fonts'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&display=swap'; document.head.appendChild(l); }
     return () => { document.title = prev; };
   }, []);
-  return <div className="sv-root sv-rosters-page" dir="ltr" lang="en">
+  useEffect(() => {
+    // Only preload the adjacent illustrations, rather than all ten full-size assets.
+    for (const i of [wrap(active - 1), wrap(active + 1)]) { const image = new Image(); image.src = art(SERVERS[i].cardArt); }
+  }, [active]);
+  async function copyCaptain() {
+    if (!captain) return;
+    try { await navigator.clipboard.writeText(captain); setCopyStatus(`Copied ${captain}!`); }
+    catch { setCopyStatus(`Copy manually: ${captain}`); }
+  }
+  return <div className="sv-root sv-explorer" dir="ltr" lang="en">
     <div className="sv-hdr-boost"><Header page="tournament" forceLang="en" hideControls position="fixed" forceSolid /></div>
-    <main className="sv-rosters-wrap">
-      <a className="sv-rosters-back" href={BASE}>← Back to Tournament</a>
-      <header className="sv-rosters-intro"><p>SEASON 2 · SERVERS TOURNAMENT</p><h1>Team Rosters</h1><div>Meet the teams representing each server.</div></header>
-      <div className="sv-rosters-status"><button type="button" className="sv-b" onClick={() => void load()}>Refresh rosters</button>{failed ? <span role="alert">Could not load rosters. Please retry.</span> : !teams ? <span role="status">Loading rosters…</span> : null}</div>
-      <div className="sv-rosters-grid">
-        {SERVERS.map(server => {
-          const list = teams?.[server.id] ?? [];
-          return <article className="sv-team-card" key={server.id} style={{ '--team-accent': server.badge.bg, '--team-edge': server.badge.border, '--team-heading': bannerText(server.badge.bg) } as React.CSSProperties}>
-            <div className="sv-team-banner"><h2>{server.name.en}</h2></div>
-            <div className="sv-team-details"><div><span>Leader</span><b>{server.leader}</b></div><div><span>Team Captain</span><b>{TEAM_CAPTAINS[server.id] ?? 'To Be Assigned'}</b></div></div>
-            <div className="sv-team-list-head"><strong>TEAMS</strong><b>{teams ? list.length : '–'}/{TEAM_CAP}</b></div>
-            {teams ? <ol>{Array.from({length: Math.max(TEAM_CAP, list.length)}, (_, i) => <li key={list[i]?.id ?? `empty-${i}`} className={list[i] ? '' : 'empty'}><span>{String(i+1).padStart(2,'0')}</span><b>{list[i] ? <>{list[i].player1} <span className="sv-team-separator">|</span> {list[i].player2 || 'Partner not assigned'}</> : 'Empty slot'}</b></li>)}</ol> : <p className="sv-team-unavailable">{failed ? 'Unavailable' : 'Loading…'}</p>}
-          </article>;
-        })}
-      </div>
-      <footer className="sv-rosters-foot">© {new Date().getFullYear()} Platour · Season 2</footer>
+    <main className="sv-explore-scene" style={{ '--explore-accent': server.badge.bg, '--explore-edge': server.badge.border, '--explore-light': server.light } as CSSProperties}
+      onKeyDown={e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); select(active + (e.key === 'ArrowRight' ? 1 : -1)); } }}
+      onTouchStart={e => { if ((e.target as HTMLElement).closest('button,a')) { drag.current = null; return; } const t = e.touches[0]; drag.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null; }}
+      onTouchEnd={e => { const d = drag.current; drag.current = null; const t = e.changedTouches[0]; if (!d || !t) return; const dx = t.clientX - d.x, dy = t.clientY - d.y; if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.5) select(active + (dx < 0 ? 1 : -1)); }}
+      onTouchCancel={() => { drag.current = null; }}>
+      <div className="sv-explore-art" aria-hidden="true"><img key={server.id} src={art(server.cardArt)} alt="" fetchPriority="high" /></div>
+      <div className="sv-explore-shade" aria-hidden="true" />
+      <header className="sv-explore-heading"><a href={`${BASE}#sv-servers`} className="sv-explore-back">← Back to Tournament</a><h1>Participating Servers</h1></header>
+      <button className="sv-explore-arrow prev" type="button" aria-label="Previous server" onClick={() => select(active - 1)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button className="sv-explore-arrow next" type="button" aria-label="Next server" onClick={() => select(active + 1)}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      <article className="sv-explore-info" key={server.id} aria-label={`${server.name.en} server`}>
+        <h2 aria-live="polite">{server.name.en}</h2>
+        <div className="sv-explore-label">Representative</div>
+        <div className="sv-explore-rep"><ServerBadge server={server} /><strong>{server.leader}</strong></div>
+        <div className="sv-explore-captain">Team Captain: {captain ? <button type="button" onClick={() => void copyCaptain()} title="Copy Plato username">{captain}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button> : <strong>To Be Assigned</strong>}</div>
+        {captain && <p className="sv-explore-contact" role="status">{copyStatus || `Add ${captain} on Plato to register.`}</p>}
+        <div className="sv-explore-roster-heading"><h3>Rosters</h3><span className="sv-explore-line"/><span>{teams ? list.length : '–'}/{TEAM_CAP} Teams</span></div>
+        <div className="sv-explore-roster">
+          {teams && list.length > 0 ? <ul>{list.map(team => <li key={team.id}><span className="sv-explore-team-mark" aria-hidden="true"/><span dir="auto">{team.player1} <span className="sv-explore-separator">|</span> {team.player2 || 'Partner not assigned'}</span></li>)}</ul> : <p role="status">{!teams ? failed ? 'Could not load rosters.' : 'Loading rosters…' : 'No teams registered yet.'}</p>}
+          {failed && <button type="button" className="sv-explore-retry" onClick={() => void load()}>Refresh rosters</button>}
+        </div>
+      </article>
+      <nav className="sv-explore-dots" aria-label="Choose a server">{SERVERS.map((s, i) => <button key={s.id} type="button" aria-label={s.name.en} aria-current={active === i ? 'true' : undefined} onClick={() => select(i)} style={{ '--dot': s.badge.bg, '--dot-edge': s.badge.border } as CSSProperties}><span/></button>)}</nav>
     </main>
-    {showTop && <button type="button" className="sv-rosters-top" aria-label="Back to top" title="Back to top" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })}>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7M12 5v14"/></svg>
-    </button>}
   </div>;
 }

@@ -408,7 +408,7 @@ function SponsorsSection() {
                 <li key={s.id} className="sponsors__row">
                   <span className="sponsors__rank">#{String(i + 1).padStart(2, '0')}</span>
                   <span className="sponsors__name">{s.name}</span>
-                  <span className="sponsors__amount">{fmt(s.amount)} <small>{data.unit}</small></span>
+                  <span className="sponsors__amount">{fmt(s.amount)}</span>
                 </li>
               ))}
             </ol>

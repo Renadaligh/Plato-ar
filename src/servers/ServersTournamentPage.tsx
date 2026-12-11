@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState } from 'react';
 import Header from '../components/Header';
 import { ArrowIcon, DiscordIcon, GlobeIcon } from '../components/icons';
 import { SOCIALS } from '../config/site';
 import ScrollStory from './ScrollStory';
-import ServersCoverflow from './ServersCoverflow';
-import { BASE, SERVERS, TEAM_CAPTAINS, TOURNAMENT_DATE } from './config';
-import { useRosters } from './useRosters';
+import { BASE, SERVERS, TOURNAMENT_DATE } from './config';
 import './servers.css';
+import './server-explorer.css';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&display=swap';
 
@@ -30,33 +28,6 @@ function useCountdown(target: Date) {
 }
 
 type Sponsor = { id: number; name: string; amount: string };
-
-function PlayersDialog({ serverId, onClose }: { serverId: string; onClose: () => void }) {
-  const server = SERVERS.find(s => s.id === serverId)!;
-  const captain = TEAM_CAPTAINS[serverId];
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    const el = dialog.current;
-    const prev = document.body.style.overflow;
-    const focus = document.activeElement as HTMLElement | null;
-    document.body.style.overflow = 'hidden';
-    el?.showModal();
-    return () => { el?.close(); document.body.style.overflow = prev; focus?.focus({ preventScroll: true }); };
-  }, []);
-  return createPortal(
-    <dialog ref={dialog} dir="ltr" lang="en" className="sv-dlg sv-players-dialog" aria-labelledby="sv-players-title" onCancel={e => { e.preventDefault(); onClose(); }} onClick={e => { if (e.target === e.currentTarget) { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onClose(); } }}>
-      <button type="button" className="x" onClick={onClose} aria-label="Close" autoFocus>×</button>
-      <h3 id="sv-players-title">{server.name.en} Server</h3>
-      <div className="sv-captain-contact" style={{ '--team-accent': server.badge.bg } as React.CSSProperties}>
-        <small>TEAM CAPTAIN</small>
-        <strong>{captain ?? 'To Be Assigned'}</strong>
-        {captain ? <><p>Add <b>{captain}</b> on Plato to register.</p><button type="button" className="sv-b p" onClick={async () => { try { await navigator.clipboard.writeText(captain); setCopied(true); } catch { setCopied(false); } }}>{copied ? 'Copied!' : 'Copy Username'}</button></> : <p>Registration details will be available once the captain is assigned.</p>}
-        <a href={`${BASE}/rosters`} onClick={onClose}>View Team Rosters</a>
-      </div>
-    </dialog>, document.body,
-  );
-}
 
 /** A tournament-only closing scene, independent of the main site's footer. */
 function TournamentFooter() {
@@ -104,12 +75,8 @@ export default function ServersTournamentPage() {
       .catch(() => { if (!controller.signal.aborted) setSponsorStatus('error'); });
     return () => controller.abort();
   }, []);
-  const [playersServer, setPlayersServer] = useState<string | null>(null);
-  const { counts, load } = useRosters();
   const headerWrapRef = useRef<HTMLDivElement>(null);
   const [headerSolid, setHeaderSolid] = useState(false);
-  const closePlayers = useCallback(() => setPlayersServer(null), []);
-  const openPlayers = (id: string) => { setPlayersServer(id); void load(); };
 
   useEffect(() => {
     if (!document.getElementById('sv-fonts')) {
@@ -142,7 +109,13 @@ export default function ServersTournamentPage() {
             d: T.d, h: T.h, m: T.m, s: T.s, started: T.started, arenaTitle: T.arenaTitle, arenaLead: T.arenaLead, roadTitle: T.roadTitle, roadHint: T.roadHint }} />
         <div className="sv-zone">
           <section id="sv-servers" aria-label="Participating servers">
-            <ServersCoverflow lang="en" onPlayers={openPlayers} paused={!!playersServer} counts={counts} />
+            <div className="sv-explore-entry">
+              <p className="sv-explore-kicker">{SERVERS.length} SERVERS · ONE ARENA</p>
+              <h2>Participating Servers</h2>
+              <p>Meet the servers and the teams representing them.</p>
+              <a className="sv-explore-cta" href={`${BASE}/rosters`}>Explore Servers <span aria-hidden="true">↗</span></a>
+              <div className="sv-explore-entry-dots" aria-hidden="true">{SERVERS.map(s => <span key={s.id} style={{ background: s.badge.bg, borderColor: s.badge.border }}/>)}</div>
+            </div>
           </section>
           <section className="sv-section sv-sponsors">
             <div className="sv-wrap">
@@ -155,7 +128,6 @@ export default function ServersTournamentPage() {
           <TournamentFooter />
         </div>
       </div>
-      {playersServer && <PlayersDialog serverId={playersServer} onClose={closePlayers} />}
     </div>
   );
 }
