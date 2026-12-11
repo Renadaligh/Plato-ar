@@ -336,6 +336,18 @@
   .hero { padding: 48px 5% 72px; }
 }
 
+/* site header: recoloured from the main site's blue/glass look to this page's own red-on-black
+   palette, instead of following the site-wide light/dark theme (fear has exactly one fixed theme) —
+   both `[data-solid]` states, so it reads consistently whether it's floating over the hero or
+   scrolled to its solid state. `--link-on` (the active-nav-item colour) is repeated outside those two
+   states too as a plain fallback, though in practice no NAV item is ever "on" for this page (see
+   `page="fear"` in Header.tsx). The one hardcoded colour left in Header itself — the "my account"
+   pill's blue gradient — is swapped for a matching red one via its `accent` prop (see FearApp.tsx),
+   not here. */
+.fear .hdr { --link-on: var(--red-2); }
+.fear .hdr[data-solid='false'] { --text: #ece4da; --muted: #b8a8a0; --glass: rgba(18, 10, 10, .55); --glass-b: rgba(255, 42, 42, .22); --link-on: var(--red-2); }
+.fear .hdr[data-solid='true'] { --text: #ece4da; --muted: #b8a8a0; background: rgba(7, 4, 4, .92); border-bottom-color: rgba(255, 42, 42, .22); }
+
 /* ── integration into plato-ar.com ───────────────────────────
    The site is Arabic first and runs Tailwind: keep this section left-to-right and undo the few Tailwind resets that matter here. */
 .fear { direction: ltr; text-align: left; -webkit-text-size-adjust: 100%; }

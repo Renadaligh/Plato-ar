@@ -7,8 +7,8 @@ import HeroThemeToggle from './HeroThemeToggle';
 import { CloseIcon, DiscordIcon, MenuIcon } from './icons';
 import LanguageSwitcher from './LanguageSwitcher';
 
-export default function Header({ page, forceLang, hideControls, position = 'fixed', forceTransparent, forceSolid }: {
-  page: 'home' | 'news' | 'game' | 'tournament' | 'tournaments' | 'bracket' | 'admin';
+export default function Header({ page, forceLang, hideControls, position = 'fixed', forceTransparent, forceSolid, accent }: {
+  page: 'home' | 'news' | 'game' | 'tournament' | 'tournaments' | 'bracket' | 'admin' | 'fear';
   /** Pin this header to one language regardless of the site's own toggle — for a page (like Servers
    *  Tournament) that forces its own content to a single language too. */
   forceLang?: 'en' | 'ar';
@@ -17,8 +17,12 @@ export default function Header({ page, forceLang, hideControls, position = 'fixe
   /** 'fixed' (default, every other page): glued to the viewport top for the whole scroll.
    *  'sticky': normal document flow until this element's own position scrolls to the top, then it
    *  sticks — used where a page only wants the header to kick in partway down (e.g. Servers
-   *  Tournament, where a `fixed` header fought visually with its own pinned-background hero). */
-  position?: 'fixed' | 'sticky';
+   *  Tournament, where a `fixed` header fought visually with its own pinned-background hero).
+   *  'static': plain normal-flow element, like any other piece of the page — takes its own space at
+   *  the top once and then scrolls away with everything below it, never pinning back to the viewport
+   *  top. For a page (Mr. Watcher's /fear) that already has its own in-page top bar meant to scroll
+   *  normally, where a lingering site header would compete with it on every screen after the first. */
+  position?: 'fixed' | 'sticky' | 'static';
   /** Never switch to the solid dark-glass background / full wordmark, no matter how far the real
    *  page has scrolled — for a page (Servers Tournament) whose own JS already fades the whole
    *  header's opacity, and which never wants the separate "scrolled" background swap at all, just
@@ -30,6 +34,10 @@ export default function Header({ page, forceLang, hideControls, position = 'fixe
    *  there's no `window.scrollY` signal to trust here. Independent of forceTransparent/opacity-fade
    *  logic elsewhere — this component doesn't know or care whether some other page is fading it. */
   forceSolid?: boolean;
+  /** Background for the "my account" pill (links to /bracket) — the one hardcoded colour in this
+   *  component, so a page with its own fixed palette (recoloured via CSS variables around this
+   *  header) can pass a matching gradient instead of fighting the site's usual blue one. */
+  accent?: string;
 }) {
   const ctx = useI18n();
   const lang = forceLang ?? ctx.lang;
@@ -51,6 +59,9 @@ export default function Header({ page, forceLang, hideControls, position = 'fixe
   }, []);
 
   useEffect(() => {
+    // 'fear' is a standalone, unlinked page: none of the main NAV items correspond to it, so nothing
+    // should read as "on" (an empty string never matches any real href below).
+    if (page === 'fear') { setActive(''); return; }
     if (page !== 'home') { setActive(page === 'news' ? '#news' : page === 'bracket' ? '/bracket' : page === 'tournament' || page === 'tournaments' ? '#tournaments' : '#games'); return; }
     setActive('#top');
     const els = NAV.map((n) => document.getElementById(n.href.slice(1))).filter(Boolean) as HTMLElement[];
@@ -94,7 +105,7 @@ export default function Header({ page, forceLang, hideControls, position = 'fixe
               <LanguageSwitcher />
             </>
           )}
-          <a href="/bracket" aria-current={active === '/bracket' ? 'page' : undefined} className="pill hidden !px-4 font-bold lg:inline-flex" style={{ background: 'linear-gradient(135deg,#3d7bff,#5b5ff0)', borderColor: 'transparent', color: '#fff' }}>{t.navAccount}</a>
+          <a href="/bracket" aria-current={active === '/bracket' ? 'page' : undefined} className="pill hidden !px-4 font-bold lg:inline-flex" style={{ background: accent ?? 'linear-gradient(135deg,#3d7bff,#5b5ff0)', borderColor: 'transparent', color: '#fff' }}>{t.navAccount}</a>
           <button ref={burger} type="button" className="pill !px-0 lg:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="mobile-menu" aria-label={open ? t.closeMenu : t.menu}>
             {open ? <CloseIcon className="h-5 w-5" /> : <MenuIcon className="h-5 w-5" />}
           </button>

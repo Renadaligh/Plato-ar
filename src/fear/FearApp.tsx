@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import Header from '../components/Header';
 import { BASE } from './config';
 import BurnDisc from './pages/BurnDisc';
 import ControlRoom from './pages/ControlRoom';
@@ -32,6 +33,15 @@ export default function FearApp({ sub }: { sub?: string }) {
   const page = sub === 'burn' ? <BurnDisc /> : sub === 'paint' ? <PaintScreen /> : sub === 'control-room' ? <ControlRoom /> : <Home />;
   return (
     <div className="fear" dir="ltr" lang="en" data-base={BASE}>
+      {/* The site's own shared header, recoloured to Mr. Watcher's red-on-black palette (see the
+       *  `.fear .hdr` overrides in fear.css) instead of the main site's blue — this page is English
+       *  only with one fixed dark theme, so the language switcher and light/dark toggle never apply
+       *  here (`hideControls`, `forceLang="en"`). `position="static"`: a plain normal-flow element
+       *  that scrolls away with the rest of the page like everything else here — not `sticky` (which
+       *  would pin it back to the viewport top once scrolled past) and not `fixed` (floating over the
+       *  page for the whole scroll), since this page already has its own in-page CH15/SIGNAL topbar
+       *  and shouldn't have the site header re-appearing/competing with it on every later screen. */}
+      <Header page="fear" forceLang="en" hideControls position="static" accent="linear-gradient(135deg,#ff2a2a,#7a1414)" />
       <ChannelProvider>{page}</ChannelProvider>
     </div>
   );
