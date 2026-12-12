@@ -15,6 +15,8 @@ import Footer from './Footer';
 import Header from './Header';
 import LanguageSwitcher from './LanguageSwitcher';
 import ServersEditorPanel from './ServersEditorPanel';
+import AssignedServersCard from './AssignedServersCard';
+import { TrophyIcon } from './icons';
 
 /** Members' area of the bracket tool: a real sign-in screen, then a dashboard (no site header). Public links (#/bracket/<id>) stay in the normal site layout for guests. */
 export const S = {
@@ -408,7 +410,13 @@ function Studio({ id, auth, s, theme, setTheme }: { id?: string; auth: ReturnTyp
   const [tabs, setTabs] = useState<TabDef[]>([]);
   // which servers (if any) this member is delegated to manage the roster of — the "Servers Tournament" nav item only shows when non-empty
   const [myServers, setMyServers] = useState<string[]>([]);
-  useEffect(() => { api<{ servers?: string[] }>('/servers-tournament/mine').then((r) => setMyServers(r.servers ?? [])).catch(() => setMyServers([])); }, []);
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    setMyServers([]);
+    api<{ servers?: string[] }>('/servers-tournament/mine', { cache: 'no-store', signal: controller.signal }).then((r) => { if (active) setMyServers(Array.isArray(r.servers) ? r.servers : []); }).catch(() => { if (active) setMyServers([]); });
+    return () => { active = false; controller.abort(); };
+  }, [user.id]);
   const sec: 'mine' | 'new' | 'account' | 'servers' = id === 'new' ? 'new' : id === 'account' ? 'account' : id === 'servers' ? 'servers' : 'mine';
   const editing = !!id && !RESERVED.includes(id);
   const nav = [{ k: 'mine', href: '/bracket', label: s.mine, i: 'list' }, { k: 'new', href: '/bracket/new', label: s.fresh, i: 'plus' }, ...(myServers.length ? [{ k: 'servers' as const, href: '/bracket/servers', label: s.servers, i: 'user' as const }] : []), { k: 'account', href: '/bracket/account', label: s.account, i: 'user' }] as const;
@@ -426,14 +434,14 @@ function Studio({ id, auth, s, theme, setTheme }: { id?: string; auth: ReturnTyp
                 <a href="/bracket" className="st-nav-back">{dir === 'rtl' ? '→' : '←'} {s.backList}</a>
                 {tabs.map((t) => <button key={t.k} type="button" className={`st-nav-tab ${tab === t.k ? 'on' : ''}`} aria-current={tab === t.k ? 'page' : undefined} onClick={() => setTab(t.k)}>{t.label}</button>)}
               </>
-            ) : nav.map((n) => <a key={n.k} href={n.href} className={sec === n.k ? 'on' : ''} aria-current={sec === n.k ? 'page' : undefined}><Ic d={n.i} />{n.label}</a>)}
+            ) : nav.map((n) => <a key={n.k} href={n.href} className={sec === n.k ? 'on' : ''} aria-current={sec === n.k ? 'page' : undefined}>{n.k === 'servers' ? <TrophyIcon className="h-[18px] w-[18px] shrink-0" style={{ color: theme === 'light' ? '#8a601e' : '#dfbf8d' }} /> : <Ic d={n.i} />}{n.label}</a>)}
           </nav>
         </div>
         <div className="st-side-bot">
           <div className="st-tools"><LanguageSwitcher /><ThemeBtn theme={theme} set={setTheme} s={s} />
             <div className="st-mobile-menu">
               <button type="button" className="st-theme st-menu-trigger" aria-label={mobileMenu ? (lang === 'ar' ? 'إغلاق القائمة' : 'Close menu') : (lang === 'ar' ? 'فتح القائمة' : 'Open menu')} aria-expanded={mobileMenu} aria-controls="st-mobile-nav" onClick={() => setMobileMenu(!mobileMenu)}><svg viewBox="0 0 24 24" className="h-[20px] w-[20px]" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" aria-hidden="true"><path d={mobileMenu ? 'M6 6l12 12M18 6L6 18' : 'M4 6h16M4 12h16M4 18h16'} /></svg></button>
-              {mobileMenu && <><button type="button" className="st-menu-backdrop" aria-label={lang === 'ar' ? 'إغلاق القائمة' : 'Close menu'} onClick={() => setMobileMenu(false)} /><nav id="st-mobile-nav" className="st-mobile-popup" aria-label={lang === 'ar' ? 'القائمة' : 'Navigation'}>{nav.map((n) => <a key={n.k} href={n.href} className={sec === n.k ? 'on' : ''} onClick={() => setMobileMenu(false)}><Ic d={n.i} />{n.label}</a>)}<hr className="st-pop-hr" /><a href="#top" onClick={() => setMobileMenu(false)}><Ic d="site" />{s.back}</a><button type="button" className="st-pop-out" onClick={() => { setMobileMenu(false); auth.logout(); }}><Ic d="out" />{s.logout}</button></nav></>}
+              {mobileMenu && <><button type="button" className="st-menu-backdrop" aria-label={lang === 'ar' ? 'إغلاق القائمة' : 'Close menu'} onClick={() => setMobileMenu(false)} /><nav id="st-mobile-nav" className="st-mobile-popup" aria-label={lang === 'ar' ? 'القائمة' : 'Navigation'}>{nav.map((n) => <a key={n.k} href={n.href} className={sec === n.k ? 'on' : ''} onClick={() => setMobileMenu(false)}>{n.k === 'servers' ? <TrophyIcon className="h-[18px] w-[18px] shrink-0" style={{ color: theme === 'light' ? '#8a601e' : '#dfbf8d' }} /> : <Ic d={n.i} />}{n.label}</a>)}<hr className="st-pop-hr" /><a href="#top" onClick={() => setMobileMenu(false)}><Ic d="site" />{s.back}</a><button type="button" className="st-pop-out" onClick={() => { setMobileMenu(false); auth.logout(); }}><Ic d="out" />{s.logout}</button></nav></>}
             </div>
           </div>
           <div className="st-me">{user.avatar ? <img src={user.avatar} alt="" referrerPolicy="no-referrer" /> : <span className="st-av">{(user.handle || user.name).slice(0, 1).toUpperCase()}</span>}<div><b dir="ltr">{user.handle || user.name}</b></div></div>
@@ -453,7 +461,7 @@ function Studio({ id, auth, s, theme, setTheme }: { id?: string; auth: ReturnTyp
           ) : (
             <>
               <div className="st-top"><h1>{title}</h1>{sec === 'mine' && <a href="/bracket/new" className="st-new">{s.newBtn}</a>}</div>
-              {sec === 'mine' && <Mine s={s} lang={lang} theme={theme} />}
+              {sec === 'mine' && <>{myServers.length > 0 && <AssignedServersCard key={user.id} servers={myServers} lang={lang} />}<Mine s={s} lang={lang} theme={theme} /></>}
               {sec === 'new' && <Editor key="new" tx={tx} auth={auth} />}
               {sec === 'servers' && <ServersEditorPanel servers={myServers} lang={lang} />}
               {sec === 'account' && <Account s={s} auth={auth} lang={lang} />}
