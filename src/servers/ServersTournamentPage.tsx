@@ -7,6 +7,7 @@ import { revealTournamentReturn } from './explorerReturn';
 import { BASE, SERVERS, TOURNAMENT_DATE } from './config';
 import './servers.css';
 import './server-explorer.css';
+import './tournament-atmosphere.css';
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;500;600;700&display=swap';
 
@@ -30,6 +31,30 @@ function useCountdown(target: Date) {
 
 type Sponsor = { id: number; name: string; amount: string };
 
+/** Decorative atmosphere only: no layout height or pointer interception. */
+function TournamentAtmosphere() {
+  const motes = [
+    [8, 8], [91, 10], [19, 17], [82, 21], [5, 28], [94, 31],
+    [12, 38], [87, 43], [26, 49], [74, 54], [7, 62], [92, 66],
+    [16, 76], [85, 79], [31, 88], [71, 91],
+  ];
+  return (
+    <div className="sv-atmosphere" aria-hidden="true">
+      <svg className="sv-atmosphere-arches" viewBox="0 0 960 660" fill="none" preserveAspectRatio="xMidYMid slice">
+        <g stroke="currentColor" strokeWidth="1">
+          <circle cx="480" cy="316" r="245" />
+          <circle cx="480" cy="316" r="266" />
+          <path d="M-40 58 480 574 1000 58M-40 90 480 606 1000 90M-40 122 480 638 1000 122" />
+          <path d="M480 50v-12M214 316h-12M746 316h12M480 582v12" />
+        </g>
+      </svg>
+      {motes.map(([x, y], i) => (
+        <i key={i} style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${-i * 1.31}s`, animationDuration: `${9 + i % 5 * 2}s` }} />
+      ))}
+    </div>
+  );
+}
+
 /** A tournament-only closing scene, independent of the main site's footer. */
 function TournamentFooter() {
   const backToTop = () => window.scrollTo({
@@ -39,7 +64,7 @@ function TournamentFooter() {
   const base = import.meta.env.BASE_URL;
   return (
     <footer className="sv-tournament-footer">
-      <div className="sv-footer-inner">
+      <div className="sv-footer-inner sv-atmosphere-reveal">
         <div className="sv-footer-ornament" aria-hidden="true"><span /></div>
         <p className="sv-footer-season">Season 2</p>
         <h2>The arena awaits.</h2>
@@ -77,6 +102,21 @@ export default function ServersTournamentPage() {
     return () => controller.abort();
   }, []);
   const headerWrapRef = useRef<HTMLDivElement>(null);
+  const zoneRef = useRef<HTMLDivElement>(null);
+  // Animate content gently once it enters view; it stays readable without JS or reduced motion.
+  useEffect(() => {
+    const zone = zoneRef.current;
+    if (!zone || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add('sv-atmosphere-arrived');
+        observer.unobserve(entry.target);
+      }
+    }, { threshold: 0.12 });
+    zone.querySelectorAll('.sv-atmosphere-reveal').forEach(element => observer.observe(element));
+    return () => observer.disconnect();
+  }, []);
   const [headerSolid, setHeaderSolid] = useState(false);
 
   useEffect(() => {
@@ -110,7 +150,8 @@ export default function ServersTournamentPage() {
           copy={{ kicker: T.kicker, title: T.title, lead: T.lead, done: cd.done, days: cd.days, hours: cd.hours, mins: cd.mins, secs: cd.secs,
             d: T.d, h: T.h, m: T.m, s: T.s, started: T.started, arenaTitle: T.arenaTitle, arenaLead: T.arenaLead, roadTitle: T.roadTitle, roadHint: T.roadHint }} />
         <div className="sv-story-hold" aria-hidden="true" />
-        <div className="sv-zone">
+        <div className="sv-zone sv-zone-decorated" ref={zoneRef}>
+          <TournamentAtmosphere />
           <section id="sv-servers" aria-label="Participating servers">
             <div className="sv-explore-entry">
               <p className="sv-explore-kicker">{SERVERS.length} SERVERS · ONE ARENA</p>
@@ -120,7 +161,8 @@ export default function ServersTournamentPage() {
             </div>
           </section>
           <section className="sv-section sv-sponsors">
-            <div className="sv-wrap">
+            <div className="sv-wrap sv-atmosphere-reveal">
+              <div className="sv-footer-ornament sv-sponsors-ornament" aria-hidden="true"><span /></div>
               <h2>{T.sponsorsH}</h2>
               {sponsors.length > 0 ? <div className="sv-sponslist">
                 {sponsors.map(sp => <div key={sp.id}><b dir="auto">{sp.name}</b><span dir="auto">{sp.amount}</span></div>)}
