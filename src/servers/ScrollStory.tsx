@@ -257,17 +257,16 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
         firstFrame = false;
         const p = cur;
         const zr = zone?.getBoundingClientRect();
-        const into = zr ? Math.max(0, vh - zr.top) : 0;
-        // Fade the fixed scene in place, before the following section can cover its copy.
+        // Fade the fixed scene above the approaching content so the title is never clipped.
         // Keep the scroll track and all of the corridor/zoom phases unchanged.
         const exitProgress = zr ? (vh - zr.top) / Math.max(1, vh) : -1;
-        // Start after the arena has settled in the hold, finish just as the next section enters.
+        // Cross-fade while the next section enters the viewport, rather than leaving a blank screen.
         // One fade for the entire scene (including text and its scrim) avoids a brightness rebound.
-        const sceneExit = ease(seg(exitProgress, -0.24, 0.08));
+        const sceneExit = ease(seg(exitProgress, 0.16, 0.40));
         if (stageRef.current) {
           stageRef.current.style.opacity = String(1 - sceneExit);
           stageRef.current.style.visibility = sceneExit === 1 ? 'hidden' : 'visible';
-          stageRef.current.style.pointerEvents = sceneExit === 1 ? 'none' : '';
+          stageRef.current.style.pointerEvents = sceneExit > 0 ? 'none' : '';
         }
         // Settle pointer tilt as the arena reaches its final, stationary composition.
         const m = reduce || mode === 'm' ? 0 : 1 - ease(seg(p, 0.94, 1));
@@ -408,7 +407,7 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
         // only fades out as the corridor/door-zoom actually takes over, well before the "welcome to
         // the arena" beat (p=0.18+ for road-copy, 0.88+ for welcome) — that corridor→arena hide is
         // unchanged. The header returns as the normal-flow content enters the viewport.
-        const zonePhase = zr ? clamp(into / (vh * 0.3)) : 0;
+        const zonePhase = zr ? sceneExit : 0;
         if (headerRef?.current) {
           let hdrO: number;
           if (suppressHeaderRef?.current) {
