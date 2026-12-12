@@ -260,9 +260,16 @@ export default function ScrollStory({ copy, headerRef, suppressHeaderRef, onHead
         // Fade the fixed scene above the approaching content so the title is never clipped.
         // Keep the scroll track and all of the corridor/zoom phases unchanged.
         const exitProgress = zr ? (vh - zr.top) / Math.max(1, vh) : -1;
-        // Cross-fade while the next section enters the viewport, rather than leaving a blank screen.
+        // Leave a short breathing beat, then fade in place as the next section approaches.
         // One fade for the entire scene (including text and its scrim) avoids a brightness rebound.
-        const sceneExit = ease(seg(exitProgress, 0.16, 0.40));
+        const sceneExit = ease(seg(exitProgress, 0.00, 0.32));
+        // Delay the incoming copy until the welcome is already fading, so the two headings
+        // never compete even when Safari changes the visible viewport height mid-scroll.
+        const entryIn = ease(seg(exitProgress, 0.18, 0.38));
+        if (zone) {
+          zone.style.setProperty('--sv-entry-opacity', String(entryIn));
+          zone.style.setProperty('--sv-entry-visibility', entryIn === 0 ? 'hidden' : 'visible');
+        }
         if (stageRef.current) {
           stageRef.current.style.opacity = String(1 - sceneExit);
           stageRef.current.style.visibility = sceneExit === 1 ? 'hidden' : 'visible';
