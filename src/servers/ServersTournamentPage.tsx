@@ -142,8 +142,8 @@ export default function ServersTournamentPage() {
 
   return (
     <div className="sv-root" dir="ltr" lang="en">
-      <div className="sv-hdr-boost" ref={headerWrapRef}>
-        <Header page="tournament" forceLang="en" hideControls position="fixed" forceSolid={headerSolid} forceTransparent />
+      <div className="sv-hdr-boost sv-tournament-header" ref={headerWrapRef}>
+        <Header page="tournament" forceLang="en" hideControls position="static" forceSolid={headerSolid} forceTransparent />
       </div>
       <div className="sv-pin">
         <ScrollStory headerRef={headerWrapRef} onHeaderSolidChange={setHeaderSolid}

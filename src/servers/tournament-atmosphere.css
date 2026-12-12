@@ -58,3 +58,11 @@
  .sv-atmosphere i,.sv-zone-decorated .sv-explore-cta span,.sv-zone-decorated .sv-atmosphere-arrived{animation:none}
  .sv-zone-decorated .sv-explore-cta{transition:none}
 }
+
+/* Pin the fading wrapper itself. Nested fixed header + animated ancestor can drift
+   on mobile WebKit when the browser chrome changes height while scrolling.
+   Scope this to the tournament landing page; keep explorer and site headers intact. */
+.sv-root > .sv-tournament-header{position:fixed;top:0;left:0;right:0;z-index:1200;margin:0}
+.sv-root > .sv-tournament-header > .hdr{position:relative;inset:auto;width:100%;margin:0}
+/* The hero clears the header even on short, wide viewports. */
+.sv-root:has(> .sv-tournament-header) .sv-story-stage.wide .sv-story-hero{top:max(10vh,calc(var(--sv-hdr-h) + 14px))}
